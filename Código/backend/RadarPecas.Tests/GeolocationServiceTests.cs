@@ -1,4 +1,5 @@
 using RadarPecas.Application.Services;
+using RadarPecas.Infrastructure.Services;
 using Xunit;
 
 namespace RadarPecas.Tests;
@@ -65,5 +66,26 @@ public class GeolocationServiceTests
 
         Assert.True(minLat < latCentro && latCentro < maxLat);
         Assert.True(minLon < lonCentro && lonCentro < maxLon);
+    }
+
+    [Theory]
+    [InlineData("Av. Dr. Luiz Magalhães, 1597 - Marianga, Itabaiana - SE", "Avenida Doutor Luiz Magalhães, 1597 - Marianga, Itabaiana - SE")]
+    [InlineData("R. Nova Brasília, s/n - Centro, Malhador - SE", "Rua Nova Brasília - Centro, Malhador - SE")]
+    [InlineData("Rod. João Paulo II, 117 - Centro, Campo do Brito - SE", "Rodovia João Paulo II, 117 - Centro, Campo do Brito - SE")]
+    public void NormalizarEnderecoParaGeocodificacao_DeveExpandirAbreviacoesERemoverSemNumero(string entrada, string esperado)
+    {
+        var resultado = NominatimGeocodingService.NormalizarEnderecoParaGeocodificacao(entrada);
+
+        Assert.Equal(esperado, resultado);
+    }
+
+    [Fact]
+    public void RemoverBairroDoEndereco_DeveRemoverApenasTrechoDeBairro()
+    {
+        var entrada = "Avenida 28 de Agosto, 1724 - Marianga, Itabaiana - SE";
+
+        var resultado = NominatimGeocodingService.RemoverBairroDoEndereco(entrada);
+
+        Assert.Equal("Avenida 28 de Agosto, 1724, Itabaiana - SE", resultado);
     }
 }

@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using RadarPecas.Application.DTOs.Geocoding;
 using RadarPecas.Application.Interfaces;
@@ -31,9 +32,83 @@ public class NominatimGeocodingService : INominatimGeocodingService
             return null;
         }
 
+        var enderecoNormalizado = NormalizarEnderecoParaGeocodificacao(address);
+        if (string.IsNullOrWhiteSpace(enderecoNormalizado))
+        {
+            return null;
+        }
+
+        var candidatos = new List<string> { enderecoNormalizado };
+        var semBairro = RemoverBairroDoEndereco(enderecoNormalizado);
+        if (!string.IsNullOrWhiteSpace(semBairro) &&
+            !string.Equals(semBairro, enderecoNormalizado, StringComparison.OrdinalIgnoreCase))
+        {
+            candidatos.Add(semBairro);
+        }
+
+        foreach (var candidato in candidatos)
+        {
+            var coords = await ConsultarNominatimAsync(candidato, cancellationToken);
+            if (coords.HasValue)
+            {
+                return coords;
+            }
+        }
+
+        // Fallback para Photon caso o Nominatim não encontre o logradouro completo
+        foreach (var candidato in candidatos)
+        {
+            var sugestoes = await BuscarViaPhotonAsync(candidato, 1, cancellationToken);
+            if (sugestoes.Count > 0)
+            {
+                return (sugestoes[0].Latitude, sugestoes[0].Longitude);
+            }
+        }
+
+        return null;
+    }
+
+    public static string NormalizarEnderecoParaGeocodificacao(string address)
+    {
+        if (string.IsNullOrWhiteSpace(address))
+        {
+            return string.Empty;
+        }
+
+        var result = address.Trim();
+        result = Regex.Replace(result, @"(?i)(?:^|(?<=[\s,]))Av\.(?=\s|$)", "Avenida");
+        result = Regex.Replace(result, @"(?i)(?:^|(?<=[\s,]))R\.(?=\s|$)", "Rua");
+        result = Regex.Replace(result, @"(?i)(?:^|(?<=[\s,]))Rod\.(?=\s|$)", "Rodovia");
+        result = Regex.Replace(result, @"(?i)(?:^|(?<=[\s,]))Tv\.(?=\s|$)", "Travessa");
+        result = Regex.Replace(result, @"(?i)(?:^|(?<=[\s,]))Al\.(?=\s|$)", "Alameda");
+        result = Regex.Replace(result, @"(?i)(?:^|(?<=[\s,]))Est\.(?=\s|$)", "Estrada");
+        result = Regex.Replace(result, @"(?i)(?:^|(?<=[\s,]))Dr\.(?=\s|$)", "Doutor");
+        result = Regex.Replace(result, @"(?i)(?:^|(?<=[\s,]))Prof\.(?=\s|$)", "Professor");
+        result = Regex.Replace(result, @"(?i),?\s*\bs/n\b", string.Empty);
+        result = Regex.Replace(result, @"\s+", " ").Trim();
+        result = Regex.Replace(result, @"\s+,", ",");
+        return result.Trim(',', ' ');
+    }
+
+    public static string? RemoverBairroDoEndereco(string address)
+    {
+        if (string.IsNullOrWhiteSpace(address))
+        {
+            return null;
+        }
+
+        var semBairro = Regex.Replace(address, @"\s+-\s+[^,]+(?=,)", string.Empty);
+        semBairro = Regex.Replace(semBairro, @"\s+", " ").Trim();
+        return string.Equals(semBairro, address.Trim(), StringComparison.OrdinalIgnoreCase)
+            ? null
+            : semBairro;
+    }
+
+    private async Task<(decimal Latitude, decimal Longitude)?> ConsultarNominatimAsync(string address, CancellationToken cancellationToken)
+    {
         try
         {
-            var url = $"https://nominatim.openstreetmap.org/search?q={Uri.EscapeDataString(address)}&format=json&limit=1";
+            var url = $"https://nominatim.openstreetmap.org/search?q={Uri.EscapeDataString(address)}&countrycodes=br&format=json&limit=1";
             var response = await _httpClient.GetAsync(url, cancellationToken);
 
             if (!response.IsSuccessStatusCode)
