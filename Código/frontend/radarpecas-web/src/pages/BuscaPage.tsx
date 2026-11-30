@@ -457,13 +457,7 @@ export function BuscaPage() {
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 2 }}>
               <h1 style={{ fontSize: '1.6rem', margin: 0 }}>
-                {apenasPromocoes
-                  ? termo
-                    ? `Promoções para "${termo}"`
-                    : 'Ofertas & Peças em Promoção'
-                  : termo
-                    ? `Resultados para "${termo}"`
-                    : 'Explorar Ofertas'}
+                {termo ? `Explorar Produtos — "${termo}"` : 'Explorar Produtos'}
               </h1>
               {apenasPromocoes && (
                 <span

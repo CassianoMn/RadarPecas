@@ -45,10 +45,17 @@ export default function MiniMapaLoja({
 
     const icon = L.divIcon({
       className: 'mini-map-pin-wrap',
-      html: `<div style="width:28px;height:28px;border-radius:50% 50% 50% 0;background:#006375;border:3px solid #ffffff;transform:rotate(-45deg);box-shadow:0 3px 8px rgba(15,23,42,0.35);"></div>`,
-      iconSize: [28, 28],
-      iconAnchor: [14, 28],
-      popupAnchor: [0, -28],
+      html: `
+        <div style="width: 30px; height: 42px; display: flex; align-items: flex-end; justify-content: center;">
+          <svg width="30" height="42" viewBox="0 0 30 42" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter: drop-shadow(0 3px 6px rgba(15,23,42,0.35));">
+            <path d="M15 0C6.716 0 0 6.716 0 15C0 26.25 15 42 15 42C15 42 30 26.25 30 15C30 6.716 23.284 0 15 0Z" fill="#006375" stroke="#ffffff" stroke-width="2"/>
+            <circle cx="15" cy="15" r="7" fill="#ffffff"/>
+          </svg>
+        </div>
+      `,
+      iconSize: [30, 42],
+      iconAnchor: [15, 42],
+      popupAnchor: [0, -42],
     });
 
     const marker = L.marker([latitude, longitude], { icon }).addTo(map);
