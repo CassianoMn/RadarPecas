@@ -134,4 +134,4 @@ npm run build
 ## 7. Git
 
 - A branch principal é `main`. Use branch por issue, Conventional Commits e uma PR por issue com `resolves #N`. O projeto usa merge commit na `main`.
-- `Código/AGENTS.md` e `Código/BACKLOG-MELHORIAS.md` são os guias versionados. Mantenha os atalhos locais da raiz e os arquivos `.env`, `bin/`, `obj/`, `node_modules/` e `dist/` fora dos commits.
+- `AGENTS.md` (atalho na raiz), `Código/AGENTS.md` e `Código/BACKLOG-MELHORIAS.md` são os guias versionados. Mantenha eventuais atalhos locais (como `BACKLOG-MELHORIAS.md` na raiz) e os arquivos `.env`, `bin/`, `obj/`, `node_modules/` e `dist/` fora dos commits.
