@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Crosshair, Loader2, MapPin, X } from 'lucide-react';
+import { Crosshair, Loader2, MapPin, Minus, Plus, X } from 'lucide-react';
 import { api } from '../lib/api';
 import type { Loja, LocalizacaoSugestao } from '../types';
 import { SearchIcon } from './ui';
@@ -539,7 +539,7 @@ export default function MapaExplorar({
           title="Aproximar Zoom"
           aria-label="Aproximar Zoom"
         >
-          +
+          <Plus size={18} aria-hidden="true" />
         </button>
         <button
           type="button"
@@ -548,7 +548,7 @@ export default function MapaExplorar({
           title="Afastar Zoom"
           aria-label="Afastar Zoom"
         >
-          −
+          <Minus size={18} aria-hidden="true" />
         </button>
       </div>
 

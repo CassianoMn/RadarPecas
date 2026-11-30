@@ -545,7 +545,8 @@ export function LojaDetalhesPage() {
                               justifyContent: 'center',
                             }}
                             title={`${starVal} estrelas`}
-                            aria-label={`${starVal} estrelas`}
+                            aria-label={starVal === 1 ? '1 estrela' : `${starVal} estrelas`}
+                            aria-pressed={starVal === nota}
                           >
                             <Star size={26} fill={starVal <= nota ? 'currentColor' : 'none'} aria-hidden="true" />
                           </button>
@@ -605,6 +606,7 @@ export function LojaDetalhesPage() {
                           <strong>{av.nomeUsuario}</strong>
                           <span
                             style={{ display: 'inline-flex', alignItems: 'center', gap: 2, color: 'var(--star)' }}
+                            role="img"
                             aria-label={`${av.nota} de 5 estrelas`}
                           >
                             {[1, 2, 3, 4, 5].map((starIdx) => (

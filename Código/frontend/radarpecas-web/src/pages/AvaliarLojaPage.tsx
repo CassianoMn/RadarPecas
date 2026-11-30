@@ -140,7 +140,7 @@ export function AvaliarLojaPage() {
           </h3>
 
           {/* Seletor de Estrelas */}
-          <div className="star-rating-selector">
+          <div className="star-rating-selector" role="group" aria-label="Nota da avaliação">
             {[1, 2, 3, 4, 5].map((starVal) => (
               <button
                 key={starVal}
@@ -148,7 +148,8 @@ export function AvaliarLojaPage() {
                 className={`star-btn ${starVal <= nota ? 'active' : ''}`}
                 onClick={() => setNota(starVal)}
                 title={`${starVal} estrelas`}
-                aria-label={`${starVal} estrelas`}
+                aria-label={starVal === 1 ? '1 estrela' : `${starVal} estrelas`}
+                aria-pressed={starVal === nota}
               >
                 <Star size={28} fill={starVal <= nota ? 'currentColor' : 'none'} aria-hidden="true" />
               </button>
@@ -177,14 +178,15 @@ export function AvaliarLojaPage() {
 
           {/* Pergunta Você recomenda esta loja? */}
           <div>
-            <label className="field-label-mono" style={{ display: 'block', marginBottom: 8 }}>
+            <span id="recomenda-loja" className="field-label-mono" style={{ display: 'block', marginBottom: 8 }}>
               Você recomenda esta loja?
-            </label>
-            <div className="recommend-choice-row">
+            </span>
+            <div className="recommend-choice-row" role="group" aria-labelledby="recomenda-loja">
               <button
                 type="button"
                 className={`recommend-btn ${recomenda ? 'selected' : ''}`}
                 onClick={() => setRecomenda(true)}
+                aria-pressed={recomenda}
               >
                 <ThumbsUp size={16} aria-hidden="true" /> Sim
               </button>
@@ -192,6 +194,7 @@ export function AvaliarLojaPage() {
                 type="button"
                 className={`recommend-btn ${!recomenda ? 'selected' : ''}`}
                 onClick={() => setRecomenda(false)}
+                aria-pressed={!recomenda}
               >
                 <ThumbsDown size={16} aria-hidden="true" /> Não
               </button>
