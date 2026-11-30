@@ -8,11 +8,11 @@ Este documento consolida a estratégia de verificação automatizada (back-end e
 
 ### 1.1 Back-end (.NET 8 + xUnit + Moq + `WebApplicationFactory`)
 Comando: `dotnet test Código/backend/RadarPecas.sln`  
-Resultado verificado na revisão de 2026-11-30 (`main`): **78 testes aprovados, 0 falhas, 0 ignorados** (`RadarPecas.Tests`).
+Resultado verificado na revisão de 2026-11-30 (`main`): **81 testes aprovados, 0 falhas, 0 ignorados** (`RadarPecas.Tests`).
 
 | Suíte | Escopo Coberto |
 |---|---|
-| `AuthServiceTests` | Registro, hash BCrypt, validação de e-mail/senha, bloqueio de duplicidade, login e geração de claims JWT. |
+| `AuthServiceTests` | Registro, hash BCrypt, validação de e-mail/senha, bloqueio de duplicidade, login, geração de claims JWT e validação estrita de `refreshToken`. |
 | `SegurancaValidacaoTests` | Regras de força de senha, validação matemática de CNPJ, coordenadas geográficas válidas e filtros anti-abuso. |
 | `GeolocationServiceTests` | Cálculo Haversine entre coordenadas reais, limites do *bounding box* SQL, normalização de abreviações de endereço, remoção de bairro e fallback Photon (`NominatimGeocodingService`). |
 | `CompatibilidadeServiceTests` | Filtragem rigorosa peça × modelo × faixa `ano_inicio..ano_fim` com tolerância de ±5 anos (`MargemToleranciaAnos = 5`). |
@@ -20,7 +20,7 @@ Resultado verificado na revisão de 2026-11-30 (`main`): **78 testes aprovados, 
 | `EstoquePromocaoTests` | Vigência promocional por data, validação `precoPromocional < precoVenda` e preço efetivo. |
 | `BuscaELojasIntegracaoTests` | Consultas de busca por raio, paginação de lojas, geocoding mockado e agregações com EF Core InMemory. |
 | `LojaPerfilEDashboardTests` | Perfil público, horários de funcionamento e cálculo real de métricas em `estatisticas_oferta`. |
-| `ApiIntegracaoTests` (`CustomWebApplicationFactory`) | **Testes ponta a ponta da pipeline HTTP ASP.NET Core:** `/api/health` (200), rotas públicas (200), login inválido retornando **401** com mensagem útil, oferta inexistente retornando **404**, cadastro duplicado/CNPJ inválido retornando **422**, bloqueio de rotas privadas sem token (**401**), bloqueio de motociclista em rotas de lojista (**403**), **IDOR** Lojista A vs. Lojista B retornando **403**, criação atômica `Usuario + Loja`, registro de visualizações/cliques, cadastro de novo modelo por motociclista sem duplicação e validação da margem ampliada de anos na Garagem. |
+| `ApiIntegracaoTests` (`CustomWebApplicationFactory`) | **Testes ponta a ponta da pipeline HTTP ASP.NET Core:** `/api/health` (200), rotas públicas (200), login inválido retornando **401** com mensagem útil, renovação via `POST /api/auth/refresh` e rejeição de refresh token como Bearer (**401**), assets `/seed/*.webp` servidos para mobile (**200**), oferta inexistente retornando **404**, cadastro duplicado/CNPJ inválido retornando **422**, bloqueio de rotas privadas sem token (**401**), bloqueio de motociclista em rotas de lojista (**403**), **IDOR** Lojista A vs. Lojista B retornando **403**, criação atômica `Usuario + Loja`, registro de visualizações/cliques, cadastro de novo modelo por motociclista sem duplicação e validação da margem ampliada de anos na Garagem. |
 
 ---
 
@@ -37,6 +37,14 @@ Comandos:
 | `src/lib/__tests__/api.test.ts` | Persistência diferenciada `localStorage` vs. `sessionStorage` (`setToken`), injeção do header `Authorization: Bearer`, desembrulhamento de `ApiResponse<T>.data` e lançamento tipado de `ApiError` em HTTP `401`. |
 | `src/lib/__tests__/formatters.test.ts` | Formatação monetária `formatMoneyBR` (pt-BR / BRL), parser de horários legados e estruturados sem prefixo `"Resumo:"` (`parseHorariosFuncionamento` e `formatHorariosFuncionamento`) e gerador dos 7 dias editáveis do painel (`parseHorariosEditor`). |
 | `src/routes/__tests__/RequireAuth.test.tsx` | Exibição de estado de carregamento (`loading=true`), redirecionamento para `/login` preservando `state.from` para anônimos e renderização dos filhos para usuários autenticados. |
+
+---
+
+### 1.3 Mobile Android Nativo (Kotlin + Jetpack Compose + JUnit)
+Comando em `Código/mobile/radarpecas-android`: `.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug`  
+Cobertura inicial do esqueleto (`app/src/test/`):
+- `AssetUrlResolverTest`: resolução de caminhos relativos `/seed/*.webp` contra a origem da API, preservação de URLs `https://` e Data URIs `data:image/*` e descarte de valores em branco.
+- `ApiModelsSerializationTest`: desserialização de `ApiResponse<LoginResponse>` (incluindo `refreshToken`) e `OfertaBuscaItemDto` ignorando campos futuros desconhecidos.
 
 ---
 

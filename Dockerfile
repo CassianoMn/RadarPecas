@@ -8,9 +8,10 @@ COPY ["Código/backend/RadarPecas.Infrastructure/RadarPecas.Infrastructure.cspro
 COPY ["Código/backend/RadarPecas.Api/RadarPecas.Api.csproj", "Código/backend/RadarPecas.Api/"]
 RUN dotnet restore "Código/backend/RadarPecas.Api/RadarPecas.Api.csproj"
 
-# Copia o restante do backend e o script SQL referenciado pelo Infrastructure
+# Copia o restante do backend, o script SQL referenciado pelo Infrastructure e os assets /seed do mobile
 COPY ["Código/backend/", "Código/backend/"]
 COPY ["AnaliseProjeto/DB_radarPecas.sql", "AnaliseProjeto/DB_radarPecas.sql"]
+COPY ["Código/frontend/radarpecas-web/public/seed/", "Código/frontend/radarpecas-web/public/seed/"]
 
 WORKDIR /src/Código/backend/RadarPecas.Api
 RUN dotnet publish "RadarPecas.Api.csproj" -c Release -o /app/publish --no-restore

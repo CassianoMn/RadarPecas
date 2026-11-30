@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using RadarPecas.Api.Middlewares;
@@ -140,6 +141,18 @@ builder.Services.AddAuthentication(options =>
         ValidateLifetime = true,
         ClockSkew = TimeSpan.Zero
     };
+    options.Events = new JwtBearerEvents
+    {
+        OnTokenValidated = context =>
+        {
+            var tokenType = context.Principal?.FindFirst(JwtTokenService.TokenTypeClaim)?.Value;
+            if (string.Equals(tokenType, JwtTokenService.RefreshTokenType, StringComparison.Ordinal))
+            {
+                context.Fail("Refresh token não pode ser usado como token de acesso.");
+            }
+            return Task.CompletedTask;
+        }
+    };
 });
 
 builder.Services.AddAuthorization();
@@ -247,6 +260,21 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// Assets públicos do seed (/seed/*.webp) servidos também pela API para clientes mobile nativos
+var seedAssetsDir = Path.Combine(AppContext.BaseDirectory, "SeedAssets");
+if (Directory.Exists(seedAssetsDir))
+{
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = new PhysicalFileProvider(seedAssetsDir),
+        RequestPath = "/seed",
+        OnPrepareResponse = ctx =>
+        {
+            ctx.Context.Response.Headers.CacheControl = "public,max-age=2592000";
+        }
+    });
+}
 
 // Habilitação do CORS
 app.UseCors("DefaultCorsPolicy");

@@ -2,6 +2,7 @@ using System;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using RadarPecas.Application.DTOs.Auth;
 using RadarPecas.Application.Interfaces;
 
@@ -32,6 +33,21 @@ public class AuthController : ControllerBase
                 return Unauthorized(result);
             }
             return this.ToFailureResult(result, allowUnauthorized: true);
+        }
+        return Ok(result);
+    }
+
+    [HttpPost("refresh")]
+    [EnableRateLimiting("busca")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> Refresh([FromBody] RefreshTokenRequest request)
+    {
+        var result = await _authService.RefreshTokenAsync(request);
+        if (!result.Success)
+        {
+            return Unauthorized(result);
         }
         return Ok(result);
     }
