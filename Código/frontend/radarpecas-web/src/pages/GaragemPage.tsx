@@ -127,9 +127,23 @@ export function GaragemPage() {
     setActionError('');
     try {
       await api(`/garagem/${id}`, { method: 'DELETE' });
+      const remaining = motos.filter((m) => m.id !== id);
+      setMotos(remaining);
       if (activeMotoRef.current?.id === id) {
-        activeMotoRef.current = null;
-        setActiveMoto(null);
+        const nextMoto = remaining[0];
+        const nextActive = nextMoto
+          ? {
+              id: nextMoto.id,
+              modeloMotoId: nextMoto.modeloMotoId,
+              marca: nextMoto.marca,
+              modelo: nextMoto.modelo,
+              anoFabricacao: nextMoto.anoFabricacao,
+              apelido: nextMoto.apelido,
+              fotoMotoUrl: nextMoto.fotoMotoUrl,
+            }
+          : null;
+        activeMotoRef.current = nextActive;
+        setActiveMoto(nextActive);
       }
       await carregarGaragem();
     } catch (err) {
@@ -151,7 +165,7 @@ export function GaragemPage() {
     setEditError('');
     setSavingEdit(true);
     try {
-      await api(`/garagem/${editingMoto.id}`, {
+      const updated = await api<GaragemItem>(`/garagem/${editingMoto.id}`, {
         method: 'PUT',
         body: JSON.stringify({
           anoFabricacao: Number(editAno),
@@ -159,6 +173,29 @@ export function GaragemPage() {
           fotoMotoUrl: editFotoUrl.trim() || null,
         }),
       });
+      const novoAno = updated?.anoFabricacao ?? Number(editAno);
+      const novoApelido = updated ? updated.apelido : editApelido.trim() || null;
+      const novaFoto = updated ? updated.fotoMotoUrl : editFotoUrl.trim() || null;
+
+      setMotos((prev) =>
+        prev.map((m) =>
+          m.id === editingMoto.id
+            ? { ...m, anoFabricacao: novoAno, apelido: novoApelido, fotoMotoUrl: novaFoto }
+            : m
+        )
+      );
+
+      if (activeMotoRef.current?.id === editingMoto.id) {
+        const updatedActive = {
+          ...activeMotoRef.current,
+          anoFabricacao: novoAno,
+          apelido: novoApelido,
+          fotoMotoUrl: novaFoto,
+        };
+        activeMotoRef.current = updatedActive;
+        setActiveMoto(updatedActive);
+      }
+
       setEditingMoto(null);
       await carregarGaragem();
     } catch (err) {

@@ -71,7 +71,12 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
         runtimeCaching: [
           {
-            urlPattern: ({ url }) => url.pathname.startsWith('/api/auth/'),
+            urlPattern: ({ url }) =>
+              url.pathname.startsWith('/api/auth/') ||
+              url.pathname.startsWith('/api/garagem') ||
+              url.pathname.startsWith('/api/modelos-moto') ||
+              url.pathname.startsWith('/api/estoque') ||
+              url.pathname.startsWith('/api/lojas/minha-loja'),
             handler: 'NetworkOnly',
           },
           {
