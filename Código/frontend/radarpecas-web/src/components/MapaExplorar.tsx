@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { Crosshair, Loader2, MapPin, X } from 'lucide-react';
 import { api } from '../lib/api';
 import type { Loja, LocalizacaoSugestao } from '../types';
 import { SearchIcon } from './ui';
@@ -218,7 +219,10 @@ export default function MapaExplorar({
           <strong style="font-size: 14px; color: #006375; display: block;">${escapeHtml(loja.nomeFantasia)}</strong>
           <p style="margin: 4px 0; font-size: 12px; color: #64748b;">${escapeHtml(loja.enderecoCompleto)}</p>
           <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px;">
-            <span style="color: #f59e0b; font-weight: bold; font-size: 12px;">★ ${loja.mediaAvaliacao.toFixed(1)}</span>
+            <span style="color: #f59e0b; font-weight: bold; font-size: 12px; display: inline-flex; align-items: center; gap: 3px;">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="#f59e0b" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+              ${loja.mediaAvaliacao.toFixed(1)}
+            </span>
             <a href="/lojas/${loja.id}" style="background: #006375; color: #ffffff; padding: 4px 10px; border-radius: 6px; font-size: 11px; text-decoration: none;">Ver Loja</a>
           </div>
         </div>
@@ -410,7 +414,9 @@ export default function MapaExplorar({
     <>
       {selectedLocationName && (
         <div className="map-selected-location-badge" role="status" aria-label="Localização selecionada no mapa">
-          <span className="map-badge-icon">📍</span>
+          <span className="map-badge-icon" aria-hidden="true">
+            <MapPin size={16} />
+          </span>
           <div className="map-badge-content">
             <span className="map-badge-label">Localização</span>
             <span className="map-badge-title" title={selectedLocationName}>
@@ -424,7 +430,7 @@ export default function MapaExplorar({
             title="Remover localização"
             aria-label="Remover localização"
           >
-            ✕
+            <X size={14} aria-hidden="true" />
           </button>
         </div>
       )}
@@ -458,7 +464,12 @@ export default function MapaExplorar({
             autoComplete="off"
           />
           {loadingSuggestions && (
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>⏳</span>
+            <Loader2
+              size={16}
+              className="icon-spin"
+              style={{ color: 'var(--text-muted)', flexShrink: 0 }}
+              aria-hidden="true"
+            />
           )}
           {locationQuery && (
             <button
@@ -477,7 +488,7 @@ export default function MapaExplorar({
               title="Limpar localização"
               aria-label="Limpar localização"
             >
-              ✕
+              <X size={15} aria-hidden="true" />
             </button>
           )}
         </div>
@@ -495,7 +506,9 @@ export default function MapaExplorar({
                   role="option"
                   aria-selected={isActive}
                 >
-                  <div className="map-suggestion-icon">📍</div>
+                  <div className="map-suggestion-icon" aria-hidden="true">
+                    <MapPin size={15} />
+                  </div>
                   <div className="map-suggestion-content">
                     <span className="map-suggestion-title">{sugestao.titulo}</span>
                     {sugestao.subtitulo && (
@@ -517,7 +530,7 @@ export default function MapaExplorar({
           title="Minha Localização"
           aria-label="Minha Localização"
         >
-          ⌖
+          <Crosshair size={18} aria-hidden="true" />
         </button>
         <button
           type="button"

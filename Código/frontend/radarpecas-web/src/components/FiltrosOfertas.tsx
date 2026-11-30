@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { Link } from 'react-router-dom';
+import { Bike, Flame, LocateFixed, MapPin } from 'lucide-react';
 import type { ActiveMoto } from '../context/active-moto-context';
 import { formatMoneyBR } from '../lib/formatters';
 
@@ -77,7 +78,8 @@ export function FiltrosOfertas({
             onChange={(e) => onChangePromocoes(e.target.checked)}
             style={{ accentColor: '#006375', width: 18, height: 18 }}
           />
-          🔥 Apenas Promoções
+          <Flame size={15} color="#ea580c" aria-hidden="true" />
+          Apenas Promoções
         </label>
       </div>
 
@@ -163,8 +165,9 @@ export function FiltrosOfertas({
             Distância
           </span>
           {userCoords ? (
-            <span style={{ fontSize: '0.72rem', color: '#16a34a', fontWeight: 700 }}>
-              📍 GPS Ativo
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: '0.72rem', color: '#16a34a', fontWeight: 700 }}>
+              <MapPin size={13} aria-hidden="true" />
+              GPS Ativo
             </span>
           ) : (
             <button
@@ -172,6 +175,9 @@ export function FiltrosOfertas({
               onClick={onSolicitarLocalizacao}
               disabled={solicitandoLocalizacao}
               style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
                 background: 'none',
                 border: 'none',
                 color: '#006375',
@@ -182,7 +188,8 @@ export function FiltrosOfertas({
                 textDecoration: 'underline',
               }}
             >
-              {solicitandoLocalizacao ? 'Obtendo...' : '📍 Ativar GPS'}
+              <LocateFixed size={13} aria-hidden="true" />
+              {solicitandoLocalizacao ? 'Obtendo...' : 'Ativar GPS'}
             </button>
           )}
         </div>
@@ -250,7 +257,7 @@ export function FiltrosOfertas({
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-          <span style={{ fontSize: '1.2rem' }} aria-hidden="true">🏍️</span>
+          <Bike size={20} color="#006375" aria-hidden="true" />
           <span style={{ fontFamily: 'var(--mono)', fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', color: '#006375' }}>
             Garagem Virtual Ativa
           </span>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { SlidersHorizontal, X } from 'lucide-react';
+import { Flame, MapPin, Search, SlidersHorizontal, X } from 'lucide-react';
 import { api } from '../lib/api';
 import { formatMoneyBR } from '../lib/formatters';
 import { useActiveMoto } from '../context/useActiveMoto';
@@ -475,9 +475,13 @@ export function BuscaPage() {
                     fontSize: '0.75rem',
                     fontWeight: 800,
                     fontFamily: 'var(--mono)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 4,
                   }}
                 >
-                  🔥 Promoções
+                  <Flame size={13} aria-hidden="true" />
+                  Promoções
                 </span>
               )}
             </div>
@@ -540,7 +544,9 @@ export function BuscaPage() {
                     border: '1px solid var(--border)',
                   }}
                 >
-                  <div style={{ fontSize: '3rem', marginBottom: 12 }}>🔍</div>
+                  <div style={{ display: 'inline-flex', marginBottom: 12, color: '#64748b' }}>
+                    <Search size={44} aria-hidden="true" />
+                  </div>
                   <h3 style={{ fontSize: '1.15rem', color: '#0f172a', marginBottom: 8 }}>
                     Nenhuma peça encontrada com os filtros selecionados
                   </h3>
@@ -631,9 +637,12 @@ export function BuscaPage() {
                           </div>
 
                           {/* Loja & Distância calculada real */}
-                          <p style={{ fontSize: '0.82rem', color: '#475569', margin: '0 0 14px' }}>
-                            📍 {item.nomeLoja}
-                            {item.distanciaKm != null ? ` (${item.distanciaKm.toFixed(1)} km)` : ''}
+                          <p style={{ fontSize: '0.82rem', color: '#475569', margin: '0 0 14px', display: 'flex', alignItems: 'center', gap: 5 }}>
+                            <MapPin size={14} color="#006375" style={{ flexShrink: 0 }} aria-hidden="true" />
+                            <span>
+                              {item.nomeLoja}
+                              {item.distanciaKm != null ? ` (${item.distanciaKm.toFixed(1)} km)` : ''}
+                            </span>
                           </p>
 
                           {/* Ação */}

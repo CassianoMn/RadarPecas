@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { Star, Store, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
 import type { Loja } from '../types';
 import { Button, ErrorState, Loading } from '../components/ui';
@@ -117,10 +118,10 @@ export function AvaliarLojaPage() {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontSize: '1.8rem',
+                color: '#475569',
               }}
             >
-              🏪
+              <Store size={28} aria-hidden="true" />
             </div>
           )}
 
@@ -149,7 +150,7 @@ export function AvaliarLojaPage() {
                 title={`${starVal} estrelas`}
                 aria-label={`${starVal} estrelas`}
               >
-                ★
+                <Star size={28} fill={starVal <= nota ? 'currentColor' : 'none'} aria-hidden="true" />
               </button>
             ))}
           </div>
@@ -185,14 +186,14 @@ export function AvaliarLojaPage() {
                 className={`recommend-btn ${recomenda ? 'selected' : ''}`}
                 onClick={() => setRecomenda(true)}
               >
-                <span>👍</span> Sim
+                <ThumbsUp size={16} aria-hidden="true" /> Sim
               </button>
               <button
                 type="button"
                 className={`recommend-btn ${!recomenda ? 'selected' : ''}`}
                 onClick={() => setRecomenda(false)}
               >
-                <span>👎</span> Não
+                <ThumbsDown size={16} aria-hidden="true" /> Não
               </button>
             </div>
           </div>

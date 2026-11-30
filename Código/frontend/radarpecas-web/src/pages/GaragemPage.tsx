@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Wrench } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
 import { formatMoneyBR } from '../lib/formatters';
 import { useActiveMoto } from '../context/useActiveMoto';
@@ -303,7 +304,7 @@ export function GaragemPage() {
               <>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ fontSize: '1.2rem' }}>🔧</span>
+                    <Wrench size={18} color="#006375" aria-hidden="true" />
                     <h2 style={{ fontSize: '1.15rem', margin: 0 }}>
                       Peças Recomendadas para {activeMoto.marca} {activeMoto.modelo}
                     </h2>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Save, X } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
 import { useActiveMoto } from '../context/useActiveMoto';
 import type { GaragemItem, ModeloMoto } from '../types';
@@ -179,10 +180,14 @@ export function AdicionarMotoPage() {
                       width: 28,
                       height: 28,
                       cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
                     }}
                     title="Remover foto"
+                    aria-label="Remover foto"
                   >
-                    ✕
+                    <X size={16} aria-hidden="true" />
                   </button>
                 </div>
               ) : (
@@ -334,7 +339,14 @@ export function AdicionarMotoPage() {
               Cancelar
             </Button>
             <Button type="submit" disabled={saving} style={{ padding: '10px 24px' }}>
-              {saving ? 'Salvando...' : '💾 Salvar Moto'}
+              {saving ? (
+                'Salvando...'
+              ) : (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                  <Save size={16} aria-hidden="true" />
+                  Salvar Moto
+                </span>
+              )}
             </Button>
           </div>
         </form>
