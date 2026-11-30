@@ -226,12 +226,21 @@ public class ApiIntegracaoTests : IClassFixture<CustomWebApplicationFactory>
 
         var segundoCadastro = await client.PostAsJsonAsync("/api/modelos-moto", new CreateModeloMotoRequest
         {
-            Marca = "royal enfield",
-            Modelo = "hunter 350"
+            Marca = " royal enfield ",
+            Modelo = " hunter 350 "
         });
         Assert.Equal(HttpStatusCode.Created, segundoCadastro.StatusCode);
         var segundoPayload = await segundoCadastro.Content.ReadFromJsonAsync<ApiResponse<ModeloMotoResponse>>(JsonOptions);
         Assert.Equal(primeiroPayload.Data.Id, segundoPayload!.Data!.Id);
+
+        var outroModelo = await client.PostAsJsonAsync("/api/modelos-moto", new CreateModeloMotoRequest
+        {
+            Marca = "royal enfield",
+            Modelo = "Meteor 350"
+        });
+        Assert.Equal(HttpStatusCode.Created, outroModelo.StatusCode);
+        var outroPayload = await outroModelo.Content.ReadFromJsonAsync<ApiResponse<ModeloMotoResponse>>(JsonOptions);
+        Assert.Equal("Royal Enfield", outroPayload?.Data?.Marca);
     }
 
     [Fact]

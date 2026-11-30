@@ -90,25 +90,10 @@ public class ModeloMotoService : IModeloMotoService
 
         var marca = request.Marca.Trim();
         var modeloNome = request.Modelo.Trim();
+        var marcaNormalizada = marca.ToLowerInvariant();
+        var modeloNormalizado = modeloNome.ToLowerInvariant();
 
-        var existente = await _context.ModelosMoto
-            .AsNoTracking()
-            .FirstOrDefaultAsync(
-                m => m.Marca.ToLower() == marca.ToLower() && m.Modelo.ToLower() == modeloNome.ToLower(),
-                cancellationToken);
-
-        if (existente != null)
-        {
-            return ApiResponse<ModeloMotoResponse>.Ok(new ModeloMotoResponse
-            {
-                Id = existente.Id,
-                Marca = existente.Marca,
-                Modelo = existente.Modelo,
-                AnoInicio = existente.AnoInicio,
-                AnoFim = existente.AnoFim
-            }, "Modelo já cadastrado no catálogo.");
-        }
-
+        var jaExistia = false;
         var modelo = new ModeloMoto
         {
             Marca = marca,
@@ -117,8 +102,25 @@ public class ModeloMotoService : IModeloMotoService
             AnoFim = request.AnoFim
         };
 
-        await _context.ModelosMoto.AddAsync(modelo, cancellationToken);
-        await _context.SaveChangesAsync(cancellationToken);
+        await _context.ExecuteWithModeloMotoWriteLockAsync(async token =>
+        {
+            var modelosDaMarca = _context.ModelosMoto.AsNoTracking()
+                .Where(m => m.Marca.Trim().ToLower() == marcaNormalizada)
+                .OrderBy(m => m.Id);
+            var existente = await modelosDaMarca
+                .FirstOrDefaultAsync(m => m.Modelo.Trim().ToLower() == modeloNormalizado, token);
+
+            if (existente != null)
+            {
+                modelo = existente;
+                jaExistia = true;
+                return;
+            }
+
+            modelo.Marca = await modelosDaMarca.Select(m => m.Marca.Trim()).FirstOrDefaultAsync(token) ?? marca;
+            await _context.ModelosMoto.AddAsync(modelo, token);
+            await _context.SaveChangesAsync(token);
+        }, cancellationToken);
 
         var response = new ModeloMotoResponse
         {
@@ -129,7 +131,9 @@ public class ModeloMotoService : IModeloMotoService
             AnoFim = modelo.AnoFim
         };
 
-        return ApiResponse<ModeloMotoResponse>.Ok(response, "Modelo de motocicleta cadastrado com sucesso.");
+        return ApiResponse<ModeloMotoResponse>.Ok(response, jaExistia
+            ? "Modelo já cadastrado no catálogo."
+            : "Modelo de motocicleta cadastrado com sucesso.");
     }
 
     public async Task<ApiResponse<List<string>>> ListarMarcasAsync(CancellationToken cancellationToken = default)

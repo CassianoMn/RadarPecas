@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, ApiError } from '../lib/api';
+import { limitesAnoMoto } from '../lib/modelosMoto';
 import { useActiveMoto } from '../context/useActiveMoto';
 import type { GaragemItem, ModeloMoto } from '../types';
 import { Button, CameraPlusIcon, ErrorState } from '../components/ui';
@@ -42,52 +43,33 @@ export function AdicionarMotoPage() {
 
   // Carregar modelos ao selecionar a marca
   useEffect(() => {
-    if (!selectedMarca || selectedMarca === OUTRA_MARCA) {
-      setModelos([]);
-      setSelectedModeloId(selectedMarca === OUTRA_MARCA ? OUTRO_MODELO : '');
-      return;
-    }
-    api<ModeloMoto[]>(`/modelos-moto?marca=${encodeURIComponent(selectedMarca)}`)
+    if (!selectedMarca || selectedMarca === OUTRA_MARCA) return;
+
+    const controller = new AbortController();
+    api<ModeloMoto[]>(`/modelos-moto?marca=${encodeURIComponent(selectedMarca)}`, {
+      signal: controller.signal,
+    })
       .then((res) => {
-        if (res && res.length > 0) {
-          setModelos(res);
-        } else {
-          setModelos([]);
-        }
-        setSelectedModeloId('');
+        if (!controller.signal.aborted) setModelos(res ?? []);
       })
       .catch(() => {
-        setModelos([]);
-        setSelectedModeloId('');
+        if (!controller.signal.aborted) setModelos([]);
       });
+    return () => controller.abort();
   }, [selectedMarca]);
 
-  const selectedModeloObj =
-    typeof selectedModeloId === 'number'
-      ? modelos.find((m) => m.id === selectedModeloId)
-      : undefined;
+  const selectedModeloObj = modelos.find((m) => m.id === selectedModeloId);
+  const { minYear, maxYear } = limitesAnoMoto(selectedModeloObj);
+  const anosDisponiveis = Array.from({ length: maxYear - minYear + 1 }, (_, i) => maxYear - i);
 
-  // Lista de anos calculada com margem ampliada
-  const currentYear = new Date().getFullYear();
-  const maxAllowedYear = currentYear + 2;
-  const minYear =
-    selectedModeloObj?.anoInicio != null
-      ? Math.max(1950, selectedModeloObj.anoInicio - 15)
-      : 1970;
-  const maxYear =
-    selectedModeloObj?.anoFim != null
-      ? Math.min(maxAllowedYear, selectedModeloObj.anoFim + 5)
-      : maxAllowedYear;
-  const anosDisponiveis = Array.from(
-    { length: Math.max(1, maxYear - minYear + 1) },
-    (_, i) => maxYear - i
-  );
-
-  useEffect(() => {
-    if (anoFabricacao !== '' && (anoFabricacao < minYear || anoFabricacao > maxYear)) {
-      setAnoFabricacao('');
-    }
-  }, [anoFabricacao, minYear, maxYear]);
+  function handleMarcaChange(marca: string) {
+    setSelectedMarca(marca);
+    setModelos([]);
+    setSelectedModeloId(marca === OUTRA_MARCA ? OUTRO_MODELO : '');
+    setNovaMarca('');
+    setNovoModelo('');
+    setAnoFabricacao('');
+  }
 
   function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -117,14 +99,18 @@ export function AdicionarMotoPage() {
       return;
     }
 
-    if (!isCustomModelo && !selectedModeloId) {
+    if (!isCustomModelo && !selectedModeloObj) {
       setFormError('Selecione o modelo da motocicleta.');
       return;
     }
 
     const ano = Number(anoFabricacao);
-    if (!ano || isNaN(ano)) {
+    if (!ano) {
       setFormError('Selecione o ano de fabricação.');
+      return;
+    }
+    if (ano < minYear || ano > maxYear) {
+      setFormError(`O ano de fabricação deve estar entre ${minYear} e ${maxYear}.`);
       return;
     }
 
@@ -267,18 +253,14 @@ export function AdicionarMotoPage() {
               {/* Linha 1: Marca e Modelo */}
               <div className="add-moto-row">
                 <div>
-                  <label className="field-label-mono" style={{ display: 'block', marginBottom: 6 }}>
+                  <label htmlFor="moto-marca" className="field-label-mono" style={{ display: 'block', marginBottom: 6 }}>
                     Marca *
                   </label>
                   <select
                     className="input"
+                    id="moto-marca"
                     value={selectedMarca}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setSelectedMarca(val);
-                      setNovaMarca('');
-                      setNovoModelo('');
-                    }}
+                    onChange={(e) => handleMarcaChange(e.target.value)}
                     required
                   >
                     <option value="">Selecione a marca</option>
@@ -292,14 +274,16 @@ export function AdicionarMotoPage() {
                 </div>
 
                 <div>
-                  <label className="field-label-mono" style={{ display: 'block', marginBottom: 6 }}>
+                  <label htmlFor="moto-modelo" className="field-label-mono" style={{ display: 'block', marginBottom: 6 }}>
                     Modelo *
                   </label>
                   <select
                     className="input"
+                    id="moto-modelo"
                     value={selectedModeloId}
                     onChange={(e) => {
                       const val = e.target.value;
+                      setAnoFabricacao('');
                       if (val === OUTRO_MODELO) {
                         setSelectedModeloId(OUTRO_MODELO);
                       } else {
@@ -334,13 +318,14 @@ export function AdicionarMotoPage() {
                 <div className="add-moto-row">
                   {selectedMarca === OUTRA_MARCA && (
                     <div>
-                      <label className="field-label-mono" style={{ display: 'block', marginBottom: 6 }}>
+                      <label htmlFor="moto-nova-marca" className="field-label-mono" style={{ display: 'block', marginBottom: 6 }}>
                         Nova Marca *
                       </label>
                       <input
                         type="text"
                         className="input"
                         placeholder="Ex: Kasinski, Traxx, Zontes..."
+                        id="moto-nova-marca"
                         value={novaMarca}
                         onChange={(e) => setNovaMarca(e.target.value)}
                         maxLength={50}
@@ -350,13 +335,14 @@ export function AdicionarMotoPage() {
                   )}
 
                   <div>
-                    <label className="field-label-mono" style={{ display: 'block', marginBottom: 6 }}>
+                    <label htmlFor="moto-novo-modelo" className="field-label-mono" style={{ display: 'block', marginBottom: 6 }}>
                       Novo Modelo *
                     </label>
                     <input
                       type="text"
                       className="input"
                       placeholder="Ex: Comet 250, CG 125 Today..."
+                      id="moto-novo-modelo"
                       value={novoModelo}
                       onChange={(e) => setNovoModelo(e.target.value)}
                       maxLength={100}
@@ -368,11 +354,12 @@ export function AdicionarMotoPage() {
 
               {/* Linha 2: Ano */}
               <div>
-                <label className="field-label-mono" style={{ display: 'block', marginBottom: 6 }}>
+                <label htmlFor="moto-ano" className="field-label-mono" style={{ display: 'block', marginBottom: 6 }}>
                   Ano *
                 </label>
                 <select
                   className="input"
+                  id="moto-ano"
                   value={anoFabricacao}
                   onChange={(e) => setAnoFabricacao(e.target.value ? Number(e.target.value) : '')}
                   required

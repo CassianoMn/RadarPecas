@@ -48,6 +48,19 @@ public class RadarPecasDbContext : DbContext, IApplicationDbContext
         await transaction.CommitAsync(cancellationToken);
     }
 
+    public Task ExecuteWithModeloMotoWriteLockAsync(
+        Func<CancellationToken, Task> action,
+        CancellationToken cancellationToken = default) =>
+        ExecuteInTransactionAsync(async token =>
+        {
+            if (Database.IsNpgsql())
+            {
+                // Serializa as escritas do catálogo sem bloquear suas consultas.
+                await Database.ExecuteSqlRawAsync("LOCK TABLE modelos_moto IN SHARE ROW EXCLUSIVE MODE", token);
+            }
+            await action(token);
+        }, cancellationToken);
+
     public Task<int> ExecuteSqlRawAsync(string sql, params object[] parameters) =>
         Database.ExecuteSqlRawAsync(sql, parameters);
 

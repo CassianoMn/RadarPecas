@@ -140,48 +140,56 @@ public static class DatabaseSeeder
                 ("Ducati", "Multistrada", 2012, null)
             };
 
-            var modelosExistentes = await context.ModelosMoto.ToListAsync();
-            var existentesPorChave = new Dictionary<string, ModeloMoto>(StringComparer.OrdinalIgnoreCase);
-            foreach (var existente in modelosExistentes)
+            await context.ExecuteWithModeloMotoWriteLockAsync(async token =>
             {
-                var chave = $"{existente.Marca.Trim()}|{existente.Modelo.Trim()}";
-                existentesPorChave.TryAdd(chave, existente);
-            }
-
-            var novosModelos = new List<ModeloMoto>();
-            var atualizouAnoExistente = false;
-
-            foreach (var item in modelosCatalogo)
-            {
-                var chave = $"{item.Marca}|{item.Modelo}";
-                if (existentesPorChave.TryGetValue(chave, out var existente))
+                var modelosExistentes = await context.ModelosMoto.OrderBy(m => m.Id).ToListAsync(token);
+                var existentesPorChave = new Dictionary<(string Marca, string Modelo), ModeloMoto>();
+                foreach (var existente in modelosExistentes)
                 {
-                    if (item.AnoFim == null && existente.AnoFim == 2026)
+                    var chave = (existente.Marca.Trim().ToUpperInvariant(), existente.Modelo.Trim().ToUpperInvariant());
+                    existentesPorChave.TryAdd(chave, existente);
+                }
+
+                var novosModelos = new List<ModeloMoto>();
+                var atualizouAnoExistente = false;
+
+                foreach (var item in modelosCatalogo)
+                {
+                    var chave = (item.Marca.ToUpperInvariant(), item.Modelo.ToUpperInvariant());
+                    if (existentesPorChave.TryGetValue(chave, out var existente))
                     {
-                        existente.AnoFim = null;
-                        atualizouAnoExistente = true;
+                        if (item.AnoFim == null && existente.AnoFim == 2026)
+                        {
+                            if ((item.Marca, item.Modelo, existente.AnoInicio) is
+                                ("Honda", "Biz 125", 2011) or ("Yamaha", "Lander 250", 2019))
+                            {
+                                existente.AnoInicio = item.AnoInicio;
+                            }
+                            existente.AnoFim = null;
+                            atualizouAnoExistente = true;
+                        }
+                        continue;
                     }
-                    continue;
+
+                    novosModelos.Add(new ModeloMoto
+                    {
+                        Marca = item.Marca,
+                        Modelo = item.Modelo,
+                        AnoInicio = item.AnoInicio,
+                        AnoFim = item.AnoFim
+                    });
                 }
 
-                novosModelos.Add(new ModeloMoto
+                if (novosModelos.Count > 0 || atualizouAnoExistente)
                 {
-                    Marca = item.Marca,
-                    Modelo = item.Modelo,
-                    AnoInicio = item.AnoInicio,
-                    AnoFim = item.AnoFim
-                });
-            }
-
-            if (novosModelos.Count > 0 || atualizouAnoExistente)
-            {
-                if (novosModelos.Count > 0)
-                {
-                    await context.ModelosMoto.AddRangeAsync(novosModelos);
+                    if (novosModelos.Count > 0)
+                    {
+                        await context.ModelosMoto.AddRangeAsync(novosModelos, token);
+                    }
+                    await context.SaveChangesAsync(token);
+                    logger.LogInformation("Seed incremental de modelos concluído ({Novos} adicionados).", novosModelos.Count);
                 }
-                await context.SaveChangesAsync();
-                logger.LogInformation("Seed incremental de modelos concluído ({Novos} adicionados).", novosModelos.Count);
-            }
+            });
 
             // 2. Seed de Peças do Catálogo
             if (!await context.Pecas.AnyAsync())
@@ -302,7 +310,7 @@ public static class DatabaseSeeder
                 logger.LogInformation("Vinculando compatibilidades de peças e modelos...");
                 var cg160Titan = await context.ModelosMoto.FirstOrDefaultAsync(m => m.Modelo.Contains("CG 160 Titan"));
                 var cg160Fan = await context.ModelosMoto.FirstOrDefaultAsync(m => m.Modelo.Contains("CG 160 Fan"));
-                var bros160 = await context.ModelosMoto.FirstOrDefaultAsync(m => m.Modelo.Contains("Bros"));
+                var bros160 = await context.ModelosMoto.FirstOrDefaultAsync(m => m.Marca == "Honda" && m.Modelo == "NXR 160 Bros");
                 var fazer250 = await context.ModelosMoto.FirstOrDefaultAsync(m => m.Modelo.Contains("FZ25"));
                 var factor150 = await context.ModelosMoto.FirstOrDefaultAsync(m => m.Modelo.Contains("Factor 150"));
                 var cb300f = await context.ModelosMoto.FirstOrDefaultAsync(m => m.Modelo.Contains("CB 300F"));

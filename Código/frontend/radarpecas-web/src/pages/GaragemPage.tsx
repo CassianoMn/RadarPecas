@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, ApiError } from '../lib/api';
 import { formatMoneyBR } from '../lib/formatters';
+import { limitesAnoMoto } from '../lib/modelosMoto';
 import { useActiveMoto } from '../context/useActiveMoto';
 import type { GaragemItem, OfertaBuscaItem } from '../types';
 import { Button, EmptyState, ErrorState, Loading, TrashIcon, EditIcon } from '../components/ui';
@@ -33,6 +34,7 @@ export function GaragemPage() {
   const [editFotoUrl, setEditFotoUrl] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
   const [editError, setEditError] = useState('');
+  const { minYear: minEditYear, maxYear: maxEditYear } = limitesAnoMoto(editingMoto ?? undefined);
 
   const categories = ['Todas', 'Filtros', 'Pastilhas de Freio', 'Óleo', 'Relação'];
 
@@ -448,8 +450,8 @@ export function GaragemPage() {
                 <input
                   type="number"
                   className="input"
-                  min={1950}
-                  max={new Date().getFullYear() + 2}
+                  min={minEditYear}
+                  max={maxEditYear}
                   value={editAno}
                   onChange={(e) => setEditAno(e.target.value ? Number(e.target.value) : '')}
                   required
