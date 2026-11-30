@@ -46,11 +46,10 @@ public class ModelosMotoController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = "LOJISTA")]
+    [Authorize]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
     public async Task<IActionResult> Criar([FromBody] CreateModeloMotoRequest request)
     {

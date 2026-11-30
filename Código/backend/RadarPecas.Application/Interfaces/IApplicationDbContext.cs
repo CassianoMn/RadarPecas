@@ -21,6 +21,7 @@ public interface IApplicationDbContext
     bool IsRelationalDatabase { get; }
 
     Task ExecuteInTransactionAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken = default);
+    Task ExecuteWithModeloMotoWriteLockAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken = default);
 
     /// <summary>Executa SQL bruto (ex.: increments atômicos). Preferir para contadores.</summary>
     Task<int> ExecuteSqlRawAsync(string sql, params object[] parameters);

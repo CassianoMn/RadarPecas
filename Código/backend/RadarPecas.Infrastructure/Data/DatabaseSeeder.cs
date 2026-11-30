@@ -29,39 +29,167 @@ public static class DatabaseSeeder
     {
         try
         {
-            // 1. Seed de Modelos de Motocicletas
-            if (!await context.ModelosMoto.AnyAsync())
+            // 1. Seed incremental de Modelos de Motocicletas
+            var modelosCatalogo = new (string Marca, string Modelo, int? AnoInicio, int? AnoFim)[]
             {
-                logger.LogInformation("Iniciando seed de Modelos de Motocicletas...");
-                var modelos = new List<ModeloMoto>
-                {
-                    // Honda
-                    new() { Marca = "Honda", Modelo = "CG 160 Titan", AnoInicio = 2016, AnoFim = 2026 },
-                    new() { Marca = "Honda", Modelo = "CG 160 Fan", AnoInicio = 2016, AnoFim = 2026 },
-                    new() { Marca = "Honda", Modelo = "NXR 160 Bros", AnoInicio = 2015, AnoFim = 2026 },
-                    new() { Marca = "Honda", Modelo = "CB 300F Twister", AnoInicio = 2023, AnoFim = 2026 },
-                    new() { Marca = "Honda", Modelo = "CB 250F Twister", AnoInicio = 2016, AnoFim = 2022 },
-                    new() { Marca = "Honda", Modelo = "XRE 300", AnoInicio = 2010, AnoFim = 2023 },
-                    new() { Marca = "Honda", Modelo = "XRE 190", AnoInicio = 2016, AnoFim = 2026 },
-                    new() { Marca = "Honda", Modelo = "Biz 125", AnoInicio = 2011, AnoFim = 2026 },
-                    new() { Marca = "Honda", Modelo = "Pop 110i", AnoInicio = 2016, AnoFim = 2026 },
-                    new() { Marca = "Honda", Modelo = "PCX 160", AnoInicio = 2022, AnoFim = 2026 },
-                    
-                    // Yamaha
-                    new() { Marca = "Yamaha", Modelo = "Fazer FZ25", AnoInicio = 2018, AnoFim = 2026 },
-                    new() { Marca = "Yamaha", Modelo = "Factor 125i", AnoInicio = 2017, AnoFim = 2026 },
-                    new() { Marca = "Yamaha", Modelo = "Factor 150", AnoInicio = 2016, AnoFim = 2026 },
-                    new() { Marca = "Yamaha", Modelo = "Crosser 150", AnoInicio = 2015, AnoFim = 2026 },
-                    new() { Marca = "Yamaha", Modelo = "Lander 250", AnoInicio = 2019, AnoFim = 2026 },
-                    new() { Marca = "Yamaha", Modelo = "NMAX 160", AnoInicio = 2016, AnoFim = 2026 },
-                    new() { Marca = "Yamaha", Modelo = "MT-03", AnoInicio = 2016, AnoFim = 2026 },
-                    new() { Marca = "Yamaha", Modelo = "Fluo 125", AnoInicio = 2022, AnoFim = 2026 }
-                };
+                // Honda
+                ("Honda", "CG 125", 1976, 2018),
+                ("Honda", "CG 150 Titan", 2004, 2015),
+                ("Honda", "CG 150 Fan", 2009, 2015),
+                ("Honda", "CG 160 Titan", 2016, null),
+                ("Honda", "CG 160 Fan", 2016, null),
+                ("Honda", "NXR 150 Bros", 2003, 2015),
+                ("Honda", "NXR 160 Bros", 2015, null),
+                ("Honda", "CB 250F Twister", 2016, 2022),
+                ("Honda", "CB 300F Twister", 2023, null),
+                ("Honda", "CB 500F", 2014, null),
+                ("Honda", "CB 650R", 2020, null),
+                ("Honda", "XRE 190", 2016, null),
+                ("Honda", "XRE 300", 2010, 2023),
+                ("Honda", "Sahara 300", 2024, null),
+                ("Honda", "Biz 100", 1998, 2015),
+                ("Honda", "Biz 110i", 2016, 2024),
+                ("Honda", "Biz 125", 2005, null),
+                ("Honda", "Pop 100", 2007, 2015),
+                ("Honda", "Pop 110i", 2016, null),
+                ("Honda", "PCX 150", 2014, 2022),
+                ("Honda", "PCX 160", 2022, null),
+                ("Honda", "ADV 150", 2021, null),
 
-                await context.ModelosMoto.AddRangeAsync(modelos);
-                await context.SaveChangesAsync();
-                logger.LogInformation("Modelos de motocicletas cadastrados com sucesso.");
-            }
+                // Yamaha
+                ("Yamaha", "YBR 125", 2000, 2008),
+                ("Yamaha", "Factor 125i", 2017, null),
+                ("Yamaha", "Factor 150", 2016, null),
+                ("Yamaha", "Fazer 150", 2014, null),
+                ("Yamaha", "Fazer FZ15", 2023, null),
+                ("Yamaha", "Fazer FZ25", 2018, null),
+                ("Yamaha", "Crosser 150", 2015, null),
+                ("Yamaha", "Lander 250", 2007, null),
+                ("Yamaha", "Ténéré 250", 2011, 2019),
+                ("Yamaha", "NMAX 160", 2016, null),
+                ("Yamaha", "Fluo 125", 2022, null),
+                ("Yamaha", "Neo 125", 2017, null),
+                ("Yamaha", "MT-03", 2016, null),
+                ("Yamaha", "MT-07", 2015, null),
+                ("Yamaha", "YZF-R3", 2016, null),
+
+                // Suzuki
+                ("Suzuki", "Intruder 125", 2002, 2016),
+                ("Suzuki", "Yes 125", 2005, 2016),
+                ("Suzuki", "Burgman 125", 2005, 2019),
+                ("Suzuki", "GSX-S750", 2018, null),
+                ("Suzuki", "V-Strom 650", 2012, null),
+
+                // Kawasaki
+                ("Kawasaki", "Ninja 300", 2013, 2018),
+                ("Kawasaki", "Ninja 400", 2019, null),
+                ("Kawasaki", "Z400", 2020, null),
+                ("Kawasaki", "Versys-X 300", 2018, null),
+                ("Kawasaki", "Z650", 2018, null),
+
+                // Shineray
+                ("Shineray", "XY 50", 2010, null),
+                ("Shineray", "Jet 50", 2013, null),
+                ("Shineray", "Jet 125", 2018, null),
+                ("Shineray", "Worker 125", 2021, null),
+                ("Shineray", "SHI 175", 2023, null),
+
+                // Haojue
+                ("Haojue", "DK 150", 2018, null),
+                ("Haojue", "DK 160", 2022, null),
+                ("Haojue", "DR 160", 2020, null),
+                ("Haojue", "Chopper Road 150", 2018, null),
+                ("Haojue", "NK 150", 2022, null),
+                ("Haojue", "Master Ride 150", 2022, null),
+
+                // Dafra
+                ("Dafra", "Apache RTR 200", 2019, null),
+                ("Dafra", "NH 190", 2020, null),
+                ("Dafra", "Citycom 300i", 2011, null),
+                ("Dafra", "Cruisym 150", 2021, null),
+
+                // Royal Enfield
+                ("Royal Enfield", "Classic 350", 2022, null),
+                ("Royal Enfield", "Meteor 350", 2021, null),
+                ("Royal Enfield", "Hunter 350", 2023, null),
+                ("Royal Enfield", "Himalayan 411", 2019, null),
+                ("Royal Enfield", "Interceptor 650", 2020, null),
+
+                // BMW
+                ("BMW", "G 310 R", 2017, null),
+                ("BMW", "G 310 GS", 2018, null),
+                ("BMW", "F 750 GS", 2019, null),
+                ("BMW", "F 850 GS", 2019, null),
+                ("BMW", "R 1250 GS", 2019, null),
+
+                // Triumph
+                ("Triumph", "Tiger 660", 2022, null),
+                ("Triumph", "Tiger 900", 2020, null),
+                ("Triumph", "Street Triple 765", 2018, null),
+                ("Triumph", "Speed 400", 2024, null),
+                ("Triumph", "Scrambler 400 X", 2024, null),
+
+                // Bajaj
+                ("Bajaj", "Dominar 160", 2022, null),
+                ("Bajaj", "Dominar 200", 2022, null),
+                ("Bajaj", "Dominar 400", 2022, null),
+
+                // Ducati
+                ("Ducati", "Monster", 2010, null),
+                ("Ducati", "Scrambler", 2015, null),
+                ("Ducati", "Multistrada", 2012, null)
+            };
+
+            await context.ExecuteWithModeloMotoWriteLockAsync(async token =>
+            {
+                var modelosExistentes = await context.ModelosMoto.OrderBy(m => m.Id).ToListAsync(token);
+                var existentesPorChave = new Dictionary<(string Marca, string Modelo), ModeloMoto>();
+                foreach (var existente in modelosExistentes)
+                {
+                    var chave = (existente.Marca.Trim().ToUpperInvariant(), existente.Modelo.Trim().ToUpperInvariant());
+                    existentesPorChave.TryAdd(chave, existente);
+                }
+
+                var novosModelos = new List<ModeloMoto>();
+                var atualizouAnoExistente = false;
+
+                foreach (var item in modelosCatalogo)
+                {
+                    var chave = (item.Marca.ToUpperInvariant(), item.Modelo.ToUpperInvariant());
+                    if (existentesPorChave.TryGetValue(chave, out var existente))
+                    {
+                        if (item.AnoFim == null && existente.AnoFim == 2026)
+                        {
+                            if ((item.Marca, item.Modelo, existente.AnoInicio) is
+                                ("Honda", "Biz 125", 2011) or ("Yamaha", "Lander 250", 2019))
+                            {
+                                existente.AnoInicio = item.AnoInicio;
+                            }
+                            existente.AnoFim = null;
+                            atualizouAnoExistente = true;
+                        }
+                        continue;
+                    }
+
+                    novosModelos.Add(new ModeloMoto
+                    {
+                        Marca = item.Marca,
+                        Modelo = item.Modelo,
+                        AnoInicio = item.AnoInicio,
+                        AnoFim = item.AnoFim
+                    });
+                }
+
+                if (novosModelos.Count > 0 || atualizouAnoExistente)
+                {
+                    if (novosModelos.Count > 0)
+                    {
+                        await context.ModelosMoto.AddRangeAsync(novosModelos, token);
+                    }
+                    await context.SaveChangesAsync(token);
+                    logger.LogInformation("Seed incremental de modelos concluído ({Novos} adicionados).", novosModelos.Count);
+                }
+            });
 
             // 2. Seed de Peças do Catálogo
             if (!await context.Pecas.AnyAsync())
@@ -182,7 +310,7 @@ public static class DatabaseSeeder
                 logger.LogInformation("Vinculando compatibilidades de peças e modelos...");
                 var cg160Titan = await context.ModelosMoto.FirstOrDefaultAsync(m => m.Modelo.Contains("CG 160 Titan"));
                 var cg160Fan = await context.ModelosMoto.FirstOrDefaultAsync(m => m.Modelo.Contains("CG 160 Fan"));
-                var bros160 = await context.ModelosMoto.FirstOrDefaultAsync(m => m.Modelo.Contains("Bros"));
+                var bros160 = await context.ModelosMoto.FirstOrDefaultAsync(m => m.Marca == "Honda" && m.Modelo == "NXR 160 Bros");
                 var fazer250 = await context.ModelosMoto.FirstOrDefaultAsync(m => m.Modelo.Contains("FZ25"));
                 var factor150 = await context.ModelosMoto.FirstOrDefaultAsync(m => m.Modelo.Contains("Factor 150"));
                 var cb300f = await context.ModelosMoto.FirstOrDefaultAsync(m => m.Modelo.Contains("CB 300F"));
