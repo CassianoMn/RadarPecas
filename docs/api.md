@@ -26,11 +26,11 @@ Listagens paginadas utilizam `ApiResponse<PagedResult<T>>` (`items`, `totalCount
 - `401 Unauthorized`: token ausente/expirado ou credenciais inválidas no login.
 - `403 Forbidden`: perfil sem permissão ou tentativa de acesso/alteração em loja/estoque de outro lojista (proteção IDOR).
 - `404 NotFound`: recurso solicitado inexistente.
-- `422 UnprocessableEntity`: violação de regra de domínio ou conflito negocial (e-mail/CNPJ/SKU/EAN duplicado, preço promocional >= preço de venda, endereço não geocodificável, ano fora da faixa do modelo).
+- `422 UnprocessableEntity`: violação de regra de domínio ou conflito negocial (e-mail/CNPJ/SKU/EAN duplicado, preço promocional >= preço de venda, endereço não geocodificável, ano fora da faixa permitida).
 - `429 TooManyRequests`: limite excedido nos endpoints públicos com rate limit (`busca`: 60 req/min; `metricas`: 120 req/min).
 
 ### Autenticação
-Enviar header HTTP `Authorization: Bearer <token_jwt>`. Claims principais emitidas pelo `JwtTokenService`: `NameIdentifier`, `Email`, `Name`, `Role` (`Motociclista` ou `LOJISTA`), `tipo_usuario`, e (para lojistas) `loja_id` e `nome_loja`.
+Enviar header HTTP `Authorization: Bearer <token_jwt>`. Claims principais emitidas pelo `JwtTokenService`: `NameIdentifier`, `Email`, `Name`, `Role` (`MOTOCICLISTA` ou `LOJISTA`), `tipo_usuario`, e (para lojistas) `loja_id` e `nome_loja`.
 
 ---
 
@@ -45,7 +45,7 @@ Enviar header HTTP `Authorization: Bearer <token_jwt>`. Claims principais emitid
 | Método | Rota | Auth | Descrição |
 |---|---|---|---|
 | `POST` | `/api/auth/login` | Pública | Autentica por e-mail/senha e retorna JWT + perfil + `lojaId` (se lojista). |
-| `POST` | `/api/auth/register-motociclista` | Pública | Cria conta `Motociclista` e retorna JWT. |
+| `POST` | `/api/auth/register-motociclista` | Pública | Cria conta `MOTOCICLISTA` e retorna JWT. |
 | `POST` | `/api/auth/register-lojista` | Pública | Cria `Usuario (LOJISTA)` + `Loja` dentro de transação atômica e retorna JWT. |
 | `GET` | `/api/auth/me` | Bearer | Retorna o perfil do usuário autenticado. |
 | `PUT` | `/api/auth/profile` | Bearer | Atualiza nome, e-mail e/ou senha (exigindo senha atual). |
@@ -102,13 +102,13 @@ Enviar header HTTP `Authorization: Bearer <token_jwt>`. Claims principais emitid
 |---|---|---|---|
 | `GET` | `/api/garagem` | Bearer | Lista motos da garagem do usuário autenticado. |
 | `GET` | `/api/garagem/{id}` | Bearer | Consulta uma moto da própria garagem (`404` se inexistente ou de outro usuário). |
-| `POST` | `/api/garagem` | Bearer | Adiciona motocicleta validando modelo e intervalo `ano_inicio..ano_fim`. |
+| `POST` | `/api/garagem` | Bearer | Adiciona motocicleta validando modelo e faixa de ano (`1950..(ano UTC + 2)`, com margem de 15 anos antes de `ano_inicio` e 5 após `ano_fim`). |
 | `PUT` | `/api/garagem/{id}` | Bearer | Atualiza apelido, ano ou foto da moto do usuário. |
 | `DELETE` | `/api/garagem/{id}` | Bearer | Remove motocicleta da garagem do usuário. |
 | `GET` | `/api/modelos-moto` | Pública | Lista modelos disponíveis (`marca`, `busca`). |
 | `GET` | `/api/modelos-moto/marcas` | Pública | Lista fabricantes distintos. |
 | `GET` | `/api/modelos-moto/{id}` | Pública | Detalha um modelo de motocicleta. |
-| `POST` | `/api/modelos-moto` | `LOJISTA` | Cadastra novo modelo de motocicleta. |
+| `POST` | `/api/modelos-moto` | Bearer | Cadastra novo modelo de motocicleta (reaproveita equivalente já existente, com serialização de escritas concorrentes no PostgreSQL). |
 
 ### Geocoding Proxy (`/api/geocoding`)
 | Método | Rota | Auth / Limite | Descrição |

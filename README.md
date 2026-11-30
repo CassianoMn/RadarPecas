@@ -11,8 +11,8 @@ O **RadarPeças** é uma plataforma web desenvolvida para mitigar a assimetria d
 
 ### 🌟 Diferenciais e Funcionalidades Principais
 
-- **Garagem Virtual (Filtragem Baseada em Conhecimento):** O motociclista cadastra suas motos (marca, modelo e ano). O sistema filtra automaticamente o catálogo para exibir somente peças tecnicamente compatíveis, eliminando compras incorretas.
-- **Busca Geolocalizada e Mapa Interativo:** Utilizando PostgreSQL (`DECIMAL(10,8)` / `DECIMAL(11,8)` com índice B-tree + Bounding Box + Haversine SQL e índices GIN `pg_trgm`, conforme [ADR-001](./docs/adr/001-geolocalizacao-haversine-vs-postgis.md)), Leaflet e OpenStreetMap, a plataforma localiza lojas num raio configurável e exibe as ofertas mais próximas e bem avaliadas.
+- **Garagem Virtual (Filtragem Baseada em Conhecimento):** O motociclista cadastra suas motos (marca, modelo e ano — inclusive cadastrando novos modelos diretamente no catálogo) e o sistema filtra automaticamente o catálogo para exibir somente peças tecnicamente compatíveis, eliminando compras incorretas.
+- **Busca Geolocalizada e Mapa Interativo:** Utilizando PostgreSQL (`DECIMAL(10,8)` / `DECIMAL(11,8)` com índice B-tree + Bounding Box + Haversine SQL e índices GIN `pg_trgm`, conforme [ADR-001](./docs/adr/001-geolocalizacao-haversine-vs-postgis.md)), Leaflet e OpenStreetMap, a plataforma localiza lojas num raio configurável e exibe as ofertas mais próximas e bem avaliadas na visão **Explorar Produtos** (`/busca`).
 - **Painel Administrativo do Lojista (Mobile-First & Baixa Fricção):** Painel modularizado em 7 visões (`Resumo`, `Novo Produto`, `Estoque e Preços`, `Ofertas Ativas`, `Criar Nova Oferta`, `Mais Procurados`, `Perfil da Loja`), alteração inline de preço/estoque/promoção, wizard com pré-visualização e métricas reais de visualizações e cliques.
 - **Avaliações e Autorregulação:** Sistema de notas e feedbacks da experiência na loja física.
 
@@ -27,8 +27,8 @@ O **RadarPeças** é uma plataforma web desenvolvida para mitigar a assimetria d
 | **ORM & Schema** | Entity Framework Core 8 + Npgsql | DDL canônico (`AnaliseProjeto/DB_radarPecas.sql`) aplicado via `DatabaseInitializer` idempotente ([ADR-002](./docs/adr/002-schema-sql-vs-ef-migrations.md)) |
 | **Front-end & PWA** | React 19 + TypeScript 6 + Vite 8 | SPA/PWA responsiva (`vite-plugin-pwa`), Design System CSS, code splitting por rota/vendor |
 | **Mapas & Geocoding** | Leaflet 1.9 + OpenStreetMap + Nominatim/Photon | Base cartográfica aberta com proxy de autocomplete no servidor (`/api/geocoding/sugestoes`) |
-| **Autenticação** | JWT (HMAC-SHA256) + BCrypt | Stateless por perfis (`Motociclista`, `LOJISTA`), validação horizontal (anti-IDOR) e persistência transacional |
-| **Testes** | xUnit + Moq + `WebApplicationFactory` · Vitest + Testing Library | 67 testes no back-end + 9 testes no front-end + auditoria Lighthouse CI (Slow 4G) |
+| **Autenticação** | JWT (HMAC-SHA256) + BCrypt | Stateless por perfis (`MOTOCICLISTA`, `LOJISTA`), validação horizontal (anti-IDOR) e persistência transacional |
+| **Testes** | xUnit + Moq + `WebApplicationFactory` · Vitest + Testing Library | 78 testes no back-end + 9 testes no front-end + auditoria Lighthouse CI (Slow 4G) |
 
 ---
 
@@ -151,7 +151,7 @@ O banco de dados relacional é estruturado em cinco grupos centrais:
 
 ### 📋 Pré-requisitos
 - **.NET 8 SDK** (para compilar e rodar a API ASP.NET Core)
-- **Node.js 20+ (LTS)** e **npm** (para o front-end React)
+- **Node.js 24+ (LTS)** e **npm** (para o front-end React e execução do Vitest)
 - **PostgreSQL 14+** (porta padrão: `5432`)
 
 ---
@@ -178,7 +178,7 @@ Certifique-se de que o PostgreSQL está em execução na porta `5432` e crie o b
 CREATE DATABASE "radarPecas";
 ```
 
-> **Nota:** Ao iniciar, a API executa automaticamente o script `AnaliseProjeto/DB_radarPecas.sql` e rotinas idempotentes de índices (`pg_trgm`) por meio do `DatabaseInitializer`, populando a base inicial com `DatabaseSeeder` caso o banco esteja vazio ([ADR-002](./docs/adr/002-schema-sql-vs-ef-migrations.md)).
+> **Nota:** Ao iniciar, a API executa automaticamente o script `AnaliseProjeto/DB_radarPecas.sql` (quando o schema ainda não existe) e rotinas idempotentes de índices (`pg_trgm`) por meio do `DatabaseInitializer`. Em seguida, o `DatabaseSeeder` aplica o seed incremental de `modelos_moto`, popula a base inicial caso vazia e corrige coordenadas legadas das lojas demonstrativas preservando endereços editados ([ADR-002](./docs/adr/002-schema-sql-vs-ef-migrations.md)).
 
 #### 2. Back-end (ASP.NET Core .NET 8)
 ```bash

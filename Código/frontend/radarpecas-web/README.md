@@ -8,15 +8,16 @@ Interface SPA e PWA Mobile-First do **RadarPeças**, desenvolvida em **React 19 
 
 - **Core:** React 19.2, TypeScript 6, Vite 8.2, React Router DOM 7
 - **Mapas e Ícones:** Leaflet 1.9 + OpenStreetMap (lazy loaded), `lucide-react`
-- **PWA e Performance:** `vite-plugin-pwa` (Workbox com `NetworkFirst` em `/api/*`, `CacheFirst` em imagens WebP e code splitting de vendors `< 200 kB`)
-- **Testes:** Vitest 5 + Testing Library (`@testing-library/react`, `@testing-library/jest-dom`, `jsdom`)
+- **PWA e Performance:** `vite-plugin-pwa` (Workbox com `NetworkOnly` em requisições autenticadas e rotas mutáveis `/api/auth`, `/api/garagem`, `/api/modelos-moto`, `/api/estoque`, `/api/lojas/minha-loja`; `NetworkFirst` em `/api/busca`, `/api/lojas`, `/api/pecas`, `/api/ofertas`; `CacheFirst` em imagens WebP; limpeza de caches legados via `public/limpar-cache-api.js`; code splitting de vendors `< 200 kB`)
+- **Testes:** Vitest 5 + Testing Library (`@testing-library/react`, `@testing-library/jest-dom`, `jsdom`) — recomendado **Node.js 24+**
 
 ```text
 src/
 ├── auth/             # AuthContext, hook useAuth e controle de sessão JWT
-├── components/       # UI base (ui.tsx), Layout/BottomNav, MapaExplorar, FilterSheet, SmartImage, Skeleton
+├── components/       # UI base (ui.tsx), Layout/MobileTabBar, MapaExplorar, MiniMapaLoja, FilterSheet, SmartImage, Skeleton
 ├── context/          # ActiveMotoContext (moto ativa na garagem por userId)
-├── lib/              # api.ts, formatters.ts (formatMoneyBR, horários), location.ts, buscaWarmup.ts
+├── hooks/            # useOnlineStatus (detecção de conectividade PWA)
+├── lib/              # api.ts, formatters.ts, location.ts, modelosMoto.ts, buscaWarmup.ts, routePrefetch.ts
 ├── pages/
 │   ├── lojista/      # Módulos do painel: Resumo, NovoProduto, Estoque, Ofertas, CriarOferta, MaisProcurados, Perfil
 │   └── ...           # HomePage, BuscaPage, LojasPage, LojaDetalhesPage, OfertaDetalhesPage, GaragemPage, etc.
@@ -33,6 +34,7 @@ npm install           # Instala dependências
 npm run dev           # Sobe servidor Vite em http://localhost:5173 com proxy /api -> :5150
 npm run typecheck     # Verificação estrita TypeScript (tsc -b --noEmit)
 npm run lint          # Análise estática ESLint
+npm run format        # Formata src/ com Prettier
 npm run test          # Executa suíte Vitest (run once)
 npm run test:watch    # Executa Vitest em modo watch
 npm run build         # Typecheck + build de produção + geração do Service Worker PWA

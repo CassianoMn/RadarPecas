@@ -4,7 +4,7 @@ Este documento especifica a regra de pontuação utilizada na ordenação padrã
 
 ## Pré-requisito (Regra Rígida de Compatibilidade)
 
-Antes de calcular qualquer pontuação, se o usuário possuir uma **motocicleta selecionada** (`GaragemVirtualId` ou `ModeloMotoId` + `AnoFabricacao`), ofertas incompatíveis são **excluídas na consulta SQL** via `CompatibilidadeService`. Compatibilidade é um filtro binário eliminatório, não um peso de ranking.
+Antes de calcular qualquer pontuação, se o usuário possuir uma **motocicleta selecionada** (`GaragemVirtualId` ou `ModeloMotoId` + `AnoFabricacao`), ofertas incompatíveis são **excluídas na consulta SQL** via `CompatibilidadeService`. Quando `AnoFabricacao` é informado, a validação aplica uma tolerância de **±5 anos** sobre `[AnoInicio, AnoFim]` do modelo (`MargemToleranciaAnos = 5`). Compatibilidade é um filtro binário eliminatório, não um peso de ranking.
 
 ## Fórmula Ponderada
 

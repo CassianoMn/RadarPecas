@@ -355,7 +355,7 @@ As configurações reais de conexão devem ser mantidas fora do código-fonte, p
 
 ### Fase 7 — Qualidade
 
-- [x] Testes automatizados (67 back-end + 9 front-end), Segurança/LGPD, Documentação (`docs/`), Performance (RNF04 <= 5s) e correções P1/P2.
+- [x] Testes automatizados (78 back-end + 9 front-end), Segurança/LGPD, Documentação (`docs/`), Performance (RNF04 <= 5s), correções P1/P2 e refinamentos pós-P2 (PRs #47, #48, #49 e #53).
 - [ ] Rodada final de usabilidade com usuários representativos pré-banca.
 
 ## Critério de conclusão do MVP

@@ -30,3 +30,16 @@ Este arquivo consolida o histórico objetivo das decisões arquiteturais e de pr
   - Modularização da `LojistaPage.tsx` (7 componentes de aba + `LojistaSidebar` em `src/pages/lojista/`), unificação de `formatMoneyBR` e `parseHorariosEditor` e extração de estilos para `src/index.css`.
   - Adição de proxy `/api` e headers de segurança (`Content-Security-Policy`) no `vite.config.ts`.
   - Remoção da solução duplicada `RadarPecas.slnx`, extensão em `AnaliseProjeto/DER.png` + fonte `DER.mmd`, correção do `Código/rodar-radarpecas.bat` e entrega da documentação completa em `docs/` e `Gerenciamento/`.
+
+## Registro 05 — Refinamentos de Localização, PWA, Catálogo de Motos e UI (#42, #44, #45, #50 / PRs #47, #48, #49, #53)
+- **Localização e Geocodificação (#42 / PR #47):**
+  - Atualização das coordenadas de 14 lojas demonstrativas no `DatabaseSeeder` e `dump_radarPecas.sql` com proteção para preservar localizações já editadas por lojistas.
+  - Normalização de abreviações de logradouros, remoção de bairro quando necessário e fallback para **Photon** no `NominatimGeocodingService`, além do alinhamento do pino no `MiniMapaLoja`.
+- **Garagem Virtual e Cache PWA (#44 / PR #48):**
+  - Isolamento de requisições autenticadas e rotas mutáveis (`/api/auth/*`, `/api/garagem`, `/api/modelos-moto`, `/api/estoque`, `/api/lojas/minha-loja`) com `cache: 'no-store'` e Workbox `NetworkOnly`, mais limpeza de caches antigos via `public/limpar-cache-api.js`.
+  - Renomeação da aba/atalho de navegação para **Explorar Produtos**.
+- **Catálogo de Motocicletas e Compatibilidade (#45 / PR #49):**
+  - Seed incremental de `modelos_moto` com novas marcas/modelos, abertura de `POST /api/modelos-moto` para qualquer conta autenticada (reaproveitando equivalentes com lock de escrita concorrente no PostgreSQL) e ampliação das faixas de ano na Garagem (`1950..(ano UTC + 2)`, margem -15/+5) e na compatibilidade (±5 anos).
+- **Iconografia e Acessibilidade (#50 / PR #53):**
+  - Substituição de emojis e glifos Unicode por ícones `lucide-react` em toda a interface e exposição acessível do estado da nota e recomendação nos controles de avaliação e mapa.
+  - Suíte automatizada atualizada para **78 testes no back-end** e **9 testes no front-end**, todos aprovados.
