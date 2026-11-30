@@ -10,56 +10,42 @@ function getStorageKey(userId?: string | null): string | null {
   return userId ? `radarpecas:active_moto:${userId}` : null;
 }
 
+function lerMotoSalva(userId: string | null): ActiveMoto | null {
+  const key = getStorageKey(userId);
+  if (!key) return null;
+
+  try {
+    const saved = localStorage.getItem(key);
+    return saved ? (JSON.parse(saved) as ActiveMoto) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function ActiveMotoProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const userId = user?.id ?? null;
 
-  const [activeMoto, setActiveMotoState] = useState<ActiveMoto | null>(() => {
-    // Remove chave global legada para evitar vazamento entre contas
-    try {
-      localStorage.removeItem('radarpecas:active_moto');
-    } catch {
-      // ignora erro de storage
-    }
+  const [selecao, setSelecao] = useState(() => ({ userId, moto: lerMotoSalva(userId) }));
+  const activeMoto = selecao.userId === userId ? selecao.moto : null;
 
-    if (!userId) return null;
-    try {
-      const key = getStorageKey(userId);
-      const saved = key ? localStorage.getItem(key) : null;
-      return saved ? (JSON.parse(saved) as ActiveMoto) : null;
-    } catch {
-      return null;
-    }
-  });
-
-  // Sincroniza a moto ativa sempre que o usuário autenticado mudar (login, logout, troca de conta)
   useEffect(() => {
+    // Descarta a chave sem identificação de conta usada em versões anteriores.
     try {
       localStorage.removeItem('radarpecas:active_moto');
     } catch {
       // ignora erro de storage
     }
 
-    if (!userId) {
-      setActiveMotoState(null);
-      return;
-    }
-
-    try {
-      const key = getStorageKey(userId);
-      const saved = key ? localStorage.getItem(key) : null;
-      setActiveMotoState(saved ? (JSON.parse(saved) as ActiveMoto) : null);
-    } catch {
-      setActiveMotoState(null);
-    }
+    setSelecao((atual) => atual.userId === userId ? atual : { userId, moto: lerMotoSalva(userId) });
   }, [userId]);
 
   const setActiveMoto = useCallback(
     (moto: ActiveMoto | null) => {
-      setActiveMotoState(moto);
       const key = getStorageKey(userId);
       if (!key) return;
 
+      setSelecao((atual) => atual.userId === userId ? { userId, moto } : atual);
       try {
         if (moto) {
           localStorage.setItem(key, JSON.stringify(moto));
