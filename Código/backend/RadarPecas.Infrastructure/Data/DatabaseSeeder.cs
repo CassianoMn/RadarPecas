@@ -7,6 +7,24 @@ namespace RadarPecas.Infrastructure.Data;
 
 public static class DatabaseSeeder
 {
+    private static readonly Dictionary<string, (decimal Latitude, decimal Longitude)> CoordenadasAntigasDoSeed = new()
+    {
+        ["09.345.120/0001-38"] = (-10.91180000m, -37.07250000m),
+        ["16.789.231/0001-99"] = (-10.91140000m, -37.07180000m),
+        ["05.823.114/0001-45"] = (-10.69595000m, -37.42788000m),
+        ["14.238.901/0001-82"] = (-10.69720000m, -37.42704000m),
+        ["08.451.239/0001-63"] = (-10.68197000m, -37.41855000m),
+        ["13.912.445/0001-20"] = (-10.68445000m, -37.42433000m),
+        ["22.115.890/0001-33"] = (-10.68350000m, -37.42050000m),
+        ["19.340.582/0001-77"] = (-10.68650000m, -37.42620000m),
+        ["15.670.392/0001-88"] = (-10.53980000m, -37.42250000m),
+        ["31.420.781/0001-05"] = (-10.53880000m, -37.42100000m),
+        ["28.514.890/0001-94"] = (-10.57545000m, -37.34052000m),
+        ["33.621.198/0001-41"] = (-10.57720000m, -37.34180000m),
+        ["35.120.932/0001-22"] = (-10.73800000m, -37.49250000m),
+        ["18.239.012/0001-56"] = (-10.91403000m, -37.67514000m)
+    };
+
     public static async Task SeedAsync(RadarPecasDbContext context, ILogger logger)
     {
         try
@@ -835,13 +853,17 @@ public static class DatabaseSeeder
                         await context.SaveChangesAsync();
                     }
                 }
-                else
+                else if (lojaExistente.Id == def.LojaId &&
+                         CoordenadasAntigasDoSeed.TryGetValue(def.Cnpj, out var antigas))
                 {
-                    // Atualiza coordenadas caso já existisse
-                    lojaExistente.Latitude = def.Lat;
-                    lojaExistente.Longitude = def.Lon;
-                    lojaExistente.EnderecoCompleto = def.Endereco;
-                    await context.SaveChangesAsync();
+                    // Corrige apenas a localização original, preservando edições feitas na loja.
+                    await context.Lojas
+                        .Where(l => l.Id == def.LojaId && l.Cnpj == def.Cnpj &&
+                                    l.EnderecoCompleto == def.Endereco &&
+                                    l.Latitude == antigas.Latitude && l.Longitude == antigas.Longitude)
+                        .ExecuteUpdateAsync(setters => setters
+                            .SetProperty(l => l.Latitude, def.Lat)
+                            .SetProperty(l => l.Longitude, def.Lon));
                 }
             }
 

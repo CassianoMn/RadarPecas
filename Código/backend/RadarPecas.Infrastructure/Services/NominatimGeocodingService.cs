@@ -46,19 +46,16 @@ public class NominatimGeocodingService : INominatimGeocodingService
             candidatos.Add(semBairro);
         }
 
-        foreach (var candidato in candidatos)
+        var coords = await ConsultarNominatimAsync(enderecoNormalizado, cancellationToken);
+        if (coords.HasValue)
         {
-            var coords = await ConsultarNominatimAsync(candidato, cancellationToken);
-            if (coords.HasValue)
-            {
-                return coords;
-            }
+            return coords;
         }
 
-        // Fallback para Photon caso o Nominatim não encontre o logradouro completo
+        // O Photon pode repetir a busca sem o bairro mantendo o filtro de endereço no Brasil.
         foreach (var candidato in candidatos)
         {
-            var sugestoes = await BuscarViaPhotonAsync(candidato, 1, cancellationToken);
+            var sugestoes = await BuscarViaPhotonAsync(candidato, 1, cancellationToken, somenteEnderecosBrasil: true);
             if (sugestoes.Count > 0)
             {
                 return (sugestoes[0].Latitude, sugestoes[0].Longitude);
@@ -97,7 +94,7 @@ public class NominatimGeocodingService : INominatimGeocodingService
             return null;
         }
 
-        var semBairro = Regex.Replace(address, @"\s+-\s+[^,]+(?=,)", string.Empty);
+        var semBairro = new Regex(@"\s+-\s+(?![A-Z]{2}\s*,)[^,]+(?=,)").Replace(address, string.Empty, 1);
         semBairro = Regex.Replace(semBairro, @"\s+", " ").Trim();
         return string.Equals(semBairro, address.Trim(), StringComparison.OrdinalIgnoreCase)
             ? null
@@ -109,11 +106,11 @@ public class NominatimGeocodingService : INominatimGeocodingService
         try
         {
             var url = $"https://nominatim.openstreetmap.org/search?q={Uri.EscapeDataString(address)}&countrycodes=br&format=json&limit=1";
-            var response = await _httpClient.GetAsync(url, cancellationToken);
+            using var response = await _httpClient.GetAsync(url, cancellationToken);
 
             if (!response.IsSuccessStatusCode)
             {
-                _logger.LogWarning("Geocodificação via Nominatim retornou status {StatusCode} para o endereço: {Address}", response.StatusCode, address);
+                _logger.LogWarning("Geocodificação via Nominatim retornou status {StatusCode}", response.StatusCode);
                 return null;
             }
 
@@ -136,9 +133,13 @@ public class NominatimGeocodingService : INominatimGeocodingService
                 }
             }
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Falha ao consultar serviço de geocodificação Nominatim para o endereço: {Address}", address);
+            _logger.LogError(ex, "Falha ao consultar serviço de geocodificação Nominatim");
         }
 
         return null;
@@ -173,14 +174,16 @@ public class NominatimGeocodingService : INominatimGeocodingService
         return sugestoes;
     }
 
-    private async Task<List<LocalizacaoSugestaoResponse>> BuscarViaPhotonAsync(string query, int limite, CancellationToken cancellationToken)
+    private async Task<List<LocalizacaoSugestaoResponse>> BuscarViaPhotonAsync(
+        string query, int limite, CancellationToken cancellationToken, bool somenteEnderecosBrasil = false)
     {
         var sugestoes = new List<LocalizacaoSugestaoResponse>();
 
         try
         {
-            var url = $"https://photon.komoot.io/api/?q={Uri.EscapeDataString(query)}&limit={limite}&lang=default";
-            var response = await _httpClient.GetAsync(url, cancellationToken);
+            var filtroEndereco = somenteEnderecosBrasil ? "&countrycode=BR&layer=house&layer=street" : string.Empty;
+            var url = $"https://photon.komoot.io/api/?q={Uri.EscapeDataString(query)}&limit={limite}&lang=default{filtroEndereco}";
+            using var response = await _httpClient.GetAsync(url, cancellationToken);
 
             if (!response.IsSuccessStatusCode)
             {
@@ -282,9 +285,13 @@ public class NominatimGeocodingService : INominatimGeocodingService
                 }
             }
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Falha ao consultar Photon para autocomplete: {Query}", query);
+            _logger.LogWarning(ex, "Falha ao consultar Photon");
         }
 
         return sugestoes;

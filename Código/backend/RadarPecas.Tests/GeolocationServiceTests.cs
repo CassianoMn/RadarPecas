@@ -1,3 +1,7 @@
+using System.Net;
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
+using Moq.Protected;
 using RadarPecas.Application.Services;
 using RadarPecas.Infrastructure.Services;
 using Xunit;
@@ -79,13 +83,54 @@ public class GeolocationServiceTests
         Assert.Equal(esperado, resultado);
     }
 
-    [Fact]
-    public void RemoverBairroDoEndereco_DeveRemoverApenasTrechoDeBairro()
+    [Theory]
+    [InlineData("Avenida 28 de Agosto, 1724 - Marianga, Itabaiana - SE", "Avenida 28 de Agosto, 1724, Itabaiana - SE")]
+    [InlineData("Avenida 28 de Agosto - Marianga, Itabaiana - SE, Brasil", "Avenida 28 de Agosto, Itabaiana - SE, Brasil")]
+    [InlineData("Avenida 28 de Agosto, Itabaiana - SE, Brasil", null)]
+    public void RemoverBairroDoEndereco_DevePreservarMunicipioEUf(string entrada, string? esperado)
     {
-        var entrada = "Avenida 28 de Agosto, 1724 - Marianga, Itabaiana - SE";
+        Assert.Equal(esperado, NominatimGeocodingService.RemoverBairroDoEndereco(entrada));
+    }
 
-        var resultado = NominatimGeocodingService.RemoverBairroDoEndereco(entrada);
+    [Fact]
+    public async Task GeocodeAddressAsync_UsaPhotonParaBuscarLogradouroBrasileiroSemBairro()
+    {
+        const string endereco = "Av. 28 de Agosto - Marianga, Itabaiana - SE, Brasil";
+        var chamadas = new List<Uri>();
+        var handler = new Mock<HttpMessageHandler>();
+        handler.Protected()
+            .Setup<Task<HttpResponseMessage>>("SendAsync",
+                ItExpr.IsAny<HttpRequestMessage>(), ItExpr.IsAny<CancellationToken>())
+            .ReturnsAsync((HttpRequestMessage request, CancellationToken _) =>
+            {
+                chamadas.Add(request.RequestUri!);
+                var resposta = chamadas.Count switch
+                {
+                    1 => "[]",
+                    2 => """{"features":[]}""",
+                    _ => """{"features":[{"properties":{"name":"Avenida 28 de Agosto","type":"street","countrycode":"BR"},"geometry":{"coordinates":[-37.42,-10.69]}}]}"""
+                };
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(resposta) };
+            });
+        using var client = new HttpClient(handler.Object);
+        var service = new NominatimGeocodingService(client, NullLogger<NominatimGeocodingService>.Instance);
 
-        Assert.Equal("Avenida 28 de Agosto, 1724, Itabaiana - SE", resultado);
+        var resultado = await service.GeocodeAddressAsync(endereco);
+
+        Assert.Equal((-10.69m, -37.42m), resultado);
+        Assert.Collection(chamadas,
+            url =>
+            {
+                Assert.Equal("nominatim.openstreetmap.org", url.Host);
+                Assert.Contains("countrycodes=br", url.Query);
+            },
+            url => Assert.Contains("Marianga", url.Query),
+            url =>
+            {
+                Assert.Equal("photon.komoot.io", url.Host);
+                Assert.Contains("countrycode=BR&layer=house&layer=street", url.Query);
+                Assert.Contains("Itabaiana - SE, Brasil", Uri.UnescapeDataString(url.Query));
+                Assert.DoesNotContain("Marianga", url.Query);
+            });
     }
 }
