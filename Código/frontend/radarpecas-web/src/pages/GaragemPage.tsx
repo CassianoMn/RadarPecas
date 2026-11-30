@@ -18,6 +18,7 @@ export function GaragemPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [actionError, setActionError] = useState('');
+  const [deletingMoto, setDeletingMoto] = useState(false);
 
   // Peças recomendadas
   const [recommendedCategory, setRecommendedCategory] = useState('Todas');
@@ -110,44 +111,37 @@ export function GaragemPage() {
     return () => controller.abort();
   }, [activeMoto, recommendedCategory]);
 
-  function handleSelectActive(moto: GaragemItem) {
-    setActiveMoto({
-      id: moto.id,
-      modeloMotoId: moto.modeloMotoId,
-      marca: moto.marca,
-      modelo: moto.modelo,
-      anoFabricacao: moto.anoFabricacao,
-      apelido: moto.apelido,
-      fotoMotoUrl: moto.fotoMotoUrl,
-    });
+  function handleSelectActive(moto: GaragemItem | null) {
+    const selecionada = moto
+      ? {
+          id: moto.id,
+          modeloMotoId: moto.modeloMotoId,
+          marca: moto.marca,
+          modelo: moto.modelo,
+          anoFabricacao: moto.anoFabricacao,
+          apelido: moto.apelido,
+          fotoMotoUrl: moto.fotoMotoUrl,
+        }
+      : null;
+    activeMotoRef.current = selecionada;
+    setActiveMoto(selecionada);
   }
 
   async function handleDeleteMoto(id: string) {
-    if (!window.confirm('Tem certeza que deseja remover esta moto da sua garagem?')) return;
+    if (deletingMoto || !window.confirm('Tem certeza que deseja remover esta moto da sua garagem?')) return;
+    setDeletingMoto(true);
     setActionError('');
     try {
       await api(`/garagem/${id}`, { method: 'DELETE' });
       const remaining = motos.filter((m) => m.id !== id);
       setMotos(remaining);
       if (activeMotoRef.current?.id === id) {
-        const nextMoto = remaining[0];
-        const nextActive = nextMoto
-          ? {
-              id: nextMoto.id,
-              modeloMotoId: nextMoto.modeloMotoId,
-              marca: nextMoto.marca,
-              modelo: nextMoto.modelo,
-              anoFabricacao: nextMoto.anoFabricacao,
-              apelido: nextMoto.apelido,
-              fotoMotoUrl: nextMoto.fotoMotoUrl,
-            }
-          : null;
-        activeMotoRef.current = nextActive;
-        setActiveMoto(nextActive);
+        handleSelectActive(remaining[0] ?? null);
       }
-      await carregarGaragem();
     } catch (err) {
       setActionError(err instanceof ApiError ? err.message : 'Erro ao remover moto.');
+    } finally {
+      setDeletingMoto(false);
     }
   }
 
@@ -173,31 +167,11 @@ export function GaragemPage() {
           fotoMotoUrl: editFotoUrl.trim() || null,
         }),
       });
-      const novoAno = updated?.anoFabricacao ?? Number(editAno);
-      const novoApelido = updated ? updated.apelido : editApelido.trim() || null;
-      const novaFoto = updated ? updated.fotoMotoUrl : editFotoUrl.trim() || null;
-
-      setMotos((prev) =>
-        prev.map((m) =>
-          m.id === editingMoto.id
-            ? { ...m, anoFabricacao: novoAno, apelido: novoApelido, fotoMotoUrl: novaFoto }
-            : m
-        )
-      );
-
-      if (activeMotoRef.current?.id === editingMoto.id) {
-        const updatedActive = {
-          ...activeMotoRef.current,
-          anoFabricacao: novoAno,
-          apelido: novoApelido,
-          fotoMotoUrl: novaFoto,
-        };
-        activeMotoRef.current = updatedActive;
-        setActiveMoto(updatedActive);
+      setMotos((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
+      if (activeMotoRef.current?.id === updated.id) {
+        handleSelectActive(updated);
       }
-
       setEditingMoto(null);
-      await carregarGaragem();
     } catch (err) {
       setEditError(err instanceof ApiError ? err.message : 'Erro ao atualizar moto.');
     } finally {
@@ -289,6 +263,7 @@ export function GaragemPage() {
                     >
                       <button
                         type="button"
+                        disabled={deletingMoto}
                         onClick={(e) => {
                           e.stopPropagation();
                           startEditing(moto);
@@ -310,6 +285,7 @@ export function GaragemPage() {
 
                       <button
                         type="button"
+                        disabled={deletingMoto}
                         onClick={(e) => {
                           e.stopPropagation();
                           handleDeleteMoto(moto.id);

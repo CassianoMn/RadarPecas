@@ -66,10 +66,16 @@ export default defineConfig({
         skipWaiting: true,
         clientsClaim: true,
         cleanupOutdatedCaches: true,
+        importScripts: ['limpar-cache-api.js'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//, /^\/sw\.js$/, /^\/workbox-.*\.js$/],
         globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
         runtimeCaching: [
+          {
+            urlPattern: ({ url, request }) =>
+              url.pathname.startsWith('/api/') && request.headers.has('Authorization'),
+            handler: 'NetworkOnly',
+          },
           {
             urlPattern: ({ url }) =>
               url.pathname.startsWith('/api/auth/') ||
@@ -89,7 +95,7 @@ export default defineConfig({
               request.method === 'GET' && url.pathname.startsWith('/api/busca'),
             handler: 'NetworkFirst',
             options: {
-              cacheName: 'radarpecas-api-busca',
+              cacheName: 'radarpecas-api-busca-v2',
               networkTimeoutSeconds: 4,
               expiration: {
                 maxEntries: 50,
@@ -105,7 +111,7 @@ export default defineConfig({
                 url.pathname.startsWith('/api/ofertas')),
             handler: 'NetworkFirst',
             options: {
-              cacheName: 'radarpecas-api-catalogo',
+              cacheName: 'radarpecas-api-catalogo-v2',
               networkTimeoutSeconds: 4,
               expiration: {
                 maxEntries: 100,
@@ -118,7 +124,7 @@ export default defineConfig({
               request.method === 'GET' && url.pathname.startsWith('/api/'),
             handler: 'StaleWhileRevalidate',
             options: {
-              cacheName: 'radarpecas-api-geral',
+              cacheName: 'radarpecas-api-geral-v2',
               expiration: {
                 maxEntries: 100,
                 maxAgeSeconds: 60 * 60 * 24,
