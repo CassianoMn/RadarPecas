@@ -7,8 +7,7 @@ export function MobileTabBar() {
   const { user } = useAuth();
   const location = useLocation();
 
-  const isPromocoes =
-    location.pathname === '/busca' && location.search.includes('apenasPromocoes=true');
+  const isExplorarProdutos = location.pathname === '/busca';
 
   const isPerfilActive =
     location.pathname === '/perfil' || (!user && location.pathname === '/login');
@@ -42,11 +41,11 @@ export function MobileTabBar() {
         to="/busca?apenasPromocoes=true"
         onMouseEnter={() => prefetchRoute('/busca')}
         onFocus={() => prefetchRoute('/busca')}
-        className={`mobile-tab-item${isPromocoes ? ' active' : ''}`}
-        aria-current={isPromocoes ? 'page' : undefined}
+        className={`mobile-tab-item${isExplorarProdutos ? ' active' : ''}`}
+        aria-current={isExplorarProdutos ? 'page' : undefined}
       >
         <Tag size={22} aria-hidden="true" />
-        <span>Promoções</span>
+        <span>Explorar Produtos</span>
       </NavLink>
 
       <NavLink

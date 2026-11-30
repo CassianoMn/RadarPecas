@@ -192,7 +192,7 @@ export function LojistaOfertasTab({
           <Tag size={32} color="#94a3b8" style={{ marginBottom: 10 }} />
           <h3 style={{ marginTop: 0 }}>Nenhuma oferta ativa no momento</h3>
           <p style={{ color: '#64748b', marginBottom: 18 }}>
-            Destaque peças do seu estoque para aparecer na aba Promoções dos motociclistas da sua
+            Destaque peças do seu estoque para aparecer na aba Explorar Produtos dos motociclistas da sua
             região.
           </p>
           <Button type="button" onClick={() => onChangeTab('criar-oferta')}>

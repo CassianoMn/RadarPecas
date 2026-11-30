@@ -7,6 +7,24 @@ namespace RadarPecas.Infrastructure.Data;
 
 public static class DatabaseSeeder
 {
+    private static readonly Dictionary<string, (decimal Latitude, decimal Longitude)> CoordenadasAntigasDoSeed = new()
+    {
+        ["09.345.120/0001-38"] = (-10.91180000m, -37.07250000m),
+        ["16.789.231/0001-99"] = (-10.91140000m, -37.07180000m),
+        ["05.823.114/0001-45"] = (-10.69595000m, -37.42788000m),
+        ["14.238.901/0001-82"] = (-10.69720000m, -37.42704000m),
+        ["08.451.239/0001-63"] = (-10.68197000m, -37.41855000m),
+        ["13.912.445/0001-20"] = (-10.68445000m, -37.42433000m),
+        ["22.115.890/0001-33"] = (-10.68350000m, -37.42050000m),
+        ["19.340.582/0001-77"] = (-10.68650000m, -37.42620000m),
+        ["15.670.392/0001-88"] = (-10.53980000m, -37.42250000m),
+        ["31.420.781/0001-05"] = (-10.53880000m, -37.42100000m),
+        ["28.514.890/0001-94"] = (-10.57545000m, -37.34052000m),
+        ["33.621.198/0001-41"] = (-10.57720000m, -37.34180000m),
+        ["35.120.932/0001-22"] = (-10.73800000m, -37.49250000m),
+        ["18.239.012/0001-56"] = (-10.91403000m, -37.67514000m)
+    };
+
     public static async Task SeedAsync(RadarPecasDbContext context, ILogger logger)
     {
         try
@@ -488,8 +506,8 @@ public static class DatabaseSeeder
                     "J&C Motos e Peças",
                     "09.345.120/0001-38",
                     "Rua Mariano Salmeron, 535 - Siqueira Campos, Aracaju - SE",
-                    -10.91180000m,
-                    -37.07250000m,
+                    -10.91096000m,
+                    -37.07240000m,
                     "(79) 3241-8383",
                     "jcmotos@jcmotos.com.br",
                     "{\"seg_sex\": \"08:00 - 18:00\", \"sab\": \"08:00 - 12:30\"}",
@@ -508,8 +526,8 @@ public static class DatabaseSeeder
                     "Ciclo Motos Peças",
                     "16.789.231/0001-99",
                     "Rua Mariano Salmeron, 483 - Siqueira Campos, Aracaju - SE",
-                    -10.91140000m,
-                    -37.07180000m,
+                    -10.91096500m,
+                    -37.07185000m,
                     "(79) 3241-7243",
                     "contato@ciclomotosaju.com.br",
                     "{\"seg_sex\": \"07:30 - 18:00\", \"sab\": \"08:00 - 13:00\"}",
@@ -528,8 +546,8 @@ public static class DatabaseSeeder
                     "Itabaiana Motos Honda",
                     "05.823.114/0001-45",
                     "Av. Dr. Luiz Magalhães, 1597 - Marianga, Itabaiana - SE",
-                    -10.69595000m,
-                    -37.42788000m,
+                    -10.70068980m,
+                    -37.42855630m,
                     "(79) 3421-2000",
                     "contato@itabaianamotos.com.br",
                     "{\"seg_sex\": \"07:30 - 18:00\", \"sab\": \"08:00 - 12:30\"}",
@@ -548,8 +566,8 @@ public static class DatabaseSeeder
                     "Halley Moto Peças",
                     "14.238.901/0001-82",
                     "Av. 28 de Agosto, 1724 - Marianga, Itabaiana - SE",
-                    -10.69720000m,
-                    -37.42704000m,
+                    -10.69711700m,
+                    -37.42704250m,
                     "(79) 3431-1933",
                     "halley@halleymotopecas.com.br",
                     "{\"seg_sex\": \"07:30 - 18:00\", \"sab\": \"07:30 - 13:00\"}",
@@ -568,8 +586,8 @@ public static class DatabaseSeeder
                     "Osias Moto Peças",
                     "08.451.239/0001-63",
                     "Rua Percílio Andrade, 2021 - Bananeiras, Itabaiana - SE",
-                    -10.68197000m,
-                    -37.41855000m,
+                    -10.68184440m,
+                    -37.41908580m,
                     "(79) 3431-1852",
                     "osias@osiasmotopecas.com.br",
                     "{\"seg_sex\": \"08:00 - 18:00\", \"sab\": \"08:00 - 13:00\"}",
@@ -588,8 +606,8 @@ public static class DatabaseSeeder
                     "Joya Moto Peças",
                     "13.912.445/0001-20",
                     "Rua Marechal Deodoro da Fonseca, 711 - Mamede Paes Mendonça, Itabaiana - SE",
-                    -10.68445000m,
-                    -37.42433000m,
+                    -10.68125000m,
+                    -37.42375000m,
                     "(79) 99873-3737",
                     "vendas@joyamotopecas.com.br",
                     "{\"seg_sex\": \"07:30 - 17:30\", \"sab\": \"07:30 - 12:00\"}",
@@ -608,8 +626,8 @@ public static class DatabaseSeeder
                     "Motopeças Rafael Luz",
                     "22.115.890/0001-33",
                     "Rua Percílio Andrade, 1898 - Centro, Itabaiana - SE",
-                    -10.68350000m,
-                    -37.42050000m,
+                    -10.68201000m,
+                    -37.42095000m,
                     "(79) 99984-4950",
                     "rafael@rafaelluzmotopecas.com.br",
                     "{\"seg_sex\": \"08:00 - 18:00\", \"sab\": \"08:00 - 12:00\"}",
@@ -628,8 +646,8 @@ public static class DatabaseSeeder
                     "Luís Moto Peças",
                     "19.340.582/0001-77",
                     "Rua José Paulo Santana, 636 - Centro, Itabaiana - SE",
-                    -10.68650000m,
-                    -37.42620000m,
+                    -10.68219000m,
+                    -37.43728000m,
                     "(79) 99912-3489",
                     "luismotopecas@gmail.com",
                     "{\"seg_sex\": \"07:30 - 18:00\", \"sab\": \"07:30 - 13:00\"}",
@@ -668,8 +686,8 @@ public static class DatabaseSeeder
                     "Tadeu Moto Peças",
                     "15.670.392/0001-88",
                     "Av. Dr. Carlos Firpo, 28 - Centro, Ribeirópolis - SE",
-                    -10.53980000m,
-                    -37.42250000m,
+                    -10.53726820m,
+                    -37.43486370m,
                     "(79) 99943-5063",
                     "tadeu@tadeumotopecas.com.br",
                     "{\"seg_sex\": \"07:30 - 17:30\", \"sab\": \"07:30 - 12:00\"}",
@@ -688,8 +706,8 @@ public static class DatabaseSeeder
                     "Motopeças Marcos Souza",
                     "31.420.781/0001-05",
                     "Avenida da Paz, 95 - Centro, Ribeirópolis - SE",
-                    -10.53880000m,
-                    -37.42100000m,
+                    -10.53523500m,
+                    -37.43603400m,
                     "(79) 99662-8115",
                     "marcos@marcossouzamotos.com.br",
                     "{\"seg_sex\": \"08:00 - 18:00\", \"sab\": \"08:00 - 12:00\"}",
@@ -708,8 +726,8 @@ public static class DatabaseSeeder
                     "Yuri Moto Peças",
                     "28.514.890/0001-94",
                     "Rua Nossa Senhora de Lourdes, s/n - Centro, Moita Bonita - SE",
-                    -10.57545000m,
-                    -37.34052000m,
+                    -10.57818300m,
+                    -37.34087900m,
                     "(79) 99890-6318",
                     "yuri@yurimotopecas.com.br",
                     "{\"seg_sex\": \"07:30 - 17:30\", \"sab\": \"07:30 - 12:00\"}",
@@ -728,8 +746,8 @@ public static class DatabaseSeeder
                     "Nenê Moto Peças",
                     "33.621.198/0001-41",
                     "Rua Ernesto Geisel, 190 - Centro, Moita Bonita - SE",
-                    -10.57720000m,
-                    -37.34180000m,
+                    -10.57958390m,
+                    -37.34038570m,
                     "(79) 99812-7744",
                     "nene@nenemotopecas.com.br",
                     "{\"seg_sex\": \"08:00 - 18:00\", \"sab\": \"08:00 - 12:30\"}",
@@ -768,8 +786,8 @@ public static class DatabaseSeeder
                     "Oficina & Peças Victor Santos",
                     "35.120.932/0001-22",
                     "Rua Pedro Francisco de Jesus, 372 - Centro, Campo do Brito - SE",
-                    -10.73800000m,
-                    -37.49250000m,
+                    -10.75498330m,
+                    -37.49093400m,
                     "(79) 99999-0053",
                     "victor@victorsantosmotos.com.br",
                     "{\"seg_sex\": \"08:00 - 18:00\", \"sab\": \"08:00 - 13:00\"}",
@@ -808,8 +826,8 @@ public static class DatabaseSeeder
                     "Neto Motos",
                     "18.239.012/0001-56",
                     "Avenida Contorno, 3111 - Novo Horizonte, Lagarto - SE",
-                    -10.91403000m,
-                    -37.67514000m,
+                    -10.91093130m,
+                    -37.67226110m,
                     "(79) 99961-1077",
                     "neto@netomotos.com.br",
                     "{\"seg_sex\": \"07:30 - 18:00\", \"sab\": \"07:30 - 12:30\"}",
@@ -955,13 +973,17 @@ public static class DatabaseSeeder
                         await context.SaveChangesAsync();
                     }
                 }
-                else
+                else if (lojaExistente.Id == def.LojaId &&
+                         CoordenadasAntigasDoSeed.TryGetValue(def.Cnpj, out var antigas))
                 {
-                    // Atualiza coordenadas caso já existisse
-                    lojaExistente.Latitude = def.Lat;
-                    lojaExistente.Longitude = def.Lon;
-                    lojaExistente.EnderecoCompleto = def.Endereco;
-                    await context.SaveChangesAsync();
+                    // Corrige apenas a localização original, preservando edições feitas na loja.
+                    await context.Lojas
+                        .Where(l => l.Id == def.LojaId && l.Cnpj == def.Cnpj &&
+                                    l.EnderecoCompleto == def.Endereco &&
+                                    l.Latitude == antigas.Latitude && l.Longitude == antigas.Longitude)
+                        .ExecuteUpdateAsync(setters => setters
+                            .SetProperty(l => l.Latitude, def.Lat)
+                            .SetProperty(l => l.Longitude, def.Lon));
                 }
             }
 

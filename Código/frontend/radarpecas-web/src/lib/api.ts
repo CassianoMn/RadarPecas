@@ -61,7 +61,15 @@ export async function api<T>(
   const token = getToken();
   if (token) headers.set('Authorization', `Bearer ${token}`);
 
-  const res = await fetch(`${BASE_URL}${path}`, { ...options, headers });
+  const fetchOptions: RequestInit = {
+    ...options,
+    headers,
+  };
+  if (token && fetchOptions.cache === undefined) {
+    fetchOptions.cache = 'no-store';
+  }
+
+  const res = await fetch(`${BASE_URL}${path}`, fetchOptions);
   const isJson = res.headers.get('content-type')?.includes('json');
 
   if (!isJson) {
