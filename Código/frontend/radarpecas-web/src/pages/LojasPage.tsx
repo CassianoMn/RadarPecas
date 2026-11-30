@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Crosshair, MapPin, Star } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
 import type { Loja, PagedResult } from '../types';
 import { EmptyState, ErrorState, StarIcon } from '../components/ui';
@@ -124,7 +125,7 @@ export function LojasPage() {
             transition: 'all 0.15s ease',
           }}
         >
-          <span>⌖</span> Mais Próximas
+          <Crosshair size={15} aria-hidden="true" /> Mais Próximas
         </button>
 
         <button
@@ -146,7 +147,7 @@ export function LojasPage() {
             transition: 'all 0.15s ease',
           }}
         >
-          <span>☆</span> Melhor Avaliação
+          <Star size={15} aria-hidden="true" /> Melhor Avaliação
         </button>
       </div>
 
@@ -197,7 +198,9 @@ export function LojasPage() {
                       }}
                     >
                       {isNew ? (
-                        <>☆ Novo</>
+                        <>
+                          <Star size={12} aria-hidden="true" /> Novo
+                        </>
                       ) : (
                         <>
                           <StarIcon size={12} /> {loja.mediaAvaliacao.toFixed(1)} ({loja.totalAvaliacoes})
@@ -228,14 +231,15 @@ export function LojasPage() {
                           gap: 4,
                         }}
                       >
-                        📍 {loja.distanciaKm.toFixed(1)} km
+                        <MapPin size={12} aria-hidden="true" /> {loja.distanciaKm.toFixed(1)} km
                       </span>
                     </div>
                   )}
 
                   {/* Endereço real da loja */}
-                  <p style={{ margin: '0 0 16px', fontSize: '0.82rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>
-                    📍 {loja.enderecoCompleto}
+                  <p style={{ margin: '0 0 16px', fontSize: '0.82rem', color: 'var(--text-muted)', lineHeight: 1.4, display: 'flex', alignItems: 'flex-start', gap: 5 }}>
+                    <MapPin size={14} color="#006375" style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
+                    <span>{loja.enderecoCompleto}</span>
                   </p>
 
                   {/* Botão Ver Estoque */}

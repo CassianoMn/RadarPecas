@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, Flame, MapPin, PenLine, Star, Store, X } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
 import { formatMoneyBR, parseHorariosFuncionamento } from '../lib/formatters';
 import { useAuth } from '../auth/useAuth';
@@ -138,7 +139,8 @@ export function LojaDetalhesPage() {
       <section>
         <ErrorState text={errorLoja || 'Loja não encontrada.'} />
         <Link to="/lojas" className="btn btn-outline" style={{ marginTop: 16 }}>
-          ← Voltar para lojas
+          <ArrowLeft size={16} aria-hidden="true" />
+          Voltar para lojas
         </Link>
       </section>
     );
@@ -192,20 +194,24 @@ export function LojaDetalhesPage() {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontSize: '2.5rem',
+                color: 'var(--primary)',
               }}
             >
-              🏪
+              <Store size={36} aria-hidden="true" />
             </div>
           )}
 
           <div style={{ flex: 1 }}>
             <h1 style={{ marginBottom: 4 }}>{loja.nomeFantasia}</h1>
-            <p style={{ margin: '0 0 8px', fontSize: '0.95rem' }}>📍 {loja.enderecoCompleto}</p>
+            <p style={{ margin: '0 0 8px', fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: 6 }}>
+              <MapPin size={16} color="var(--primary)" style={{ flexShrink: 0 }} aria-hidden="true" />
+              <span>{loja.enderecoCompleto}</span>
+            </p>
 
             <div className="chips-row" style={{ alignItems: 'center' }}>
-              <span className="rating" style={{ fontSize: '1.05rem' }}>
-                ★ {loja.mediaAvaliacao.toFixed(1)}{' '}
+              <span className="rating" style={{ fontSize: '1.05rem', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                <Star size={16} fill="currentColor" aria-hidden="true" />
+                {loja.mediaAvaliacao.toFixed(1)}{' '}
                 <span className="store-line">({loja.totalAvaliacoes} avaliações)</span>
               </span>
               {loja.distanciaKm != null && (
@@ -347,7 +353,8 @@ export function LojaDetalhesPage() {
                   setPageEstoque(1);
                 }}
               />
-              🔥 Apenas promoções
+              <Flame size={15} color="#ea580c" aria-hidden="true" />
+              Apenas promoções
             </label>
           </div>
 
@@ -430,7 +437,8 @@ export function LojaDetalhesPage() {
                 disabled={!estoque.hasPreviousPage}
                 onClick={() => setPageEstoque((p) => Math.max(1, p - 1))}
               >
-                ← Anterior
+                <ChevronLeft size={16} aria-hidden="true" />
+                Anterior
               </Button>
               <span style={{ fontSize: '0.85rem', color: 'var(--muted)' }}>
                 Página {estoque.page} de {estoque.totalPages}
@@ -441,7 +449,8 @@ export function LojaDetalhesPage() {
                 disabled={!estoque.hasNextPage}
                 onClick={() => setPageEstoque((p) => p + 1)}
               >
-                Próxima →
+                Próxima
+                <ChevronRight size={16} aria-hidden="true" />
               </Button>
             </div>
           )}
@@ -470,10 +479,11 @@ export function LojaDetalhesPage() {
                 }}
               >
                 <div>
-                  <span style={{ fontSize: '2.4rem', fontWeight: 800, color: 'var(--star)', display: 'block' }}>
-                    ★ {avaliacoesResumo ? avaliacoesResumo.mediaNotas.toFixed(1) : loja.mediaAvaliacao.toFixed(1)}
+                  <span style={{ fontSize: '2.4rem', fontWeight: 800, color: 'var(--star)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <Star size={28} fill="currentColor" aria-hidden="true" />
+                    {avaliacoesResumo ? avaliacoesResumo.mediaNotas.toFixed(1) : loja.mediaAvaliacao.toFixed(1)}
                   </span>
-                  <span style={{ fontSize: '0.85rem', color: 'var(--muted)' }}>
+                  <span style={{ fontSize: '0.85rem', color: 'var(--muted)', display: 'block' }}>
                     Média Geral ({avaliacoesResumo?.totalAvaliacoes ?? loja.totalAvaliacoes} avaliações)
                   </span>
                 </div>
@@ -490,7 +500,8 @@ export function LojaDetalhesPage() {
                 <div>
                   {user ? (
                     <Link to={`/lojas/${id}/avaliar`} className="btn">
-                      ✍️ Avaliar esta Loja
+                      <PenLine size={16} aria-hidden="true" />
+                      Avaliar esta Loja
                     </Link>
                   ) : (
                     <Link to="/login" className="btn btn-outline">
@@ -502,8 +513,9 @@ export function LojaDetalhesPage() {
 
               {/* Mensagem de sucesso de avaliação */}
               {sucessoAvaliacao && (
-                <div style={{ padding: '12px 16px', background: '#e6f7ed', border: '1px solid #34d399', borderRadius: 'var(--radius)', color: '#065f46', marginBottom: 16 }}>
-                  ✓ Sua avaliação foi registrada com sucesso! Obrigado por colaborar com a comunidade.
+                <div style={{ padding: '12px 16px', background: '#e6f7ed', border: '1px solid #34d399', borderRadius: 'var(--radius)', color: '#065f46', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <Check size={16} style={{ flexShrink: 0 }} aria-hidden="true" />
+                  <span>Sua avaliação foi registrada com sucesso! Obrigado por colaborar com a comunidade.</span>
                 </div>
               )}
 
@@ -528,10 +540,15 @@ export function LojaDetalhesPage() {
                               color: starVal <= nota ? 'var(--star)' : '#cbd5e1',
                               cursor: 'pointer',
                               padding: '2px 6px',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
                             }}
                             title={`${starVal} estrelas`}
+                            aria-label={starVal === 1 ? '1 estrela' : `${starVal} estrelas`}
+                            aria-pressed={starVal === nota}
                           >
-                            ★
+                            <Star size={26} fill={starVal <= nota ? 'currentColor' : 'none'} aria-hidden="true" />
                           </button>
                         ))}
                         <span style={{ fontWeight: 700, marginLeft: 8 }}>
@@ -585,10 +602,21 @@ export function LojaDetalhesPage() {
                       style={{ padding: 16 }}
                     >
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                        <div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                           <strong>{av.nomeUsuario}</strong>
-                          <span style={{ marginLeft: 10, color: 'var(--star)', fontWeight: 700 }}>
-                            {'★'.repeat(av.nota)}{'☆'.repeat(5 - av.nota)}
+                          <span
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: 2, color: 'var(--star)' }}
+                            role="img"
+                            aria-label={`${av.nota} de 5 estrelas`}
+                          >
+                            {[1, 2, 3, 4, 5].map((starIdx) => (
+                              <Star
+                                key={starIdx}
+                                size={14}
+                                fill={starIdx <= av.nota ? 'currentColor' : 'none'}
+                                aria-hidden="true"
+                              />
+                            ))}
                           </span>
                         </div>
                         <small style={{ color: 'var(--muted)' }}>
@@ -602,8 +630,18 @@ export function LojaDetalhesPage() {
                         </p>
                       )}
 
-                      <div style={{ marginTop: 6, fontSize: '0.8rem', color: av.recomenda ? 'var(--primary)' : 'var(--muted)' }}>
-                        {av.recomenda ? '✓ Recomenda esta loja' : '✕ Não recomenda esta loja'}
+                      <div style={{ marginTop: 6, fontSize: '0.8rem', color: av.recomenda ? 'var(--primary)' : 'var(--muted)', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                        {av.recomenda ? (
+                          <>
+                            <Check size={14} aria-hidden="true" />
+                            Recomenda esta loja
+                          </>
+                        ) : (
+                          <>
+                            <X size={14} aria-hidden="true" />
+                            Não recomenda esta loja
+                          </>
+                        )}
                       </div>
                     </div>
                   ))}

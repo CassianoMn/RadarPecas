@@ -1,6 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Clock, MapPin } from 'lucide-react';
 import { api } from '../lib/api';
 import { formatHorariosFuncionamento } from '../lib/formatters';
 import type { Loja } from '../types';
@@ -275,15 +276,19 @@ export function HomePage() {
 
                   <h3 style={{ fontSize: '1rem', margin: '0 0 4px', paddingRight: 60 }}>{loja.nomeFantasia}</h3>
 
-                  <p style={{ margin: '0 0 8px', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                    {loja.distanciaKm != null
-                      ? `📍 ${loja.distanciaKm.toFixed(1)} km • ${loja.enderecoCompleto}`
-                      : `📍 ${loja.enderecoCompleto}`}
+                  <p style={{ margin: '0 0 8px', fontSize: '0.82rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'flex-start', gap: 5 }}>
+                    <MapPin size={14} color="#006375" style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
+                    <span>
+                      {loja.distanciaKm != null
+                        ? `${loja.distanciaKm.toFixed(1)} km • ${loja.enderecoCompleto}`
+                        : loja.enderecoCompleto}
+                    </span>
                   </p>
 
                   {loja.horariosFuncionamento && (
-                    <small style={{ color: 'var(--text-muted)', display: 'block', fontSize: '0.75rem' }}>
-                      🕒 {formatHorariosFuncionamento(loja.horariosFuncionamento)}
+                    <small style={{ color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 5, fontSize: '0.75rem' }}>
+                      <Clock size={13} style={{ flexShrink: 0 }} aria-hidden="true" />
+                      <span>{formatHorariosFuncionamento(loja.horariosFuncionamento)}</span>
                     </small>
                   )}
                 </div>

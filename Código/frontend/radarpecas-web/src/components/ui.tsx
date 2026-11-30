@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react';
+import { Loader2, Search } from 'lucide-react';
 
 // ========================================================
 // LOGO & ÍCONES SVG
@@ -312,7 +313,9 @@ export function Loading({ text = 'Carregando...' }: { text?: string }) {
         margin: '16px 0',
       }}
     >
-      <div style={{ display: 'inline-block', marginBottom: 8, fontSize: '1.4rem' }}>⏳</div>
+      <div style={{ display: 'inline-flex', marginBottom: 8, color: 'var(--primary)' }}>
+        <Loader2 size={24} className="icon-spin" aria-hidden="true" />
+      </div>
       <div>{text}</div>
     </div>
   );
@@ -331,7 +334,9 @@ export function EmptyState({ text = 'Nada por aqui ainda.' }: { text?: string })
         margin: '16px 0',
       }}
     >
-      <div style={{ fontSize: '2rem', marginBottom: 8 }}>🔍</div>
+      <div style={{ display: 'inline-flex', marginBottom: 8, color: 'var(--text-muted)' }}>
+        <Search size={32} aria-hidden="true" />
+      </div>
       <p style={{ margin: 0, fontSize: '0.95rem' }}>{text}</p>
     </div>
   );

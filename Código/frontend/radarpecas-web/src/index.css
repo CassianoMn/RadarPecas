@@ -1371,6 +1371,9 @@ a {
   transition: transform 0.1s;
   color: #cbd5e1;
   padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .star-btn:hover {
@@ -3328,6 +3331,16 @@ iframe,
   100% {
     background-position: 0% 50%;
   }
+}
+
+@keyframes iconSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.icon-spin {
+  animation: iconSpin 0.9s linear infinite;
 }
 
 .skeleton-shimmer {

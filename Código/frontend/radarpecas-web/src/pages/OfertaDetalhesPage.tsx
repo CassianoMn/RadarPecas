@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Navigation } from 'lucide-react';
+import { BadgeCheck, Check, MapPin, Navigation } from 'lucide-react';
 import { api } from '../lib/api';
 import { formatMoneyBR } from '../lib/formatters';
 import { useActiveMoto } from '../context/useActiveMoto';
@@ -265,8 +265,9 @@ export function OfertaDetalhesPage() {
             </div>
 
             {reservado && (
-              <p style={{ color: '#006375', fontSize: '0.82rem', textAlign: 'center', marginTop: 8 }}>
-                ✓ Abrindo contato direto com o lojista via WhatsApp...
+              <p style={{ color: '#006375', fontSize: '0.82rem', textAlign: 'center', marginTop: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
+                <Check size={14} aria-hidden="true" />
+                Abrindo contato direto com o lojista via WhatsApp...
               </p>
             )}
           </Card>
@@ -303,7 +304,8 @@ export function OfertaDetalhesPage() {
                     gap: 4,
                   }}
                 >
-                  ✓ Vendedor Verificado
+                  <BadgeCheck size={14} color="#006375" aria-hidden="true" />
+                  Vendedor Verificado
                 </span>
               </div>
             </div>
@@ -338,8 +340,9 @@ export function OfertaDetalhesPage() {
             </Suspense>
 
             {/* Endereço */}
-            <p style={{ fontSize: '0.85rem', color: '#475569', margin: '0 0 16px', display: 'flex', gap: 6 }}>
-              <span>🕮</span> {oferta.loja.enderecoCompleto}
+            <p style={{ fontSize: '0.85rem', color: '#475569', margin: '0 0 16px', display: 'flex', alignItems: 'flex-start', gap: 6 }}>
+              <MapPin size={16} color="#006375" style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
+              <span>{oferta.loja.enderecoCompleto}</span>
             </p>
 
             {/* Botão Ir até a Loja */}
@@ -363,7 +366,7 @@ export function OfertaDetalhesPage() {
                 gap: 8,
               }}
             >
-              <span>⮹</span> Ir até a Loja
+              <Navigation size={15} aria-hidden="true" /> Ir até a Loja
             </button>
           </Card>
         </div>
