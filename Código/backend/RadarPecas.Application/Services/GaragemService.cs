@@ -8,11 +8,58 @@ namespace RadarPecas.Application.Services;
 
 public class GaragemService : IGaragemService
 {
+    private const int AnoMinimoGlobal = 1950;
+    private const int MargemAnosAnterior = 15;
+    private const int MargemAnosPosterior = 5;
+
     private readonly IApplicationDbContext _context;
 
     public GaragemService(IApplicationDbContext context)
     {
         _context = context;
+    }
+
+    private static (int MinAno, int MaxAno) ObterLimitesAnoPermitidos(ModeloMoto? modelo)
+    {
+        var anoMaximoGlobal = DateTime.UtcNow.Year + 2;
+        var minAno = modelo?.AnoInicio.HasValue == true
+            ? Math.Max(AnoMinimoGlobal, modelo.AnoInicio.Value - MargemAnosAnterior)
+            : AnoMinimoGlobal;
+        var maxAno = modelo?.AnoFim.HasValue == true
+            ? Math.Min(anoMaximoGlobal, modelo.AnoFim.Value + MargemAnosPosterior)
+            : anoMaximoGlobal;
+
+        if (minAno > maxAno)
+        {
+            minAno = AnoMinimoGlobal;
+        }
+
+        return (minAno, maxAno);
+    }
+
+    private static string? ValidarAnoFabricacao(int anoFabricacao, ModeloMoto? modelo)
+    {
+        var anoMaximoGlobal = DateTime.UtcNow.Year + 2;
+        if (anoFabricacao < AnoMinimoGlobal || anoFabricacao > anoMaximoGlobal)
+        {
+            return $"Ano de fabricação deve estar entre {AnoMinimoGlobal} e {anoMaximoGlobal}.";
+        }
+
+        if (modelo != null)
+        {
+            var (minAno, maxAno) = ObterLimitesAnoPermitidos(modelo);
+            if (anoFabricacao < minAno)
+            {
+                return $"O ano informado para o modelo {modelo.Modelo} deve ser a partir de {minAno}.";
+            }
+
+            if (anoFabricacao > maxAno)
+            {
+                return $"O ano informado para o modelo {modelo.Modelo} deve ser até {maxAno}.";
+            }
+        }
+
+        return null;
     }
 
     public async Task<ApiResponse<List<GaragemItemResponse>>> GetMotosDoUsuarioAsync(Guid usuarioId, CancellationToken cancellationToken = default)
@@ -77,20 +124,10 @@ public class GaragemService : IGaragemService
             return ApiResponse<GaragemItemResponse>.Fail("Modelo de motocicleta selecionado não existe.");
         }
 
-        var anoAtual = DateTime.UtcNow.Year + 1;
-        if (request.AnoFabricacao < 1950 || request.AnoFabricacao > anoAtual)
+        var erroAno = ValidarAnoFabricacao(request.AnoFabricacao, modelo);
+        if (erroAno != null)
         {
-            return ApiResponse<GaragemItemResponse>.Fail($"Ano de fabricação deve estar entre 1950 e {anoAtual}.");
-        }
-
-        if (modelo.AnoInicio.HasValue && request.AnoFabricacao < modelo.AnoInicio.Value)
-        {
-            return ApiResponse<GaragemItemResponse>.Fail($"O modelo {modelo.Modelo} começou a ser fabricado a partir de {modelo.AnoInicio.Value}.");
-        }
-
-        if (modelo.AnoFim.HasValue && request.AnoFabricacao > modelo.AnoFim.Value)
-        {
-            return ApiResponse<GaragemItemResponse>.Fail($"O modelo {modelo.Modelo} foi fabricado até {modelo.AnoFim.Value}.");
+            return ApiResponse<GaragemItemResponse>.Fail(erroAno);
         }
 
         var garagemItem = new GaragemVirtual
@@ -133,23 +170,10 @@ public class GaragemService : IGaragemService
             return ApiResponse<GaragemItemResponse>.Fail("Motocicleta não encontrada na sua garagem.");
         }
 
-        var anoAtual = DateTime.UtcNow.Year + 1;
-        if (request.AnoFabricacao < 1950 || request.AnoFabricacao > anoAtual)
+        var erroAno = ValidarAnoFabricacao(request.AnoFabricacao, item.ModeloMoto);
+        if (erroAno != null)
         {
-            return ApiResponse<GaragemItemResponse>.Fail($"Ano de fabricação deve estar entre 1950 e {anoAtual}.");
-        }
-
-        if (item.ModeloMoto != null)
-        {
-            if (item.ModeloMoto.AnoInicio.HasValue && request.AnoFabricacao < item.ModeloMoto.AnoInicio.Value)
-            {
-                return ApiResponse<GaragemItemResponse>.Fail($"O modelo {item.ModeloMoto.Modelo} começou a ser fabricado a partir de {item.ModeloMoto.AnoInicio.Value}.");
-            }
-
-            if (item.ModeloMoto.AnoFim.HasValue && request.AnoFabricacao > item.ModeloMoto.AnoFim.Value)
-            {
-                return ApiResponse<GaragemItemResponse>.Fail($"O modelo {item.ModeloMoto.Modelo} foi fabricado até {item.ModeloMoto.AnoFim.Value}.");
-            }
+            return ApiResponse<GaragemItemResponse>.Fail(erroAno);
         }
 
         item.AnoFabricacao = request.AnoFabricacao;

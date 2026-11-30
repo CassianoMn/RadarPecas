@@ -60,14 +60,16 @@ public class CompatibilidadeService : ICompatibilidadeService
             .ToListAsync(cancellationToken);
     }
 
+    private const int MargemToleranciaAnos = 5;
+
     public bool ValidarAnoModelo(int anoFabricacao, int? anoInicio, int? anoFim)
     {
-        if (anoInicio.HasValue && anoFabricacao < anoInicio.Value)
+        if (anoInicio.HasValue && anoFabricacao < anoInicio.Value - MargemToleranciaAnos)
         {
             return false;
         }
 
-        if (anoFim.HasValue && anoFabricacao > anoFim.Value)
+        if (anoFim.HasValue && anoFabricacao > anoFim.Value + MargemToleranciaAnos)
         {
             return false;
         }

@@ -435,6 +435,8 @@ export function GaragemPage() {
                 <input
                   type="number"
                   className="input"
+                  min={1950}
+                  max={new Date().getFullYear() + 2}
                   value={editAno}
                   onChange={(e) => setEditAno(e.target.value ? Number(e.target.value) : '')}
                   required

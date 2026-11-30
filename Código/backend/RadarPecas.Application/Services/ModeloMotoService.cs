@@ -76,15 +76,43 @@ public class ModeloMotoService : IModeloMotoService
             return ApiResponse<ModeloMotoResponse>.Fail("Marca e Modelo são obrigatórios.");
         }
 
+        var anoMaximo = DateTime.UtcNow.Year + 2;
+        if ((request.AnoInicio.HasValue && (request.AnoInicio < 1950 || request.AnoInicio > anoMaximo)) ||
+            (request.AnoFim.HasValue && (request.AnoFim < 1950 || request.AnoFim > anoMaximo)))
+        {
+            return ApiResponse<ModeloMotoResponse>.Fail($"Os anos do modelo devem estar entre 1950 e {anoMaximo}.");
+        }
+
         if (request.AnoInicio.HasValue && request.AnoFim.HasValue && request.AnoInicio > request.AnoFim)
         {
             return ApiResponse<ModeloMotoResponse>.Fail("O ano de início não pode ser maior que o ano final.");
         }
 
+        var marca = request.Marca.Trim();
+        var modeloNome = request.Modelo.Trim();
+
+        var existente = await _context.ModelosMoto
+            .AsNoTracking()
+            .FirstOrDefaultAsync(
+                m => m.Marca.ToLower() == marca.ToLower() && m.Modelo.ToLower() == modeloNome.ToLower(),
+                cancellationToken);
+
+        if (existente != null)
+        {
+            return ApiResponse<ModeloMotoResponse>.Ok(new ModeloMotoResponse
+            {
+                Id = existente.Id,
+                Marca = existente.Marca,
+                Modelo = existente.Modelo,
+                AnoInicio = existente.AnoInicio,
+                AnoFim = existente.AnoFim
+            }, "Modelo já cadastrado no catálogo.");
+        }
+
         var modelo = new ModeloMoto
         {
-            Marca = request.Marca.Trim(),
-            Modelo = request.Modelo.Trim(),
+            Marca = marca,
+            Modelo = modeloNome,
             AnoInicio = request.AnoInicio,
             AnoFim = request.AnoFim
         };

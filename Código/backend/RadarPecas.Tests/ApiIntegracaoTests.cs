@@ -5,6 +5,7 @@ using System.Text.Json;
 using RadarPecas.Application.DTOs.Auth;
 using RadarPecas.Application.DTOs.Common;
 using RadarPecas.Application.DTOs.Estoque;
+using RadarPecas.Application.DTOs.Garagem;
 using RadarPecas.Application.DTOs.Lojas;
 using Xunit;
 
@@ -202,5 +203,75 @@ public class ApiIntegracaoTests : IClassFixture<CustomWebApplicationFactory>
 
         var clique = await _client.PostAsync($"/api/ofertas/{_factory.EstoqueLojaAId}/clique", null);
         Assert.Equal(HttpStatusCode.OK, clique.StatusCode);
+    }
+
+    [Fact]
+    public async Task Motociclista_PodeCadastrarNovoModelo_SemDuplicarExistente()
+    {
+        var tokenMoto = await ObterTokenAsync("moto@radarpecas.test", "Moto#2026");
+        using var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tokenMoto);
+
+        var primeiroCadastro = await client.PostAsJsonAsync("/api/modelos-moto", new CreateModeloMotoRequest
+        {
+            Marca = "Royal Enfield",
+            Modelo = "Hunter 350",
+            AnoInicio = 2023,
+            AnoFim = null
+        });
+        Assert.Equal(HttpStatusCode.Created, primeiroCadastro.StatusCode);
+        var primeiroPayload = await primeiroCadastro.Content.ReadFromJsonAsync<ApiResponse<ModeloMotoResponse>>(JsonOptions);
+        Assert.NotNull(primeiroPayload?.Data);
+        Assert.Equal("Royal Enfield", primeiroPayload!.Data!.Marca);
+
+        var segundoCadastro = await client.PostAsJsonAsync("/api/modelos-moto", new CreateModeloMotoRequest
+        {
+            Marca = "royal enfield",
+            Modelo = "hunter 350"
+        });
+        Assert.Equal(HttpStatusCode.Created, segundoCadastro.StatusCode);
+        var segundoPayload = await segundoCadastro.Content.ReadFromJsonAsync<ApiResponse<ModeloMotoResponse>>(JsonOptions);
+        Assert.Equal(primeiroPayload.Data.Id, segundoPayload!.Data!.Id);
+    }
+
+    [Fact]
+    public async Task Garagem_AceitaMargemAmpliadaDeAnos_ERejeitaAnosForaDaFaixaGlobal()
+    {
+        var tokenMoto = await ObterTokenAsync("moto@radarpecas.test", "Moto#2026");
+        using var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tokenMoto);
+
+        // Modelo seeded tem AnoInicio = 2016 e AnoFim = 2026; margem aceita 2010 (>= 2001)
+        var resMargemAnterior = await client.PostAsJsonAsync("/api/garagem", new AddGaragemMotoRequest
+        {
+            ModeloMotoId = _factory.ModeloMotoId,
+            AnoFabricacao = 2010,
+            Apelido = "CG Margem"
+        });
+        Assert.Equal(HttpStatusCode.Created, resMargemAnterior.StatusCode);
+
+        // Modelo sem AnoFim aceita até AnoAtual + 2
+        var modeloAbertoRes = await client.PostAsJsonAsync("/api/modelos-moto", new CreateModeloMotoRequest
+        {
+            Marca = "Bajaj",
+            Modelo = "Dominar 400"
+        });
+        modeloAbertoRes.EnsureSuccessStatusCode();
+        var modeloAberto = await modeloAbertoRes.Content.ReadFromJsonAsync<ApiResponse<ModeloMotoResponse>>(JsonOptions);
+
+        var anoFuturoPermitido = DateTime.UtcNow.Year + 2;
+        var resAnoFuturo = await client.PostAsJsonAsync("/api/garagem", new AddGaragemMotoRequest
+        {
+            ModeloMotoId = modeloAberto!.Data!.Id,
+            AnoFabricacao = anoFuturoPermitido
+        });
+        Assert.Equal(HttpStatusCode.Created, resAnoFuturo.StatusCode);
+
+        var resInvalido = await client.PostAsJsonAsync("/api/garagem", new AddGaragemMotoRequest
+        {
+            ModeloMotoId = modeloAberto.Data.Id,
+            AnoFabricacao = DateTime.UtcNow.Year + 5
+        });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, resInvalido.StatusCode);
     }
 }
