@@ -43,6 +43,7 @@ describe('api client e storage de token', () => {
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     const headers = new Headers(init.headers);
     expect(headers.get('Authorization')).toBe('Bearer jwt-abc-123');
+    expect(init.cache).toBe('no-store');
   });
 
   it('lança ApiError com status e mensagem do servidor quando a resposta falha', async () => {

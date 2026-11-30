@@ -180,10 +180,10 @@ export function Layout() {
               onMouseEnter={() => prefetchRoute('/busca')}
               onFocus={() => prefetchRoute('/busca')}
               className={
-                location.search.includes('apenasPromocoes=true') ? 'active' : ''
+                location.pathname === '/busca' ? 'active' : ''
               }
             >
-              Promoções
+              Explorar Produtos
             </NavLink>
             {isLojistaUser && (
               <NavLink
