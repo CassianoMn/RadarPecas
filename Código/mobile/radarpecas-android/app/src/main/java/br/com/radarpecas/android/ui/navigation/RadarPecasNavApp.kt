@@ -1,5 +1,9 @@
 package br.com.radarpecas.android.ui.navigation
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,9 +13,16 @@ import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.TwoWheeler
+import androidx.compose.material.icons.outlined.Map
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.TwoWheeler
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -54,14 +66,15 @@ import br.com.radarpecas.android.ui.features.oferta.OfertaDetalheViewModel
 private data class BottomTab(
     val route: String,
     val label: String,
-    val icon: ImageVector,
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector,
 )
 
 private val bottomTabs = listOf(
-    BottomTab(AppRoutes.MAPA, "Mapa", Icons.Default.Map),
-    BottomTab(AppRoutes.EXPLORAR, "Explorar", Icons.Default.Search),
-    BottomTab(AppRoutes.GARAGEM, "Garagem", Icons.Default.TwoWheeler),
-    BottomTab(AppRoutes.PERFIL, "Perfil", Icons.Default.Person),
+    BottomTab(AppRoutes.MAPA, "Mapa", Icons.Filled.Map, Icons.Outlined.Map),
+    BottomTab(AppRoutes.EXPLORAR, "Explorar", Icons.Filled.Search, Icons.Outlined.Search),
+    BottomTab(AppRoutes.GARAGEM, "Garagem", Icons.Filled.TwoWheeler, Icons.Outlined.TwoWheeler),
+    BottomTab(AppRoutes.PERFIL, "Perfil", Icons.Filled.Person, Icons.Outlined.Person),
 )
 
 private val topLevelRoutes = bottomTabs.map(BottomTab::route).toSet()
@@ -72,7 +85,6 @@ fun RadarPecasNavApp(container: AppContainer) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
-    // ViewModels de topo compartilhados entre abas e fluxos filhos
     val mapaViewModel: MapaViewModel = viewModel(
         factory = MapaViewModel.factory(container.lojaRepository, container.locationState),
     )
@@ -94,7 +106,6 @@ fun RadarPecasNavApp(container: AppContainer) {
         factory = AuthViewModel.factory(container.authRepository, container.activeMotoStore),
     )
 
-    // Warmup do servidor (Render cold start)
     var warmupStatus by remember { mutableStateOf(WarmupStatus.CHECKING) }
     var warmupAttempt by remember { mutableIntStateOf(0) }
 
@@ -106,7 +117,6 @@ fun RadarPecasNavApp(container: AppContainer) {
         }
     }
 
-    // Atualiza GPS silenciosamente se a permissão já estiver concedida (LGPD: apenas em memória)
     LaunchedEffect(Unit) {
         if (container.locationState.hasLocationPermission()) {
             container.locationState.refreshGps()
@@ -126,16 +136,36 @@ fun RadarPecasNavApp(container: AppContainer) {
     val showBottomBar = currentRoute in topLevelRoutes
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             if (showBottomBar) {
-                NavigationBar {
-                    bottomTabs.forEach { tab ->
-                        NavigationBarItem(
-                            selected = currentRoute == tab.route,
-                            onClick = { navigateTopLevel(tab.route) },
-                            icon = { Icon(tab.icon, contentDescription = tab.label) },
-                            label = { Text(tab.label) },
-                        )
+                Column {
+                    HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                    NavigationBar(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        tonalElevation = 0.dp,
+                    ) {
+                        bottomTabs.forEach { tab ->
+                            val selected = currentRoute == tab.route
+                            NavigationBarItem(
+                                selected = selected,
+                                onClick = { navigateTopLevel(tab.route) },
+                                icon = {
+                                    Icon(
+                                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                        contentDescription = tab.label,
+                                    )
+                                },
+                                label = { Text(tab.label) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                ),
+                            )
+                        }
                     }
                 }
             }
@@ -159,6 +189,10 @@ fun RadarPecasNavApp(container: AppContainer) {
                 navController = navController,
                 startDestination = AppRoutes.MAPA,
                 modifier = Modifier.weight(1f),
+                enterTransition = { fadeIn(animationSpec = tween(180)) },
+                exitTransition = { fadeOut(animationSpec = tween(150)) },
+                popEnterTransition = { fadeIn(animationSpec = tween(180)) },
+                popExitTransition = { fadeOut(animationSpec = tween(150)) },
             ) {
                 composable(AppRoutes.MAPA) {
                     MapaScreen(
@@ -197,6 +231,18 @@ fun RadarPecasNavApp(container: AppContainer) {
                 composable(
                     route = AppRoutes.LOJA_DETALHE,
                     arguments = listOf(navArgument("lojaId") { type = NavType.StringType }),
+                    enterTransition = {
+                        slideIntoContainer(
+                            AnimatedContentTransitionScope.SlideDirection.Start,
+                            animationSpec = tween(240),
+                        ) + fadeIn(tween(180))
+                    },
+                    popExitTransition = {
+                        slideOutOfContainer(
+                            AnimatedContentTransitionScope.SlideDirection.End,
+                            animationSpec = tween(220),
+                        ) + fadeOut(tween(160))
+                    },
                 ) { entry ->
                     val lojaId = entry.arguments?.getString("lojaId").orEmpty()
                     val lojaVm: LojaDetalheViewModel = viewModel(
@@ -220,6 +266,18 @@ fun RadarPecasNavApp(container: AppContainer) {
                 composable(
                     route = AppRoutes.OFERTA_DETALHE,
                     arguments = listOf(navArgument("estoqueId") { type = NavType.StringType }),
+                    enterTransition = {
+                        slideIntoContainer(
+                            AnimatedContentTransitionScope.SlideDirection.Start,
+                            animationSpec = tween(240),
+                        ) + fadeIn(tween(180))
+                    },
+                    popExitTransition = {
+                        slideOutOfContainer(
+                            AnimatedContentTransitionScope.SlideDirection.End,
+                            animationSpec = tween(220),
+                        ) + fadeOut(tween(160))
+                    },
                 ) { entry ->
                     val estoqueId = entry.arguments?.getString("estoqueId").orEmpty()
                     val ofertaVm: OfertaDetalheViewModel = viewModel(
@@ -239,7 +297,21 @@ fun RadarPecasNavApp(container: AppContainer) {
                     )
                 }
 
-                composable(AppRoutes.LOGIN) {
+                composable(
+                    route = AppRoutes.LOGIN,
+                    enterTransition = {
+                        slideIntoContainer(
+                            AnimatedContentTransitionScope.SlideDirection.Up,
+                            animationSpec = tween(240),
+                        ) + fadeIn(tween(180))
+                    },
+                    popExitTransition = {
+                        slideOutOfContainer(
+                            AnimatedContentTransitionScope.SlideDirection.Down,
+                            animationSpec = tween(220),
+                        ) + fadeOut(tween(160))
+                    },
+                ) {
                     LoginScreen(
                         viewModel = authViewModel,
                         onBack = { navController.popBackStack() },
@@ -252,7 +324,21 @@ fun RadarPecasNavApp(container: AppContainer) {
                     )
                 }
 
-                composable(AppRoutes.CADASTRO) {
+                composable(
+                    route = AppRoutes.CADASTRO,
+                    enterTransition = {
+                        slideIntoContainer(
+                            AnimatedContentTransitionScope.SlideDirection.Up,
+                            animationSpec = tween(240),
+                        ) + fadeIn(tween(180))
+                    },
+                    popExitTransition = {
+                        slideOutOfContainer(
+                            AnimatedContentTransitionScope.SlideDirection.Down,
+                            animationSpec = tween(220),
+                        ) + fadeOut(tween(160))
+                    },
+                ) {
                     CadastroScreen(
                         viewModel = authViewModel,
                         onBack = { navController.popBackStack() },
@@ -265,7 +351,21 @@ fun RadarPecasNavApp(container: AppContainer) {
                     )
                 }
 
-                composable(AppRoutes.GARAGEM_ADICIONAR) {
+                composable(
+                    route = AppRoutes.GARAGEM_ADICIONAR,
+                    enterTransition = {
+                        slideIntoContainer(
+                            AnimatedContentTransitionScope.SlideDirection.Start,
+                            animationSpec = tween(240),
+                        ) + fadeIn(tween(180))
+                    },
+                    popExitTransition = {
+                        slideOutOfContainer(
+                            AnimatedContentTransitionScope.SlideDirection.End,
+                            animationSpec = tween(220),
+                        ) + fadeOut(tween(160))
+                    },
+                ) {
                     MotoFormScreen(
                         motoId = null,
                         viewModel = garagemViewModel,
@@ -277,6 +377,18 @@ fun RadarPecasNavApp(container: AppContainer) {
                 composable(
                     route = AppRoutes.GARAGEM_EDITAR,
                     arguments = listOf(navArgument("motoId") { type = NavType.StringType }),
+                    enterTransition = {
+                        slideIntoContainer(
+                            AnimatedContentTransitionScope.SlideDirection.Start,
+                            animationSpec = tween(240),
+                        ) + fadeIn(tween(180))
+                    },
+                    popExitTransition = {
+                        slideOutOfContainer(
+                            AnimatedContentTransitionScope.SlideDirection.End,
+                            animationSpec = tween(220),
+                        ) + fadeOut(tween(160))
+                    },
                 ) { entry ->
                     val motoId = entry.arguments?.getString("motoId")
                     MotoFormScreen(

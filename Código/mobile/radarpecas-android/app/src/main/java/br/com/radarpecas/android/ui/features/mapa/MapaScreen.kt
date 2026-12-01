@@ -3,6 +3,7 @@ package br.com.radarpecas.android.ui.features.mapa
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,35 +20,35 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Directions
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -55,6 +56,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -66,11 +68,13 @@ import br.com.radarpecas.android.core.network.LojaDto
 import br.com.radarpecas.android.core.util.formatDistanceKm
 import br.com.radarpecas.android.ui.components.EmptyState
 import br.com.radarpecas.android.ui.components.ErrorState
-import br.com.radarpecas.android.ui.components.LoadingState
 import br.com.radarpecas.android.ui.components.MapPin
 import br.com.radarpecas.android.ui.components.OsmMapView
 import br.com.radarpecas.android.ui.components.RadarAsyncImage
+import br.com.radarpecas.android.ui.components.RadarCard
 import br.com.radarpecas.android.ui.components.RatingBadge
+import br.com.radarpecas.android.ui.components.StoreCardSkeleton
+import br.com.radarpecas.android.ui.components.WhatsAppButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -122,225 +126,216 @@ fun MapaScreen(
         }
     }
 
-    Column(modifier = modifier.fillMaxSize()) {
-        // Cabeçalho de localização, busca e filtro de raio
-        Surface(
-            tonalElevation = 2.dp,
-            shadowElevation = 2.dp,
-            color = MaterialTheme.colorScheme.surface,
-        ) {
+    if (state.viewMode == MapaViewMode.MAPA) {
+        // Mapa full-bleed com controles flutuantes estilo Google Maps
+        Box(modifier = modifier.fillMaxSize()) {
+            OsmMapView(
+                center = state.location.point,
+                zoom = zoom,
+                pins = pins,
+                selectedPinId = state.selectedLoja?.id,
+                userLocation = state.location.point,
+                interactive = true,
+                onPinClick = viewModel::onSelectLojaById,
+                modifier = Modifier.fillMaxSize(),
+            )
+
+            // Controles flutuantes superiores (Localização + Busca + Chips de Raio)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                    .align(Alignment.TopCenter)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable(onClick = viewModel::abrirSeletorEndereco),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.LocationOn,
-                                contentDescription = "Alterar localização",
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = if (state.location.isGps) "GPS ativo" else "Localização de busca",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
-                                )
-                                Text(
-                                    text = state.location.point.label,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                    }
-
-                    IconButton(onClick = { requestOrRefreshGps() }) {
-                        if (state.location.isLocating) {
-                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                        } else {
-                            Icon(
-                                imageVector = Icons.Default.MyLocation,
-                                contentDescription = "Usar minha localização GPS",
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                    }
-
-                    IconButton(
-                        onClick = {
-                            val next = if (state.viewMode == MapaViewMode.MAPA) {
-                                MapaViewMode.LISTA
-                            } else {
-                                MapaViewMode.MAPA
-                            }
-                            viewModel.onViewModeChange(next)
-                        },
-                    ) {
-                        Icon(
-                            imageVector = if (state.viewMode == MapaViewMode.MAPA) {
-                                Icons.AutoMirrored.Filled.FormatListBulleted
-                            } else {
-                                Icons.Default.Map
-                            },
-                            contentDescription = "Alternar mapa e lista",
-                        )
-                    }
-                }
-
-                OutlinedTextField(
-                    value = state.buscaTexto,
-                    onValueChange = viewModel::onBuscaTextoChange,
-                    placeholder = { Text("Filtrar autopeças por nome ou endereço") },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                    trailingIcon = {
-                        if (state.buscaTexto.isNotBlank()) {
-                            IconButton(onClick = { viewModel.onBuscaTextoChange("") }) {
-                                Icon(Icons.Default.Close, contentDescription = "Limpar filtro")
-                            }
-                        }
-                    },
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth(),
+                FloatingSearchAndLocationCard(
+                    locationLabel = state.location.point.label,
+                    isGps = state.location.isGps,
+                    buscaTexto = state.buscaTexto,
+                    viewMode = state.viewMode,
+                    onOpenLocation = viewModel::abrirSeletorEndereco,
+                    onBuscaChange = viewModel::onBuscaTextoChange,
+                    onToggleViewMode = { viewModel.onViewModeChange(MapaViewMode.LISTA) },
                 )
 
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                RadiusFilterRow(
+                    selectedRaio = state.raioKm,
+                    elevated = true,
+                    onSelect = viewModel::onRaioSelected,
+                )
+            }
+
+            // Pílula de status/contagem centralizada no rodapé (sem colidir com o ícone de atribuição OSM)
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                shadowElevation = 4.dp,
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 16.dp),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    items(MapaViewModel.RAIO_OPCOES) { (label, km) ->
-                        FilterChip(
-                            selected = state.raioKm == km,
-                            onClick = { viewModel.onRaioSelected(km) },
-                            label = { Text(label) },
-                        )
+                    when {
+                        state.isLoading -> {
+                            CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+                            Text("Buscando lojas...", style = MaterialTheme.typography.labelMedium)
+                        }
+                        state.errorMessage != null -> {
+                            Text(
+                                text = state.errorMessage.orEmpty(),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.error,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        else -> {
+                            Icon(
+                                imageVector = Icons.Default.Storefront,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Text(
+                                text = if (state.lojasFiltradas.size == 1) {
+                                    "1 loja próxima"
+                                } else {
+                                    "${state.lojasFiltradas.size} lojas próximas"
+                                },
+                                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
                     }
                 }
             }
-        }
 
-        // Conteúdo principal: Mapa ou Lista
-        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            when {
-                state.viewMode == MapaViewMode.MAPA -> {
-                    OsmMapView(
-                        center = state.location.point,
-                        zoom = zoom,
-                        pins = pins,
-                        selectedPinId = state.selectedLoja?.id,
-                        userLocation = state.location.point,
-                        interactive = true,
-                        onPinClick = viewModel::onSelectLojaById,
-                        modifier = Modifier.fillMaxSize(),
+            // Botões flutuantes empilhados (GPS + Atualizar) no canto inferior direito
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 14.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                MapFloatingControlButton(
+                    onClick = { requestOrRefreshGps() },
+                    contentDescription = "Usar minha localização GPS",
+                ) {
+                    if (state.location.isLocating) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                    } else {
+                        Icon(
+                            imageVector = Icons.Default.MyLocation,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+                MapFloatingControlButton(
+                    onClick = viewModel::carregarLojas,
+                    contentDescription = "Atualizar lojas",
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Refresh,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(20.dp),
                     )
+                }
+            }
+        }
+    } else {
+        // Modo Lista com PullToRefresh e skeletons
+        Column(modifier = modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                FloatingSearchAndLocationCard(
+                    locationLabel = state.location.point.label,
+                    isGps = state.location.isGps,
+                    buscaTexto = state.buscaTexto,
+                    viewMode = state.viewMode,
+                    onOpenLocation = viewModel::abrirSeletorEndereco,
+                    onBuscaChange = viewModel::onBuscaTextoChange,
+                    onToggleViewMode = { viewModel.onViewModeChange(MapaViewMode.MAPA) },
+                )
 
-                    // Badge flutuante com contagem de lojas
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        tonalElevation = 4.dp,
-                        shadowElevation = 4.dp,
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .padding(top = 12.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                RadiusFilterRow(
+                    selectedRaio = state.raioKm,
+                    elevated = false,
+                    onSelect = viewModel::onRaioSelected,
+                )
+            }
+
+            PullToRefreshBox(
+                isRefreshing = state.isLoading && state.lojasFiltradas.isNotEmpty(),
+                onRefresh = viewModel::carregarLojas,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            ) {
+                when {
+                    state.isLoading && state.lojasFiltradas.isEmpty() -> {
+                        LazyColumn(
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.fillMaxSize(),
                         ) {
-                            if (state.isLoading) {
-                                CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
-                                Text(
-                                    text = "Buscando lojas...",
-                                    style = MaterialTheme.typography.labelMedium,
-                                )
-                            } else if (state.errorMessage != null) {
-                                Text(
-                                    text = state.errorMessage ?: "Erro ao carregar",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.error,
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Default.Storefront,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                                Text(
-                                    text = "${state.lojasFiltradas.size} loja(s) na região • toque em um pino",
-                                    style = MaterialTheme.typography.labelMedium,
-                                )
-                            }
+                            items(5) { StoreCardSkeleton() }
                         }
                     }
 
-                    FloatingActionButton(
-                        onClick = viewModel::carregarLojas,
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        contentColor = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(16.dp),
-                    ) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Atualizar lojas")
+                    state.errorMessage != null && state.lojasFiltradas.isEmpty() -> {
+                        ErrorState(
+                            message = state.errorMessage.orEmpty(),
+                            onRetry = viewModel::carregarLojas,
+                            modifier = Modifier.fillMaxSize(),
+                        )
                     }
-                }
 
-                state.isLoading && state.lojasFiltradas.isEmpty() -> {
-                    LoadingState("Carregando lojas próximas...")
-                }
+                    state.lojasFiltradas.isEmpty() -> {
+                        EmptyState(
+                            icon = Icons.Default.Storefront,
+                            title = "Nenhuma loja encontrada",
+                            subtitle = "Amplie o raio de busca ou altere o filtro de endereço.",
+                            actionLabel = "Ver todas as regiões",
+                            onAction = { viewModel.onRaioSelected(null) },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
 
-                state.errorMessage != null && state.lojasFiltradas.isEmpty() -> {
-                    ErrorState(
-                        message = state.errorMessage.orEmpty(),
-                        onRetry = viewModel::carregarLojas,
-                    )
-                }
-
-                state.lojasFiltradas.isEmpty() -> {
-                    EmptyState(
-                        icon = Icons.Default.Storefront,
-                        title = "Nenhuma loja encontrada",
-                        subtitle = "Amplie o raio de busca ou altere o filtro de endereço.",
-                        actionLabel = "Ver todas as regiões",
-                        onAction = { viewModel.onRaioSelected(null) },
-                    )
-                }
-
-                else -> {
-                    LazyColumn(
-                        contentPadding = PaddingValues(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.fillMaxSize(),
-                    ) {
-                        items(state.lojasFiltradas, key = { it.id }) { loja ->
-                            LojaCard(
-                                loja = loja,
-                                onClick = { onOpenLoja(loja.id) },
-                            )
+                    else -> {
+                        LazyColumn(
+                            contentPadding = PaddingValues(
+                                start = 14.dp,
+                                end = 14.dp,
+                                top = 2.dp,
+                                bottom = 20.dp,
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            item {
+                                Text(
+                                    text = "${state.lojasFiltradas.size} loja(s) ordenadas por proximidade",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+                                )
+                            }
+                            items(state.lojasFiltradas, key = { it.id }) { loja ->
+                                LojaCard(
+                                    loja = loja,
+                                    onClick = { onOpenLoja(loja.id) },
+                                )
+                            }
                         }
                     }
                 }
@@ -350,10 +345,10 @@ fun MapaScreen(
 
     // Bottom Sheet da loja selecionada no mapa
     state.selectedLoja?.let { loja ->
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ModalBottomSheet(
             onDismissRequest = viewModel::onDismissLojaSheet,
-            sheetState = sheetState,
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = MaterialTheme.colorScheme.surface,
         ) {
             LojaBottomSheetContent(
                 loja = loja,
@@ -383,10 +378,10 @@ fun MapaScreen(
 
     // Bottom Sheet de busca/autocomplete de endereço
     if (state.enderecoDialogAberto) {
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ModalBottomSheet(
             onDismissRequest = viewModel::fecharSeletorEndereco,
-            sheetState = sheetState,
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = MaterialTheme.colorScheme.surface,
         ) {
             EnderecoAutocompleteSheet(
                 query = state.enderecoQuery,
@@ -406,16 +401,239 @@ fun MapaScreen(
 }
 
 @Composable
+private fun FloatingSearchAndLocationCard(
+    locationLabel: String,
+    isGps: Boolean,
+    buscaTexto: String,
+    viewMode: MapaViewMode,
+    onOpenLocation: () -> Unit,
+    onBuscaChange: (String) -> Unit,
+    onToggleViewMode: () -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        shadowElevation = 6.dp,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            // Linha 1: Localização clicável + Toggle Mapa/Lista
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable(onClick = onOpenLocation)
+                        .padding(horizontal = 4.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        modifier = Modifier.size(28.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = if (isGps) Icons.Default.MyLocation else Icons.Default.LocationOn,
+                                contentDescription = "Alterar localização",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(15.dp),
+                            )
+                        }
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = if (isGps) "GPS ativo" else "Região de busca",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = locationLabel,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                            Icon(
+                                imageVector = Icons.Default.KeyboardArrowDown,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                    }
+                }
+
+                Surface(
+                    onClick = onToggleViewMode,
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Icon(
+                            imageVector = if (viewMode == MapaViewMode.MAPA) {
+                                Icons.AutoMirrored.Filled.FormatListBulleted
+                            } else {
+                                Icons.Default.Map
+                            },
+                            contentDescription = "Alternar mapa e lista",
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = if (viewMode == MapaViewMode.MAPA) "Lista" else "Mapa",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+            }
+
+            HorizontalDivider(
+                thickness = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
+                modifier = Modifier.padding(horizontal = 12.dp),
+            )
+
+            // Linha 2: Input compacto de busca de loja
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp)
+                    .padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Search,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                    if (buscaTexto.isEmpty()) {
+                        Text(
+                            text = "Filtrar autopeças por nome ou rua...",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    BasicTextField(
+                        value = buscaTexto,
+                        onValueChange = onBuscaChange,
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(
+                            color = MaterialTheme.colorScheme.onSurface,
+                        ),
+                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                if (buscaTexto.isNotEmpty()) {
+                    IconButton(
+                        onClick = { onBuscaChange("") },
+                        modifier = Modifier.size(28.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Limpar filtro",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RadiusFilterRow(
+    selectedRaio: Double?,
+    elevated: Boolean,
+    onSelect: (Double?) -> Unit,
+) {
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        items(MapaViewModel.RAIO_OPCOES) { (label, km) ->
+            val selected = selectedRaio == km
+            Surface(
+                onClick = { onSelect(km) },
+                shape = RoundedCornerShape(20.dp),
+                shadowElevation = if (elevated) 3.dp else 0.dp,
+                color = if (selected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.surface
+                },
+                contentColor = if (selected) {
+                    MaterialTheme.colorScheme.onPrimary
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+                border = if (selected) {
+                    null
+                } else {
+                    BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                },
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MapFloatingControlButton(
+    onClick: () -> Unit,
+    contentDescription: String,
+    content: @Composable () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(14.dp),
+        shadowElevation = 4.dp,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.size(46.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            content()
+        }
+    }
+}
+
+@Composable
 private fun LojaCard(
     loja: LojaDto,
     onClick: () -> Unit,
 ) {
     val distancia = remember(loja.distanciaKm) { formatDistanceKm(loja.distanciaKm) }
-    Card(
+    RadarCard(
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
@@ -431,7 +649,7 @@ private fun LojaCard(
                 placeholderIcon = Icons.Default.Storefront,
                 modifier = Modifier
                     .size(68.dp)
-                    .clip(RoundedCornerShape(12.dp)),
+                    .clip(RoundedCornerShape(14.dp)),
             )
             Column(
                 modifier = Modifier.weight(1f),
@@ -452,19 +670,29 @@ private fun LojaCard(
                 )
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     RatingBadge(media = loja.mediaAvaliacao, total = loja.totalAvaliacoes)
                     if (distancia != null) {
-                        Text(
-                            text = "• $distancia",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.SemiBold,
-                        )
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                        ) {
+                            Text(
+                                text = distancia,
+                                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                            )
+                        }
                     }
                 }
             }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -485,7 +713,7 @@ private fun LojaBottomSheetContent(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             RadarAsyncImage(
@@ -493,10 +721,10 @@ private fun LojaBottomSheetContent(
                 contentDescription = loja.nomeFantasia,
                 placeholderIcon = Icons.Default.Storefront,
                 modifier = Modifier
-                    .size(64.dp)
-                    .clip(RoundedCornerShape(14.dp)),
+                    .size(70.dp)
+                    .clip(RoundedCornerShape(16.dp)),
             )
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(
                     text = loja.nomeFantasia,
                     style = MaterialTheme.typography.titleLarge,
@@ -509,40 +737,54 @@ private fun LojaBottomSheetContent(
                 ) {
                     RatingBadge(media = loja.mediaAvaliacao, total = loja.totalAvaliacoes)
                     if (distancia != null) {
-                        Text(
-                            text = "• $distancia",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.SemiBold,
-                        )
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                        ) {
+                            Text(
+                                text = distancia,
+                                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            )
+                        }
                     }
                 }
             }
         }
 
-        Text(
-            text = loja.enderecoCompleto,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Row(
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Default.LocationOn,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                text = loja.enderecoCompleto,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (ExternalIntents.hasPhoneNumber(loja.telefoneContato)) {
-                OutlinedButton(
+                WhatsAppButton(
+                    text = "WhatsApp",
                     onClick = onWhatsApp,
                     modifier = Modifier.weight(1f),
-                ) {
-                    Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("WhatsApp")
-                }
+                )
             }
-            OutlinedButton(
+            FilledTonalButton(
                 onClick = onRota,
-                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.weight(1f).height(48.dp),
             ) {
                 Icon(Icons.Default.Directions, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
@@ -552,7 +794,8 @@ private fun LojaBottomSheetContent(
 
         Button(
             onClick = onVerDetalhes,
-            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.fillMaxWidth().height(50.dp),
         ) {
             Icon(Icons.Default.Storefront, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
@@ -581,12 +824,7 @@ private fun EnderecoAutocompleteSheet(
     ) {
         Text(
             text = "Definir localização de busca",
-            style = MaterialTheme.typography.titleLarge,
-        )
-        Text(
-            text = "Sua localização é usada apenas para ordenar lojas e peças por proximidade (LGPD).",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.headlineSmall,
         )
 
         OutlinedTextField(
@@ -595,32 +833,79 @@ private fun EnderecoAutocompleteSheet(
             label = { Text("Cidade, bairro ou rua") },
             placeholder = { Text("Ex.: Itabaiana, Aracaju, Av. Ivo de Carvalho...") },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+            trailingIcon = {
+                if (query.isNotEmpty()) {
+                    IconButton(onClick = { onQueryChange("") }) {
+                        Icon(Icons.Default.Close, contentDescription = "Limpar")
+                    }
+                }
+            },
             singleLine = true,
+            shape = RoundedCornerShape(14.dp),
             modifier = Modifier.fillMaxWidth(),
         )
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            OutlinedButton(onClick = onUsarGps, modifier = Modifier.weight(1f)) {
+            FilledTonalButton(
+                onClick = onUsarGps,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.weight(1f).height(44.dp),
+            ) {
                 Icon(Icons.Default.MyLocation, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
                 Text("Usar GPS")
             }
-            TextButton(onClick = onUsarPadrao, modifier = Modifier.weight(1f)) {
-                Text("Itabaiana - SE")
+            Surface(
+                onClick = onUsarPadrao,
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.weight(1f).height(44.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        text = "Itabaiana - SE",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+        }
+
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Default.VerifiedUser,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    text = "Sua localização fica apenas no aparelho para ordenar lojas por proximidade (LGPD).",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
 
         when {
             carregando -> {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                     Spacer(Modifier.width(10.dp))
                     Text("Buscando endereços...", style = MaterialTheme.typography.bodySmall)
                 }
@@ -639,30 +924,48 @@ private fun EnderecoAutocompleteSheet(
                         .height(220.dp),
                 ) {
                     items(sugestoes) { item ->
-                        Column(
+                        Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { onSelect(item) }
                                 .padding(vertical = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(
-                                text = item.titulo.ifBlank { item.displayName },
-                                style = MaterialTheme.typography.titleSmall,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            val sub = item.subtitulo ?: item.nomeFormatadoPadrao ?: item.displayName
-                            if (sub.isNotBlank()) {
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                modifier = Modifier.size(34.dp),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.LocationOn,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(17.dp),
+                                    )
+                                }
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = sub,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 2,
+                                    text = item.titulo.ifBlank { item.displayName },
+                                    style = MaterialTheme.typography.titleSmall,
+                                    maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
+                                val sub = item.subtitulo ?: item.nomeFormatadoPadrao ?: item.displayName
+                                if (sub.isNotBlank()) {
+                                    Text(
+                                        text = sub,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
                             }
                         }
-                        HorizontalDivider()
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
                 }
             }

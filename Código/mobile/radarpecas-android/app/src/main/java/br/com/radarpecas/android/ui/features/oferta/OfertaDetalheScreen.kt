@@ -1,6 +1,9 @@
 package br.com.radarpecas.android.ui.features.oferta
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -15,26 +18,29 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Directions
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Storefront
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.material.icons.filled.TwoWheeler
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,7 +51,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.radarpecas.android.core.intent.ExternalIntents
 import br.com.radarpecas.android.core.location.GeoPoint
@@ -58,13 +66,16 @@ import br.com.radarpecas.android.core.util.formatCurrencyBrl
 import br.com.radarpecas.android.core.util.formatDistanceKm
 import br.com.radarpecas.android.core.util.formatIsoDateBr
 import br.com.radarpecas.android.ui.components.CompatibilidadeBadge
+import br.com.radarpecas.android.ui.components.DetailSkeleton
+import br.com.radarpecas.android.ui.components.DiscountPercentBadge
 import br.com.radarpecas.android.ui.components.ErrorState
-import br.com.radarpecas.android.ui.components.LoadingState
 import br.com.radarpecas.android.ui.components.MapPin
 import br.com.radarpecas.android.ui.components.OsmMapView
 import br.com.radarpecas.android.ui.components.PromoBadge
 import br.com.radarpecas.android.ui.components.RadarAsyncImage
+import br.com.radarpecas.android.ui.components.RadarCard
 import br.com.radarpecas.android.ui.components.RatingBadge
+import br.com.radarpecas.android.ui.components.WhatsAppButton
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -89,14 +100,23 @@ fun OfertaDetalheScreen(
         }
     }
 
-    // O Scaffold da navegação já aplica os insets do sistema.
     val insets = WindowInsets(0, 0, 0, 0)
     Scaffold(
         contentWindowInsets = insets,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text("Detalhes da oferta") },
+                title = {
+                    Text(
+                        text = oferta?.peca?.categoria?.takeIf(String::isNotBlank) ?: "Detalhes da oferta",
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
                 windowInsets = insets,
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                ),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
@@ -107,13 +127,13 @@ fun OfertaDetalheScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             if (oferta != null) {
-                OfertaAcoes(oferta, state.activeMoto, viewModel)
+                OfertaAcoesBar(oferta, state.activeMoto, viewModel)
             }
         },
     ) { innerPadding ->
         val contentModifier = Modifier.fillMaxSize().padding(innerPadding)
         when {
-            state.isLoading -> LoadingState(message = "Carregando oferta…", modifier = contentModifier)
+            state.isLoading -> DetailSkeleton(modifier = contentModifier)
             oferta == null -> ErrorState(
                 message = state.errorMessage ?: "Não foi possível carregar a oferta.",
                 onRetry = viewModel::carregarOferta,
@@ -121,28 +141,67 @@ fun OfertaDetalheScreen(
             )
             else -> LazyColumn(
                 modifier = contentModifier,
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                item(key = "peca") { OfertaPeca(oferta, state.compativelComMotoAtiva) }
-                oferta.peca.descricao?.takeIf(String::isNotBlank)?.let { descricao ->
-                    item(key = "descricao") { OfertaTexto("Descrição", descricao) }
+                item(key = "hero") {
+                    OfertaHeroSection(
+                        oferta = oferta,
+                        activeMoto = state.activeMoto,
+                        compativelComMotoAtiva = state.compativelComMotoAtiva,
+                    )
                 }
-                oferta.peca.especificacoes?.takeIf(String::isNotBlank)?.let { especificacoes ->
-                    item(key = "especificacoes") {
-                        val texto = remember(especificacoes) { formatarEspecificacoes(especificacoes) }
-                        if (texto.isNotBlank()) OfertaTexto("Especificações técnicas", texto)
+
+                oferta.peca.descricao?.takeIf(String::isNotBlank)?.let { descricao ->
+                    item(key = "descricao") {
+                        RadarCard(modifier = Modifier.fillMaxWidth()) {
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text("Sobre a peça", style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    text = descricao,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
                     }
                 }
-                item(key = "compatibilidades") { MotosCompativeis(oferta.compatibilidades) }
-                item(key = "loja") { OfertaLoja(oferta, onClick = { onOpenLoja(oferta.loja.id) }) }
+
+                oferta.peca.especificacoes?.takeIf(String::isNotBlank)?.let { rawSpecs ->
+                    item(key = "especificacoes") {
+                        val rows = remember(rawSpecs) { parseEspecificacoesRows(rawSpecs) }
+                        if (rows.isNotEmpty()) {
+                            EspecificacoesCard(rows)
+                        }
+                    }
+                }
+
+                item(key = "compatibilidades") {
+                    MotosCompativeisCard(
+                        motos = oferta.compatibilidades,
+                        activeMoto = state.activeMoto,
+                    )
+                }
+
+                item(key = "loja") {
+                    OfertaLojaCard(
+                        oferta = oferta,
+                        onOpenLoja = { onOpenLoja(oferta.loja.id) },
+                        onOpenRota = {
+                            viewModel.registrarCliqueAssincrono()
+                        },
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun OfertaAcoes(
+private fun OfertaAcoesBar(
     oferta: OfertaDetalheDto,
     activeMoto: GaragemItemDto?,
     viewModel: OfertaDetalheViewModel,
@@ -151,152 +210,198 @@ private fun OfertaAcoes(
     val loja = oferta.loja
     val telefone = loja.telefoneContato?.takeIf(ExternalIntents::hasPhoneNumber)
 
-    Surface(
-        color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 4.dp,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+    Column {
+        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            modifier = Modifier.fillMaxWidth(),
         ) {
-            if (telefone != null) {
-                Button(
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                FilledTonalButton(
                     onClick = {
                         viewModel.registrarCliqueAssincrono()
-                        val motoDescricao = activeMoto?.let { "${it.marca} ${it.modelo} (${it.anoFabricacao})" }
-                        val mensagem = buildWhatsAppOfertaMessage(
-                            nomePeca = oferta.peca.nome,
-                            nomeLoja = loja.nomeFantasia,
-                            precoEfetivo = oferta.precoEfetivo,
-                            motoDescricao = motoDescricao,
-                        )
-                        if (!ExternalIntents.openWhatsApp(context, telefone, mensagem)) {
-                            viewModel.mostrarFeedback("Não foi possível abrir o WhatsApp.")
+                        if (!ExternalIntents.openRoute(context, loja.latitude, loja.longitude, loja.nomeFantasia)) {
+                            viewModel.mostrarFeedback("Não foi possível abrir a rota.")
                         }
                     },
-                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .weight(if (telefone != null) 0.38f else 1f)
+                        .height(48.dp),
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("Confirmar no WhatsApp")
+                    Icon(Icons.Default.Directions, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Rota", maxLines = 1)
+                }
+
+                if (telefone != null) {
+                    WhatsAppButton(
+                        text = "Confirmar no WhatsApp",
+                        onClick = {
+                            viewModel.registrarCliqueAssincrono()
+                            val motoDescricao = activeMoto?.let { "${it.marca} ${it.modelo} (${it.anoFabricacao})" }
+                            val mensagem = buildWhatsAppOfertaMessage(
+                                nomePeca = oferta.peca.nome,
+                                nomeLoja = loja.nomeFantasia,
+                                precoEfetivo = oferta.precoEfetivo,
+                                motoDescricao = motoDescricao,
+                            )
+                            if (!ExternalIntents.openWhatsApp(context, telefone, mensagem)) {
+                                viewModel.mostrarFeedback("Não foi possível abrir o WhatsApp.")
+                            }
+                        },
+                        modifier = Modifier.weight(0.62f),
+                    )
                 }
             }
-            OutlinedButton(
-                onClick = {
-                    viewModel.registrarCliqueAssincrono()
-                    if (!ExternalIntents.openRoute(context, loja.latitude, loja.longitude, loja.nomeFantasia)) {
-                        viewModel.mostrarFeedback("Não foi possível abrir a rota.")
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Icon(Icons.Default.Directions, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("Traçar rota")
-            }
         }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun OfertaPeca(oferta: OfertaDetalheDto, compativelComMotoAtiva: Boolean) {
+private fun OfertaHeroSection(
+    oferta: OfertaDetalheDto,
+    activeMoto: GaragemItemDto?,
+    compativelComMotoAtiva: Boolean,
+) {
     val peca = oferta.peca
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        RadarAsyncImage(
-            rawUrl = peca.fotoPecaUrl,
-            contentDescription = peca.nome,
-            modifier = Modifier.fillMaxWidth().height(240.dp).clip(RoundedCornerShape(20.dp)),
-        )
-        if (oferta.promocaoAtiva || compativelComMotoAtiva) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                if (oferta.promocaoAtiva) PromoBadge()
-                if (compativelComMotoAtiva) CompatibilidadeBadge()
-            }
-        }
-        Text(peca.categoria, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-        Text(peca.nome, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-        val sku = peca.sku?.takeIf(String::isNotBlank)
-        val ean = peca.codigoEan?.takeIf(String::isNotBlank)
-        if (sku != null || ean != null) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (sku != null) Text("SKU $sku", style = MaterialTheme.typography.bodySmall)
-                if (ean != null) Text("EAN $ean", style = MaterialTheme.typography.bodySmall)
-            }
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(
-                text = formatCurrencyBrl(oferta.precoEfetivo),
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Bold,
+    val economia = (oferta.precoVenda - oferta.precoEfetivo).takeIf { oferta.promocaoAtiva && it > 0.01 }
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Hero de imagem com badges sobrepostos
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(250.dp)
+                .clip(RoundedCornerShape(22.dp)),
+        ) {
+            RadarAsyncImage(
+                rawUrl = peca.fotoPecaUrl,
+                contentDescription = peca.nome,
+                categoryHint = peca.categoria,
+                modifier = Modifier.fillMaxSize(),
             )
             if (oferta.promocaoAtiva) {
-                Text(
-                    text = formatCurrencyBrl(oferta.precoVenda),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textDecoration = TextDecoration.LineThrough,
-                    modifier = Modifier.align(Alignment.CenterVertically),
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    DiscountPercentBadge(
+                        precoVenda = oferta.precoVenda,
+                        precoEfetivo = oferta.precoEfetivo,
+                    )
+                    PromoBadge()
+                }
+            }
+            if (compativelComMotoAtiva) {
+                val label = activeMoto?.let { "Compatível com ${it.marca} ${it.modelo}" }
+                    ?: "Compatível com sua moto"
+                CompatibilidadeBadge(
+                    label = label,
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(12.dp),
                 )
             }
         }
-        if (oferta.promocaoAtiva) {
-            val validade = formatIsoDateBr(oferta.dataFimPromocao)
-            if (validade.isNotBlank()) {
-                Text(
-                    text = "Promoção válida até $validade",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        val quantidade = oferta.quantidadeEstoque
-        Text(
-            text = when {
-                quantidade <= 0 -> "Sem estoque"
-                quantidade == 1 -> "1 unidade disponível"
-                else -> "$quantidade unidades disponíveis"
-            },
-            style = MaterialTheme.typography.labelLarge,
-        )
-    }
-}
 
-@Composable
-private fun OfertaTexto(titulo: String, texto: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(titulo, style = MaterialTheme.typography.titleMedium)
-        Text(texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun MotosCompativeis(motos: List<ModeloMotoDto>) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Motos compatíveis", style = MaterialTheme.typography.titleMedium)
-        if (motos.isEmpty()) {
-            Text(
-                text = "Nenhum modelo compatível cadastrado.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        } else {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+        // Card principal de título, preço, economia e disponibilidade
+        RadarCard(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                motos.forEach { moto ->
-                    Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
+                Text(
+                    text = peca.nome,
+                    style = MaterialTheme.typography.headlineSmall,
+                )
+
+                val sku = peca.sku?.takeIf(String::isNotBlank)
+                val ean = peca.codigoEan?.takeIf(String::isNotBlank)
+                if (sku != null || ean != null) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        if (sku != null) MetadataPill("SKU $sku")
+                        if (ean != null) MetadataPill("EAN $ean")
+                    }
+                }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
                         Text(
-                            text = moto.nomeExibicao.ifBlank { "${moto.marca} ${moto.modelo}" },
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            style = MaterialTheme.typography.labelLarge,
+                            text = formatCurrencyBrl(oferta.precoEfetivo),
+                            fontSize = 28.sp,
+                            lineHeight = 32.sp,
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        if (oferta.promocaoAtiva && oferta.precoVenda > oferta.precoEfetivo) {
+                            Text(
+                                text = formatCurrencyBrl(oferta.precoVenda),
+                                style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textDecoration = TextDecoration.LineThrough,
+                            )
+                        }
+                    }
+
+                    if (economia != null) {
+                        val validade = formatIsoDateBr(oferta.dataFimPromocao)
+                        Text(
+                            text = buildString {
+                                append("Economize ${formatCurrencyBrl(economia)}")
+                                if (validade.isNotBlank()) append(" • válida até $validade")
+                            },
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.tertiary,
+                        )
+                    }
+                }
+
+                // Indicador semântico de estoque
+                val quantidade = oferta.quantidadeEstoque
+                val (dotColor, stockText) = when {
+                    quantidade <= 0 -> MaterialTheme.colorScheme.error to "Sem estoque no momento"
+                    quantidade <= 3 -> MaterialTheme.colorScheme.secondary to "Últimas $quantidade unidades disponíveis"
+                    else -> MaterialTheme.colorScheme.tertiary to "$quantidade unidades disponíveis para retirada"
+                }
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = dotColor,
+                            modifier = Modifier.size(8.dp),
+                        ) {}
+                        Text(
+                            text = stockText,
+                            style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
                     }
                 }
@@ -306,68 +411,292 @@ private fun MotosCompativeis(motos: List<ModeloMotoDto>) {
 }
 
 @Composable
-private fun OfertaLoja(oferta: OfertaDetalheDto, onClick: () -> Unit) {
-    val loja = oferta.loja
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Loja", style = MaterialTheme.typography.titleMedium)
-        Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
-            Column(modifier = Modifier.padding(12.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    RadarAsyncImage(
-                        rawUrl = loja.fotoPerfilUrl,
-                        contentDescription = null,
-                        placeholderIcon = Icons.Default.Storefront,
-                        modifier = Modifier.size(64.dp).clip(RoundedCornerShape(12.dp)),
-                    )
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text(loja.nomeFantasia, style = MaterialTheme.typography.titleMedium)
-                        RatingBadge(media = loja.mediaAvaliacao, total = loja.totalAvaliacoes)
-                        if (loja.enderecoCompleto.isNotBlank()) {
-                            Text(
-                                text = loja.enderecoCompleto,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        formatDistanceKm(oferta.distanciaKm ?: loja.distanciaKm)?.let {
-                            Text(it, style = MaterialTheme.typography.labelMedium)
-                        }
-                    }
-                }
-                TextButton(onClick = onClick, modifier = Modifier.align(Alignment.End)) {
-                    Text("Ver loja")
-                }
-            }
-        }
-        val ponto = GeoPoint(loja.latitude, loja.longitude, loja.nomeFantasia)
-        val pins = remember(loja.id, ponto) {
-            listOf(MapPin(loja.id, loja.nomeFantasia, loja.latitude, loja.longitude))
-        }
-        OsmMapView(
-            center = ponto,
-            zoom = 15.0,
-            pins = pins,
-            selectedPinId = loja.id,
-            interactive = false,
-            modifier = Modifier.fillMaxWidth().height(160.dp).clip(RoundedCornerShape(16.dp)),
+private fun MetadataPill(text: String) {
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
         )
     }
 }
 
-private fun formatarEspecificacoes(texto: String): String {
+@Composable
+private fun EspecificacoesCard(rows: List<Pair<String, String>>) {
+    RadarCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text("Especificações técnicas", style = MaterialTheme.typography.titleMedium)
+            rows.forEachIndexed { index, (chave, valor) ->
+                if (index > 0) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (chave.isNotBlank()) {
+                        Text(
+                            text = chave,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(0.45f),
+                        )
+                        Text(
+                            text = valor,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(0.55f),
+                        )
+                    } else {
+                        Text(
+                            text = valor,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MotosCompativeisCard(
+    motos: List<ModeloMotoDto>,
+    activeMoto: GaragemItemDto?,
+) {
+    RadarCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text("Motos compatíveis", style = MaterialTheme.typography.titleMedium)
+            if (motos.isEmpty()) {
+                Text(
+                    text = "Nenhum modelo compatível informado pelo lojista.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    motos.forEach { moto ->
+                        val isMatch = activeMoto != null &&
+                            moto.id == activeMoto.modeloMotoId &&
+                            (moto.anoInicio == null || activeMoto.anoFabricacao >= moto.anoInicio) &&
+                            (moto.anoFim == null || activeMoto.anoFabricacao <= moto.anoFim)
+
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (isMatch) {
+                                MaterialTheme.colorScheme.tertiaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerHigh
+                            },
+                            border = if (isMatch) {
+                                BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary)
+                            } else {
+                                null
+                            },
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            ) {
+                                Icon(
+                                    imageVector = if (isMatch) Icons.Default.CheckCircle else Icons.Default.TwoWheeler,
+                                    contentDescription = null,
+                                    tint = if (isMatch) {
+                                        MaterialTheme.colorScheme.onTertiaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.primary
+                                    },
+                                    modifier = Modifier.size(14.dp),
+                                )
+                                Text(
+                                    text = moto.nomeExibicao.ifBlank { "${moto.marca} ${moto.modelo}" },
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (isMatch) {
+                                        MaterialTheme.colorScheme.onTertiaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OfertaLojaCard(
+    oferta: OfertaDetalheDto,
+    onOpenLoja: () -> Unit,
+    onOpenRota: () -> Unit,
+) {
+    val loja = oferta.loja
+    val context = LocalContext.current
+    val distancia = remember(oferta.distanciaKm, loja.distanciaKm) {
+        formatDistanceKm(oferta.distanciaKm ?: loja.distanciaKm)
+    }
+
+    RadarCard(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onOpenLoja)
+                    .padding(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadarAsyncImage(
+                    rawUrl = loja.fotoPerfilUrl,
+                    contentDescription = loja.nomeFantasia,
+                    placeholderIcon = Icons.Default.Storefront,
+                    modifier = Modifier
+                        .size(60.dp)
+                        .clip(RoundedCornerShape(14.dp)),
+                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text("Vendido por", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                    Text(
+                        text = loja.nomeFantasia,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        RatingBadge(media = loja.mediaAvaliacao, total = loja.totalAvaliacoes)
+                        if (distancia != null) {
+                            Text(
+                                text = "• $distancia",
+                                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                    }
+                }
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = "Ver loja",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            if (loja.enderecoCompleto.isNotBlank()) {
+                Row(
+                    modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.LocationOn,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = loja.enderecoCompleto,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            if (loja.latitude != 0.0 || loja.longitude != 0.0) {
+                val ponto = remember(loja.latitude, loja.longitude, loja.nomeFantasia) {
+                    GeoPoint(loja.latitude, loja.longitude, loja.nomeFantasia)
+                }
+                val pins = remember(loja.id, ponto) {
+                    listOf(MapPin(loja.id, loja.nomeFantasia, loja.latitude, loja.longitude))
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(164.dp)
+                        .clickable {
+                            onOpenRota()
+                            ExternalIntents.openRoute(context, loja.latitude, loja.longitude, loja.nomeFantasia)
+                        },
+                ) {
+                    OsmMapView(
+                        center = ponto,
+                        zoom = 15.0,
+                        pins = pins,
+                        selectedPinId = loja.id,
+                        interactive = false,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        shadowElevation = 3.dp,
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(10.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Directions,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(14.dp),
+                            )
+                            Text(
+                                text = "Abrir no mapa",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun parseEspecificacoesRows(texto: String): List<Pair<String, String>> {
     val objeto = try {
         NetworkModule.json.parseToJsonElement(texto) as? JsonObject
     } catch (_: SerializationException) {
         null
-    } ?: return texto
+    } ?: return texto.lines().mapNotNull { line ->
+        val clean = line.trim().takeIf(String::isNotBlank) ?: return@mapNotNull null
+        "" to clean
+    }
 
     val ptBr = Locale.forLanguageTag("pt-BR")
-    return objeto.entries.joinToString("\n") { (chave, valor) ->
+    return objeto.entries.map { (chave, valor) ->
         val rotulo = chave.replace('_', ' ').replaceFirstChar { it.titlecase(ptBr) }
         val conteudo = (valor as? JsonPrimitive)?.content ?: valor.toString()
-        "$rotulo · $conteudo"
+        rotulo to conteudo
     }
 }

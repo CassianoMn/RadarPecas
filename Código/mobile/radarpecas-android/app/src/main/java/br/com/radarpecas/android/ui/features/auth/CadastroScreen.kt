@@ -1,8 +1,25 @@
 package br.com.radarpecas.android.ui.features.auth
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Badge
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material.icons.filled.TwoWheeler
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Tab
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -14,9 +31,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.radarpecas.android.core.network.RegisterLojistaRequest
+import br.com.radarpecas.android.ui.components.RadarCard
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -44,70 +64,146 @@ fun CadastroScreen(
         viewModel.limparMensagens()
     }
 
+    fun submitCadastro() {
+        val senhaErro = validarNovaSenha(senha, confirmacao)
+        erroLocal = when {
+            nome.trim().length !in 2..100 -> "Informe um nome entre 2 e 100 caracteres."
+            !emailValido(email) -> "Informe um e-mail válido."
+            senhaErro != null -> senhaErro
+            lojista && nomeLoja.trim().length !in 2..150 -> "Informe um nome fantasia entre 2 e 150 caracteres."
+            lojista && endereco.trim().length !in 5..400 -> "Informe um endereço completo entre 5 e 400 caracteres."
+            lojista && cnpj.isNotBlank() && (cnpj.trim().length > 18 || cnpj.count(Char::isDigit) != 14) ->
+                "O CNPJ deve ter 14 dígitos."
+            lojista && telefone.trim().length > 20 -> "O telefone deve ter até 20 caracteres."
+            else -> null
+        }
+        if (erroLocal == null) {
+            if (lojista) {
+                viewModel.registerLojista(
+                    RegisterLojistaRequest(
+                        nome = nome.trim(),
+                        email = email.trim(),
+                        senha = senha,
+                        nomeFantasia = nomeLoja.trim(),
+                        enderecoCompleto = endereco.trim(),
+                        cnpj = cnpj.trim().takeIf(String::isNotBlank),
+                        telefoneContato = telefone.trim().takeIf(String::isNotBlank),
+                    ),
+                    onSuccess,
+                )
+            } else {
+                viewModel.registerMotociclista(nome, email, senha, onSuccess)
+            }
+        }
+    }
+
     AuthFormScaffold("Criar conta", state.isSubmitting, onBack) {
-        PrimaryTabRow(selectedTabIndex = if (lojista) 1 else 0) {
-            Tab(
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            SegmentedButton(
                 selected = !lojista,
                 onClick = { lojista = false },
                 enabled = habilitado,
-                text = { Text("Motociclista") },
+                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                icon = {
+                    Icon(Icons.Default.TwoWheeler, contentDescription = null, modifier = Modifier.size(18.dp))
+                },
+                label = { Text("Motociclista") },
             )
-            Tab(
+            SegmentedButton(
                 selected = lojista,
                 onClick = { lojista = true },
                 enabled = habilitado,
-                text = { Text("Lojista") },
+                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                icon = {
+                    Icon(Icons.Default.Storefront, contentDescription = null, modifier = Modifier.size(18.dp))
+                },
+                label = { Text("Lojista") },
             )
         }
-        AuthTextField(if (lojista) "Nome do responsável" else "Nome", nome, { nome = it }, habilitado)
-        AuthTextField(
-            if (lojista) "E-mail de acesso" else "E-mail",
-            email,
-            { email = it },
-            habilitado,
-            KeyboardType.Email,
-        )
-        AuthPasswordField("Senha (mínimo de 8 caracteres)", senha, { senha = it }, habilitado)
-        AuthPasswordField("Confirmar senha", confirmacao, { confirmacao = it }, habilitado)
-        if (lojista) {
-            AuthTextField("Nome Fantasia da loja", nomeLoja, { nomeLoja = it }, habilitado)
-            AuthTextField("Endereço completo", endereco, { endereco = it }, habilitado)
-            AuthTextField("CNPJ (opcional)", cnpj, { cnpj = it }, habilitado, KeyboardType.Number)
-            AuthTextField("Telefone/WhatsApp (opcional)", telefone, { telefone = it }, habilitado, KeyboardType.Phone)
-        }
-        AuthError(erroLocal ?: state.errorMessage)
-        AuthSubmitButton("Criar conta", "Criando conta…", state.isSubmitting) {
-            val senhaErro = validarNovaSenha(senha, confirmacao)
-            erroLocal = when {
-                nome.trim().length !in 2..100 -> "Informe um nome entre 2 e 100 caracteres."
-                !emailValido(email) -> "Informe um e-mail válido."
-                senhaErro != null -> senhaErro
-                lojista && nomeLoja.trim().length !in 2..150 -> "Informe um nome fantasia entre 2 e 150 caracteres."
-                lojista && endereco.trim().length !in 5..400 -> "Informe um endereço completo entre 5 e 400 caracteres."
-                lojista && cnpj.isNotBlank() && (cnpj.trim().length > 18 || cnpj.count(Char::isDigit) != 14) ->
-                    "O CNPJ deve ter 14 dígitos."
-                lojista && telefone.trim().length > 20 -> "O telefone deve ter até 20 caracteres."
-                else -> null
+
+        RadarCard(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text("Dados de acesso", style = MaterialTheme.typography.titleMedium)
+                AuthTextField(
+                    label = if (lojista) "Nome do responsável" else "Nome completo",
+                    value = nome,
+                    onValueChange = { nome = it },
+                    enabled = habilitado,
+                    leadingIcon = Icons.Default.Person,
+                )
+                AuthTextField(
+                    label = if (lojista) "E-mail de acesso" else "E-mail",
+                    value = email,
+                    onValueChange = { email = it },
+                    enabled = habilitado,
+                    keyboardType = KeyboardType.Email,
+                    leadingIcon = Icons.Default.Email,
+                )
+                AuthPasswordField(
+                    label = "Senha (mínimo 8 caracteres)",
+                    value = senha,
+                    onValueChange = { senha = it },
+                    enabled = habilitado,
+                )
+                AuthPasswordField(
+                    label = "Confirmar senha",
+                    value = confirmacao,
+                    onValueChange = { confirmacao = it },
+                    enabled = habilitado,
+                    imeAction = if (lojista) ImeAction.Next else ImeAction.Done,
+                    onImeAction = if (lojista) null else ::submitCadastro,
+                )
             }
-            if (erroLocal == null) {
-                if (lojista) {
-                    viewModel.registerLojista(
-                        RegisterLojistaRequest(
-                            nome = nome.trim(),
-                            email = email.trim(),
-                            senha = senha,
-                            nomeFantasia = nomeLoja.trim(),
-                            enderecoCompleto = endereco.trim(),
-                            cnpj = cnpj.trim().takeIf(String::isNotBlank),
-                            telefoneContato = telefone.trim().takeIf(String::isNotBlank),
-                        ),
-                        onSuccess,
+        }
+
+        AnimatedVisibility(visible = lojista) {
+            RadarCard(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text("Dados da autopeças", style = MaterialTheme.typography.titleMedium)
+                    AuthTextField(
+                        label = "Nome Fantasia da loja",
+                        value = nomeLoja,
+                        onValueChange = { nomeLoja = it },
+                        enabled = habilitado,
+                        leadingIcon = Icons.Default.Storefront,
                     )
-                } else {
-                    viewModel.registerMotociclista(nome, email, senha, onSuccess)
+                    AuthTextField(
+                        label = "Endereço completo",
+                        value = endereco,
+                        onValueChange = { endereco = it },
+                        enabled = habilitado,
+                        leadingIcon = Icons.Default.LocationOn,
+                    )
+                    AuthTextField(
+                        label = "CNPJ (opcional)",
+                        value = cnpj,
+                        onValueChange = { cnpj = it },
+                        enabled = habilitado,
+                        keyboardType = KeyboardType.Number,
+                        leadingIcon = Icons.Default.Badge,
+                    )
+                    AuthTextField(
+                        label = "Telefone / WhatsApp (opcional)",
+                        value = telefone,
+                        onValueChange = { telefone = it },
+                        enabled = habilitado,
+                        keyboardType = KeyboardType.Phone,
+                        leadingIcon = Icons.Default.Phone,
+                        imeAction = ImeAction.Done,
+                        onImeAction = ::submitCadastro,
+                    )
                 }
             }
         }
+
+        AuthError(erroLocal ?: state.errorMessage)
+        AuthSubmitButton("Criar conta", "Criando conta…", state.isSubmitting, onClick = ::submitCadastro)
         TextButton(
             onClick = onOpenLogin,
             enabled = habilitado,
