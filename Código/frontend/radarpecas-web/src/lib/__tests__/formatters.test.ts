@@ -3,6 +3,8 @@ import {
   DEFAULT_HORARIOS_LOJA,
   formatHorariosFuncionamento,
   formatMoneyBR,
+  formatarVigenciaOferta,
+  isOfertaExpirandoEmBreve,
   parseHorariosEditor,
   parseHorariosFuncionamento,
 } from '../formatters';
@@ -38,5 +40,35 @@ describe('formatters', () => {
     expect(dias[0]).toEqual({ dia: 'Segunda', abre: '07:30', fecha: '17:30', fechado: false });
     expect(dias[5]).toEqual({ dia: 'Sábado', abre: '08:00', fecha: '12:00', fechado: false });
     expect(dias[6]).toMatchObject({ dia: 'Domingo', fechado: true });
+  });
+
+  it('calcula vigência de promoção em calendário local sem deslocamento UTC', () => {
+    const nowMs = new Date(2026, 11, 1, 19, 30, 0, 0).getTime();
+
+    expect(formatarVigenciaOferta('2026-12-01', nowMs)).toEqual({
+      texto: 'Expira hoje',
+      expirando: true,
+      expirada: false,
+    });
+    expect(formatarVigenciaOferta('2026-12-02', nowMs)).toEqual({
+      texto: 'Expira em 29 horas',
+      expirando: true,
+      expirada: false,
+    });
+    expect(formatarVigenciaOferta('2026-12-04', nowMs)).toEqual({
+      texto: 'Expira em 4 dias',
+      expirando: false,
+      expirada: false,
+    });
+    expect(formatarVigenciaOferta('2026-11-21', nowMs)).toEqual({
+      texto: 'Expirada',
+      expirando: true,
+      expirada: true,
+    });
+
+    expect(isOfertaExpirandoEmBreve('2026-12-01', nowMs)).toBe(true);
+    expect(isOfertaExpirandoEmBreve('2026-12-02', nowMs)).toBe(true);
+    expect(isOfertaExpirandoEmBreve('2026-12-04', nowMs)).toBe(false);
+    expect(isOfertaExpirandoEmBreve('2026-11-21', nowMs)).toBe(false);
   });
 });

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using RadarPecas.Application.DTOs.Common;
 using RadarPecas.Application.DTOs.Garagem;
@@ -162,7 +163,7 @@ public class PecaService : IPecaService
             Sku = request.Sku?.Trim(),
             CodigoEan = request.CodigoEan?.Trim(),
             FotoPecaUrl = string.IsNullOrWhiteSpace(request.FotoPecaUrl) ? null : request.FotoPecaUrl.Trim(),
-            Especificacoes = request.Especificacoes
+            Especificacoes = NormalizarEspecificacoesJson(request.Especificacoes)
         };
 
         await _context.Pecas.AddAsync(peca, cancellationToken);
@@ -225,7 +226,7 @@ public class PecaService : IPecaService
         peca.Sku = request.Sku?.Trim();
         peca.CodigoEan = request.CodigoEan?.Trim();
         peca.FotoPecaUrl = string.IsNullOrWhiteSpace(request.FotoPecaUrl) ? null : request.FotoPecaUrl.Trim();
-        peca.Especificacoes = request.Especificacoes;
+        peca.Especificacoes = NormalizarEspecificacoesJson(request.Especificacoes);
 
         await _context.SaveChangesAsync(cancellationToken);
 
@@ -252,6 +253,22 @@ public class PecaService : IPecaService
         await _context.SaveChangesAsync(cancellationToken);
 
         return ApiResponse<PecaResponse>.Ok(MapearPecaResponse(peca), "Foto da peça atualizada com sucesso.");
+    }
+
+    private static string? NormalizarEspecificacoesJson(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+
+        var trimmed = raw.Trim();
+        try
+        {
+            using var _ = JsonDocument.Parse(trimmed);
+            return trimmed;
+        }
+        catch (JsonException)
+        {
+            return JsonSerializer.Serialize(new Dictionary<string, string> { ["detalhes"] = trimmed });
+        }
     }
 
     public async Task<ApiResponse<bool>> DeletarPecaAsync(int id, CancellationToken cancellationToken = default)

@@ -1041,7 +1041,7 @@ public static class DatabaseSeeder
         foreach (var p in pecasLegadas)
         {
             var urlAtual = p.FotoPecaUrl;
-            var ehImagemLegada = string.IsNullOrWhiteSpace(urlAtual) ||
+            var ehImagemLegada = !string.IsNullOrWhiteSpace(urlAtual) &&
                 hostsLegados.Any(host => urlAtual.Contains(host, StringComparison.OrdinalIgnoreCase));
 
             if (p.Sku != null && pecasMap.TryGetValue(p.Sku, out var novaUrl) &&

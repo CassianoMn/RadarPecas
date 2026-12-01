@@ -16,7 +16,7 @@ interface LojistaEditarFotoModalProps {
   item: ItemParaEditarFoto | null;
   saving: boolean;
   onClose: () => void;
-  onSave: (pecaId: number, fotoPecaUrl: string | null) => Promise<void>;
+  onSave: (pecaId: number, fotoPecaUrl: string | null) => Promise<string | null>;
 }
 
 export function LojistaEditarFotoModal({
@@ -61,7 +61,10 @@ export function LojistaEditarFotoModal({
 
     setErro('');
     const normalizada = fotoUrl.trim() || null;
-    await onSave(item.pecaId, normalizada);
+    const erroApi = await onSave(item.pecaId, normalizada);
+    if (erroApi) {
+      setErro(erroApi);
+    }
   }
 
   return (

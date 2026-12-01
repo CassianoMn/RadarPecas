@@ -174,7 +174,7 @@ public class LojaServiceTests
         }, loja.UsuarioId);
 
         Assert.False(resultado.Success);
-        Assert.Contains("no máximo 12 fotos", resultado.Message);
+        Assert.Contains("não pode exceder 12 fotos", resultado.Message);
         Assert.Null((await banco.Lojas.AsNoTracking().SingleAsync()).GaleriaFotosUrls);
     }
 

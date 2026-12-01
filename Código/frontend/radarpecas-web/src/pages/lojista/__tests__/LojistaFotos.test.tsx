@@ -199,7 +199,7 @@ describe('Gestão de fotos no painel do lojista', () => {
   });
 
   it('LojistaEditarFotoModal exibe peça e envia foto atualizada via onSave', async () => {
-    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onSave = vi.fn().mockResolvedValue(null);
     const onClose = vi.fn();
 
     render(
@@ -227,6 +227,26 @@ describe('Gestão de fotos no painel do lojista', () => {
     await waitFor(() => {
       expect(onSave).toHaveBeenCalledWith(7, 'https://cdn.example.com/oleo-atualizado.webp');
     });
+  });
+
+  it('LojistaEditarFotoModal exibe erro retornado pela API dentro do modal', async () => {
+    const onSave = vi.fn().mockResolvedValue('Erro ao salvar imagem no servidor.');
+
+    render(
+      <LojistaEditarFotoModal
+        item={{
+          pecaId: 7,
+          nomePeca: 'Óleo de Motor Mobil Super Moto 4T',
+          fotoPecaUrl: '/seed/oleo-mobil-4t.webp',
+        }}
+        saving={false}
+        onClose={vi.fn()}
+        onSave={onSave}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar Foto' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Erro ao salvar imagem no servidor.');
   });
 
   it('LojistaPerfilTab exibe todas as fotos da galeria (>3) e aciona onRemoverFotoGaleria', async () => {
@@ -272,7 +292,7 @@ describe('Gestão de fotos no painel do lojista', () => {
         pfSaving={false}
         statusLojaAtual={{ aberto: true, label: 'Aberto Agora' }}
         onFotoFileChange={vi.fn()}
-        onAdicionarFotoGaleria={vi.fn().mockResolvedValue(true)}
+        onAdicionarFotoGaleria={vi.fn().mockResolvedValue(null)}
         onRemoverFotoGaleria={onRemoverFotoGaleria}
         onSubmit={vi.fn().mockResolvedValue(undefined)}
       />,
@@ -292,7 +312,7 @@ describe('Gestão de fotos no painel do lojista', () => {
   });
 
   it('LojistaPerfilTab abre modal da galeria no estado vazio, valida envio e aciona onAdicionarFotoGaleria', async () => {
-    const onAdicionarFotoGaleria = vi.fn().mockResolvedValue(true);
+    const onAdicionarFotoGaleria = vi.fn().mockResolvedValue(null);
 
     render(
       <LojistaPerfilTab
@@ -358,6 +378,57 @@ describe('Gestão de fotos no painel do lojista', () => {
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
+  });
+
+  it('LojistaPerfilTab mantém modal da galeria aberto e exibe erro retornado pela API', async () => {
+    const onAdicionarFotoGaleria = vi.fn().mockResolvedValue('Galeria cheia no servidor.');
+
+    render(
+      <LojistaPerfilTab
+        loja={{
+          id: 'loja-1',
+          usuarioId: 'u-1',
+          nomeFantasia: 'Radar Motos & Peças Central',
+          enderecoCompleto: 'Av. Central, 100',
+          latitude: -10.9,
+          longitude: -37.0,
+          ativa: true,
+          mediaAvaliacao: 5,
+          totalAvaliacoes: 4,
+        }}
+        user={null}
+        editandoPerfil={false}
+        setEditandoPerfil={vi.fn()}
+        pfNomeFantasia="Radar Motos & Peças Central"
+        setPfNomeFantasia={vi.fn()}
+        pfFotoPerfilUrl=""
+        setPfFotoPerfilUrl={vi.fn()}
+        pfTelefone=""
+        setPfTelefone={vi.fn()}
+        pfEmailContato=""
+        setPfEmailContato={vi.fn()}
+        pfEndereco="Av. Central, 100"
+        setPfEndereco={vi.fn()}
+        pfHorarios={DEFAULT_HORARIOS_LOJA}
+        setPfHorarios={vi.fn()}
+        pfFotos={[]}
+        galeriaSaving={false}
+        pfSaving={false}
+        statusLojaAtual={{ aberto: false, label: 'Fechado Agora' }}
+        onFotoFileChange={vi.fn()}
+        onAdicionarFotoGaleria={onAdicionarFotoGaleria}
+        onRemoverFotoGaleria={vi.fn().mockResolvedValue(undefined)}
+        onSubmit={vi.fn().mockResolvedValue(undefined)}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /\+ Adicionar Foto/i }));
+    const urlInput = screen.getByPlaceholderText('https://... ou /seed/...');
+    fireEvent.change(urlInput, { target: { value: 'https://cdn.example.com/foto-erro.webp' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar à Galeria' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Galeria cheia no servidor.');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
   it('LojistaNovoProdutoTab mantém Quantidade em Estoque e Alerta Estoque Baixo no mesmo grid resp-grid-2', () => {

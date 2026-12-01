@@ -4,7 +4,12 @@ import { CheckCircle2, Loader2 } from 'lucide-react';
 import { useAuth } from '../auth/useAuth';
 import { ErrorState } from '../components/ui';
 import { api, ApiError } from '../lib/api';
-import { DEFAULT_HORARIOS_LOJA, type HorarioDia, parseHorariosEditor } from '../lib/formatters';
+import {
+  DEFAULT_HORARIOS_LOJA,
+  type HorarioDia,
+  isOfertaExpirandoEmBreve,
+  parseHorariosEditor,
+} from '../lib/formatters';
 import { processarImagemUpload, validarUrlImagemInput } from '../lib/imageUpload';
 import type { Loja, ModeloMoto, Peca } from '../types';
 import { LojistaCriarOfertaTab } from './lojista/LojistaCriarOfertaTab';
@@ -390,7 +395,7 @@ export function LojistaPage() {
     }
   }
 
-  async function handleSalvarFotoPeca(pecaId: number, fotoPecaUrl: string | null) {
+  async function handleSalvarFotoPeca(pecaId: number, fotoPecaUrl: string | null): Promise<string | null> {
     setSalvandoFoto(true);
     setError('');
     try {
@@ -401,8 +406,11 @@ export function LojistaPage() {
       await carregarTudo(true);
       setEditandoFotoItem(null);
       notifySuccess('Foto da peça atualizada com sucesso.');
+      return null;
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Erro ao atualizar foto da peça.');
+      const msg = err instanceof ApiError ? err.message : 'Erro ao atualizar foto da peça.';
+      setError(msg);
+      return msg;
     } finally {
       setSalvandoFoto(false);
     }
@@ -483,19 +491,21 @@ export function LojistaPage() {
     }
   }
 
-  async function handleSalvarGaleria(novasFotos: string[], mensagemSucesso: string): Promise<boolean> {
-    if (!loja) return false;
+  async function handleSalvarGaleria(novasFotos: string[], mensagemSucesso: string): Promise<string | null> {
+    if (!loja) return 'Loja não carregada.';
+    if (pfSaving || galeriaSaving) return 'Aguarde o salvamento em andamento.';
 
     if (novasFotos.length > GALERIA_LOJA_MAX_FOTOS) {
-      setError(`A galeria da loja suporta no máximo ${GALERIA_LOJA_MAX_FOTOS} fotos.`);
-      return false;
+      const msg = `A galeria da loja suporta no máximo ${GALERIA_LOJA_MAX_FOTOS} fotos.`;
+      setError(msg);
+      return msg;
     }
 
     for (const url of novasFotos) {
       const erroFoto = validarUrlImagemInput(url);
       if (erroFoto) {
         setError(erroFoto);
-        return false;
+        return erroFoto;
       }
     }
 
@@ -524,19 +534,21 @@ export function LojistaPage() {
           : [],
       );
       notifySuccess(mensagemSucesso);
-      return true;
+      return null;
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Erro ao atualizar a galeria da loja.');
-      return false;
+      const msg = err instanceof ApiError ? err.message : 'Erro ao atualizar a galeria da loja.';
+      setError(msg);
+      return msg;
     } finally {
       setGaleriaSaving(false);
     }
   }
 
-  async function handleAdicionarFotoGaleria(fotoUrl: string): Promise<boolean> {
+  async function handleAdicionarFotoGaleria(fotoUrl: string): Promise<string | null> {
     if (pfFotos.length >= GALERIA_LOJA_MAX_FOTOS) {
-      setError(`A galeria da loja suporta no máximo ${GALERIA_LOJA_MAX_FOTOS} fotos.`);
-      return false;
+      const msg = `A galeria da loja suporta no máximo ${GALERIA_LOJA_MAX_FOTOS} fotos.`;
+      setError(msg);
+      return msg;
     }
     return handleSalvarGaleria([...pfFotos, fotoUrl.trim()], 'Foto adicionada à galeria da loja.');
   }
@@ -548,7 +560,7 @@ export function LojistaPage() {
 
   async function handleSalvarPerfil(e: FormEvent) {
     e.preventDefault();
-    if (!loja) return;
+    if (!loja || pfSaving || galeriaSaving) return;
 
     const erroFotoPerfil = pfFotoPerfilUrl.trim() ? validarUrlImagemInput(pfFotoPerfilUrl) : null;
     if (erroFotoPerfil) {
@@ -683,15 +695,10 @@ export function LojistaPage() {
     });
   }, [maisProcuradosNormalizados, buscaProcurados, filtroProcuradosTab]);
 
-  const ofertasExpirandoEmBreve = useMemo(() => {
-    const agora = new Date();
-    return ofertasAtivasList.filter((item) => {
-      if (!item.dataFimPromocao) return false;
-      const fim = new Date(item.dataFimPromocao);
-      const diffHoras = (fim.getTime() - agora.getTime()) / (1000 * 60 * 60);
-      return diffHoras >= 0 && diffHoras <= 48;
-    }).length;
-  }, [ofertasAtivasList]);
+  const ofertasExpirandoEmBreve = useMemo(
+    () => ofertasAtivasList.filter((item) => isOfertaExpirandoEmBreve(item.dataFimPromocao)).length,
+    [ofertasAtivasList],
+  );
 
   const totalBuscasRegiao = useMemo(
     () => maisProcuradosNormalizados.reduce((acc, i) => acc + (i.buscasUltimos7Dias || 0), 0),
@@ -967,8 +974,8 @@ export function LojistaPage() {
             pfHorarios={pfHorarios}
             setPfHorarios={setPfHorarios}
             pfFotos={pfFotos}
-            galeriaSaving={galeriaSaving}
-            pfSaving={pfSaving}
+            galeriaSaving={galeriaSaving || pfSaving}
+            pfSaving={pfSaving || galeriaSaving}
             statusLojaAtual={statusLojaAtual}
             onFotoFileChange={handleFotoPerfilFileChange}
             onAdicionarFotoGaleria={handleAdicionarFotoGaleria}

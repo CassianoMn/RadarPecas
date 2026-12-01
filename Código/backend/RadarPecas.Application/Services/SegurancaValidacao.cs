@@ -1,4 +1,6 @@
+using System.Buffers;
 using System.Net.Mail;
+using System.Text.RegularExpressions;
 
 namespace RadarPecas.Application.Services;
 
@@ -76,6 +78,10 @@ public static class SegurancaValidacao
 
     public const int FotoDataUrlTamanhoMaximo = 7_000_000;
 
+    private static readonly Regex SeedPathRegex = new(
+        @"^/seed/[a-zA-Z0-9._-]+(\?[a-zA-Z0-9=&._-]+)?$",
+        RegexOptions.Compiled);
+
     private static readonly string[] PrefixosDataUrlPermitidos =
     [
         "data:image/png;base64,",
@@ -93,9 +99,7 @@ public static class SegurancaValidacao
 
         if (trimmed.StartsWith('/'))
         {
-            return !trimmed.StartsWith("//", StringComparison.Ordinal)
-                && !trimmed.Contains("..", StringComparison.Ordinal)
-                && !trimmed.Any(char.IsWhiteSpace);
+            return SeedPathRegex.IsMatch(trimmed) && !trimmed.Contains("..", StringComparison.Ordinal);
         }
 
         if (trimmed.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
@@ -104,8 +108,19 @@ public static class SegurancaValidacao
             {
                 if (trimmed.StartsWith(prefixo, StringComparison.OrdinalIgnoreCase))
                 {
-                    var payload = trimmed[prefixo.Length..];
-                    return !string.IsNullOrWhiteSpace(payload) && !payload.Any(char.IsWhiteSpace);
+                    var payload = trimmed.AsSpan(prefixo.Length);
+                    if (payload.IsEmpty || payload.Length % 4 != 0) return false;
+
+                    var maxBytes = (payload.Length / 4) * 3;
+                    var buffer = ArrayPool<byte>.Shared.Rent(maxBytes);
+                    try
+                    {
+                        return Convert.TryFromBase64Chars(payload, buffer, out var bytesWritten) && bytesWritten > 0;
+                    }
+                    finally
+                    {
+                        ArrayPool<byte>.Shared.Return(buffer);
+                    }
                 }
             }
 

@@ -112,10 +112,10 @@ export function validarUrlImagemInput(url: string): string | null {
   if (!trimmed) return null;
 
   if (trimmed.startsWith('/')) {
-    if (trimmed.startsWith('//') || trimmed.includes('..') || /\s/.test(trimmed)) {
-      return 'Informe uma URL válida (https://... ou /seed/...) ou faça upload de uma imagem.';
+    if (/^\/seed\/[a-zA-Z0-9._-]+(\?[a-zA-Z0-9=&._-]+)?$/.test(trimmed) && !trimmed.includes('..')) {
+      return null;
     }
-    return null;
+    return 'Informe uma URL válida (https://... ou /seed/...) ou faça upload de uma imagem.';
   }
 
   const lower = trimmed.toLowerCase();
@@ -123,7 +123,11 @@ export function validarUrlImagemInput(url: string): string | null {
     const allowedPrefix = ALLOWED_DATA_URL_PREFIXES.find((prefix) => lower.startsWith(prefix));
     if (allowedPrefix) {
       const payload = trimmed.slice(allowedPrefix.length);
-      if (payload.length > 0 && !/\s/.test(payload)) {
+      if (
+        payload.length > 0 &&
+        payload.length % 4 === 0 &&
+        /^[A-Za-z0-9+/]+={0,2}$/.test(payload)
+      ) {
         return null;
       }
     }

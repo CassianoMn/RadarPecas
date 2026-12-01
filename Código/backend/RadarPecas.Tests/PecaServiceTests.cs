@@ -108,7 +108,10 @@ public class PecaServiceTests
     [Theory]
     [InlineData("javascript:alert(1)")]
     [InlineData("data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=")]
+    [InlineData("data:image/png;base64,!!!NOT_BASE64!!!")]
     [InlineData("//cdn.example.com/peca.png")]
+    [InlineData("/\\evil.com/x.png")]
+    [InlineData("/api/auth/me")]
     public async Task CriarPecaAsync_ComFotoInvalida_RejeitaComErro(string fotoUrl)
     {
         await using var ctx = BancoEmMemoria.Criar();
@@ -180,5 +183,30 @@ public class PecaServiceTests
         });
         Assert.False(resInvalida.Success);
         Assert.Contains("inválido", resInvalida.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task CriarPecaAsync_NormalizaEspecificacoesTextoLivreParaJsonValido()
+    {
+        await using var ctx = BancoEmMemoria.Criar();
+        var service = new PecaService(ctx, new CompatibilidadeService(ctx));
+
+        var resPlain = await service.CriarPecaAsync(new CreatePecaRequest
+        {
+            Nome = "Óleo 10W30",
+            Categoria = "Lubrificantes",
+            Especificacoes = "10W-30 Semissintético 1L"
+        });
+        Assert.True(resPlain.Success, resPlain.Message);
+        Assert.Equal("{\"detalhes\":\"10W-30 Semissint\\u00E9tico 1L\"}", resPlain.Data!.Especificacoes);
+
+        var resJson = await service.CriarPecaAsync(new CreatePecaRequest
+        {
+            Nome = "Vela Iridium",
+            Categoria = "Ignição",
+            Especificacoes = " {\"rosca\":\"10mm\"} "
+        });
+        Assert.True(resJson.Success, resJson.Message);
+        Assert.Equal("{\"rosca\":\"10mm\"}", resJson.Data!.Especificacoes);
     }
 }

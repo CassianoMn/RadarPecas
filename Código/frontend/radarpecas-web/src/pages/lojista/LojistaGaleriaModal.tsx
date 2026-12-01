@@ -9,7 +9,7 @@ interface LojistaGaleriaModalProps {
   open: boolean;
   saving: boolean;
   onClose: () => void;
-  onAdd: (fotoUrl: string) => Promise<boolean>;
+  onAdd: (fotoUrl: string) => Promise<string | null>;
 }
 
 export function LojistaGaleriaModal({
@@ -59,10 +59,12 @@ export function LojistaGaleriaModal({
     }
 
     setErro('');
-    const ok = await onAdd(normalizada);
-    if (ok) {
+    const erroApi = await onAdd(normalizada);
+    if (erroApi === null) {
       setFotoUrl('');
       onClose();
+    } else {
+      setErro(erroApi);
     }
   }
 

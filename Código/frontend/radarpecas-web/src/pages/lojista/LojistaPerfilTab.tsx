@@ -45,7 +45,7 @@ interface LojistaPerfilTabProps {
   pfSaving: boolean;
   statusLojaAtual: { aberto: boolean; label: string };
   onFotoFileChange: (e: ChangeEvent<HTMLInputElement>) => void;
-  onAdicionarFotoGaleria: (fotoUrl: string) => Promise<boolean>;
+  onAdicionarFotoGaleria: (fotoUrl: string) => Promise<string | null>;
   onRemoverFotoGaleria: (index: number) => Promise<void>;
   onSubmit: (e: FormEvent) => Promise<void>;
 }

@@ -228,8 +228,13 @@ export function LojistaEstoqueTab({
                           aria-label={`Quantidade em estoque de ${item.nomePeca}`}
                           defaultValue={item.quantidadeEstoque}
                           onBlur={(e) => {
-                            const val = Number(e.target.value);
-                            if (val !== item.quantidadeEstoque) {
+                            const raw = e.target.value.trim();
+                            if (!raw) {
+                              e.target.value = String(item.quantidadeEstoque);
+                              return;
+                            }
+                            const val = Number(raw);
+                            if (Number.isFinite(val) && val >= 0 && val !== item.quantidadeEstoque) {
                               void onQuickUpdateItem(
                                 item,
                                 val,
@@ -257,8 +262,13 @@ export function LojistaEstoqueTab({
                         aria-label={`Preço de venda de ${item.nomePeca}`}
                         defaultValue={item.precoVenda}
                         onBlur={(e) => {
-                          const val = Number(e.target.value);
-                          if (val > 0 && val !== item.precoVenda) {
+                          const raw = e.target.value.trim();
+                          if (!raw) {
+                            e.target.value = String(item.precoVenda);
+                            return;
+                          }
+                          const val = Number(raw);
+                          if (Number.isFinite(val) && val > 0 && val !== item.precoVenda) {
                             void onQuickUpdateItem(
                               item,
                               item.quantidadeEstoque,
@@ -371,8 +381,13 @@ export function LojistaEstoqueTab({
                       min={0}
                       defaultValue={item.quantidadeEstoque}
                       onBlur={(e) => {
-                        const val = Number(e.target.value);
-                        if (val !== item.quantidadeEstoque) {
+                        const raw = e.target.value.trim();
+                        if (!raw) {
+                          e.target.value = String(item.quantidadeEstoque);
+                          return;
+                        }
+                        const val = Number(raw);
+                        if (Number.isFinite(val) && val >= 0 && val !== item.quantidadeEstoque) {
                           void onQuickUpdateItem(
                             item,
                             val,
@@ -396,8 +411,13 @@ export function LojistaEstoqueTab({
                       min={0.01}
                       defaultValue={item.precoVenda}
                       onBlur={(e) => {
-                        const val = Number(e.target.value);
-                        if (val > 0 && val !== item.precoVenda) {
+                        const raw = e.target.value.trim();
+                        if (!raw) {
+                          e.target.value = String(item.precoVenda);
+                          return;
+                        }
+                        const val = Number(raw);
+                        if (Number.isFinite(val) && val > 0 && val !== item.precoVenda) {
                           void onQuickUpdateItem(
                             item,
                             item.quantidadeEstoque,

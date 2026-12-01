@@ -240,3 +240,89 @@ export function formatHorariosFuncionamento(horarios?: string | null): string {
     .map((item) => (item.label ? `${item.label}: ${item.valor}` : item.valor))
     .join(' • ');
 }
+
+/**
+ * Converte data de promoção (`YYYY-MM-DD` ou timestamp ISO) para o instante final
+ * no calendário local, evitando deslocamento de -1 dia em fusos negativos ao usar `new Date("YYYY-MM-DD")`.
+ */
+export function parseIsoDateLocalEndOfDay(raw?: string | null): Date | null {
+  const trimmed = raw?.trim();
+  if (!trimmed) return null;
+
+  const isoDateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+  if (isoDateMatch) {
+    const year = Number(isoDateMatch[1]);
+    const month = Number(isoDateMatch[2]);
+    const day = Number(isoDateMatch[3]);
+    const date = new Date(year, month - 1, day, 23, 59, 59, 999);
+    if (
+      date.getFullYear() === year &&
+      date.getMonth() === month - 1 &&
+      date.getDate() === day
+    ) {
+      return date;
+    }
+    return null;
+  }
+
+  const parsed = new Date(trimmed);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+export interface VigenciaOfertaFormatada {
+  texto: string;
+  expirando: boolean;
+  expirada: boolean;
+}
+
+export function formatarVigenciaOferta(
+  dataFimPromocao?: string | null,
+  nowMs: number = Date.now(),
+): VigenciaOfertaFormatada {
+  const fimDia = parseIsoDateLocalEndOfDay(dataFimPromocao);
+  if (!fimDia) {
+    return { texto: 'Oferta ativa', expirando: false, expirada: false };
+  }
+
+  const diffMs = fimDia.getTime() - nowMs;
+  if (diffMs < 0) {
+    return { texto: 'Expirada', expirando: true, expirada: true };
+  }
+
+  const diffHoras = Math.ceil(diffMs / (1000 * 60 * 60));
+  const nowDate = new Date(nowMs);
+  const mesmoDiaLocal =
+    fimDia.getFullYear() === nowDate.getFullYear() &&
+    fimDia.getMonth() === nowDate.getMonth() &&
+    fimDia.getDate() === nowDate.getDate();
+
+  if (mesmoDiaLocal) {
+    return { texto: 'Expira hoje', expirando: true, expirada: false };
+  }
+  if (diffHoras <= 48) {
+    return {
+      texto: `Expira em ${diffHoras} ${diffHoras === 1 ? 'hora' : 'horas'}`,
+      expirando: true,
+      expirada: false,
+    };
+  }
+
+  const diffDias = Math.ceil(diffHoras / 24);
+  return {
+    texto: `Expira em ${diffDias} ${diffDias === 1 ? 'dia' : 'dias'}`,
+    expirando: false,
+    expirada: false,
+  };
+}
+
+export function isOfertaExpirandoEmBreve(
+  dataFimPromocao?: string | null,
+  nowMs: number = Date.now(),
+): boolean {
+  const fimDia = parseIsoDateLocalEndOfDay(dataFimPromocao);
+  if (!fimDia) return false;
+  const diffMs = fimDia.getTime() - nowMs;
+  if (diffMs < 0) return false;
+  const diffHoras = diffMs / (1000 * 60 * 60);
+  return diffHoras <= 48;
+}

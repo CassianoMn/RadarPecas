@@ -10,6 +10,7 @@ namespace RadarPecas.Application.Services;
 public class LojaService : ILojaService
 {
     private const int GaleriaLimiteMaximo = 12;
+    private const int GaleriaTamanhoTotalMaximo = 15_000_000;
 
     private readonly IApplicationDbContext _context;
     private readonly IGeolocationService _geolocationService;
@@ -739,13 +740,19 @@ public class LojaService : ILojaService
         if (normalizadas.Length > GaleriaLimiteMaximo)
         {
             normalizadas = null;
-            return $"A galeria da loja suporta no máximo {GaleriaLimiteMaximo} fotos.";
+            return $"A galeria da loja não pode exceder {GaleriaLimiteMaximo} fotos.";
         }
 
         if (normalizadas.Any(u => !SegurancaValidacao.FotoUrlValida(u)))
         {
             normalizadas = null;
             return "Uma ou mais imagens da galeria são inválidas. Utilize PNG, JPG, WEBP ou uma URL HTTP(S) válida.";
+        }
+
+        if (normalizadas.Sum(u => u.Length) > GaleriaTamanhoTotalMaximo)
+        {
+            normalizadas = null;
+            return "O tamanho total das imagens da galeria não pode exceder o limite permitido.";
         }
 
         return null;

@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { SmartImage } from '../../components/SmartImage';
 import { Button, TextInput } from '../../components/ui';
-import { formatMoneyBR } from '../../lib/formatters';
+import { formatMoneyBR, formatarVigenciaOferta } from '../../lib/formatters';
 import {
   type DashboardLojistaResponse,
   type EstoqueItemExtended,
@@ -34,42 +34,6 @@ interface LojistaOfertasTabProps {
   onEditOferta: (oferta: EstoqueItemExtended, precoPromo: number) => void;
   onEncerrarOferta: (oferta: EstoqueItemExtended) => Promise<void>;
   onEditFoto: (item: EstoqueItemExtended) => void;
-}
-
-function formatarVigenciaOferta(dataFimPromocao?: string | null): {
-  texto: string;
-  expirando: boolean;
-} {
-  if (!dataFimPromocao) {
-    return { texto: 'Oferta ativa', expirando: false };
-  }
-
-  const fim = new Date(dataFimPromocao);
-  if (Number.isNaN(fim.getTime())) {
-    return { texto: 'Oferta ativa', expirando: false };
-  }
-
-  const fimDia = new Date(fim.getTime());
-  if (/^\d{4}-\d{2}-\d{2}$/.test(dataFimPromocao.trim())) {
-    fimDia.setHours(23, 59, 59, 999);
-  }
-
-  const diffHoras = Math.ceil((fimDia.getTime() - Date.now()) / (1000 * 60 * 60));
-  if (diffHoras <= 0) {
-    return { texto: 'Expira hoje', expirando: true };
-  }
-  if (diffHoras <= 48) {
-    return {
-      texto: `Expira em ${diffHoras} ${diffHoras === 1 ? 'hora' : 'horas'}`,
-      expirando: true,
-    };
-  }
-
-  const diffDias = Math.ceil(diffHoras / 24);
-  return {
-    texto: `Expira em ${diffDias} ${diffDias === 1 ? 'dia' : 'dias'}`,
-    expirando: false,
-  };
 }
 
 export function LojistaOfertasTab({
