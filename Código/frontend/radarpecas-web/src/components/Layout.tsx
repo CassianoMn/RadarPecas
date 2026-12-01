@@ -203,7 +203,6 @@ export function Layout() {
             onSubmit={handleTopSearchSubmit}
             className="topbar-search-form"
             role="search"
-            style={{ marginLeft: 'auto', marginRight: 12 }}
           >
             <span className="topbar-search-icon" aria-hidden="true">
               <SearchIcon size={16} />
@@ -221,10 +220,7 @@ export function Layout() {
           </form>
         )}
 
-        <div
-          className="userbox"
-          style={{ marginLeft: isHome || isAuthPage ? 'auto' : 0 }}
-        >
+        <div className="userbox">
           {!isAuthPage && !isLojistaUser && (
             <Link
               className="btn-garage-top"

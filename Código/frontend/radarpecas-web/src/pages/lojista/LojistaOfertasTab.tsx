@@ -1,8 +1,8 @@
 import {
   AlertTriangle,
+  Camera,
   Clock,
   Eye,
-  MoreVertical,
   MousePointerClick,
   Pencil,
   Search,
@@ -10,13 +10,13 @@ import {
   Tag,
   Trash2,
 } from 'lucide-react';
+import { SmartImage } from '../../components/SmartImage';
 import { Button, TextInput } from '../../components/ui';
 import { formatMoneyBR } from '../../lib/formatters';
 import {
   type DashboardLojistaResponse,
   type EstoqueItemExtended,
   type LojistaTab,
-  PRODUCT_BANNER_IMAGES,
   getCategoriaEstoque,
 } from './lojistaTypes';
 
@@ -33,6 +33,43 @@ interface LojistaOfertasTabProps {
   onChangeTab: (tab: LojistaTab) => void;
   onEditOferta: (oferta: EstoqueItemExtended, precoPromo: number) => void;
   onEncerrarOferta: (oferta: EstoqueItemExtended) => Promise<void>;
+  onEditFoto: (item: EstoqueItemExtended) => void;
+}
+
+function formatarVigenciaOferta(dataFimPromocao?: string | null): {
+  texto: string;
+  expirando: boolean;
+} {
+  if (!dataFimPromocao) {
+    return { texto: 'Oferta ativa', expirando: false };
+  }
+
+  const fim = new Date(dataFimPromocao);
+  if (Number.isNaN(fim.getTime())) {
+    return { texto: 'Oferta ativa', expirando: false };
+  }
+
+  const fimDia = new Date(fim.getTime());
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dataFimPromocao.trim())) {
+    fimDia.setHours(23, 59, 59, 999);
+  }
+
+  const diffHoras = Math.ceil((fimDia.getTime() - Date.now()) / (1000 * 60 * 60));
+  if (diffHoras <= 0) {
+    return { texto: 'Expira hoje', expirando: true };
+  }
+  if (diffHoras <= 48) {
+    return {
+      texto: `Expira em ${diffHoras} ${diffHoras === 1 ? 'hora' : 'horas'}`,
+      expirando: true,
+    };
+  }
+
+  const diffDias = Math.ceil(diffHoras / 24);
+  return {
+    texto: `Expira em ${diffDias} ${diffDias === 1 ? 'dia' : 'dias'}`,
+    expirando: false,
+  };
 }
 
 export function LojistaOfertasTab({
@@ -46,6 +83,7 @@ export function LojistaOfertasTab({
   onChangeTab,
   onEditOferta,
   onEncerrarOferta,
+  onEditFoto,
 }: LojistaOfertasTabProps) {
   return (
     <div>
@@ -59,12 +97,12 @@ export function LojistaOfertasTab({
         <Button
           type="button"
           onClick={() => onChangeTab('criar-oferta')}
+          className="lojista-header-cta"
           style={{
             display: 'inline-flex',
             alignItems: 'center',
             gap: 8,
             padding: '10px 18px',
-            marginLeft: 'auto',
           }}
         >
           <Tag size={16} />
@@ -148,16 +186,8 @@ export function LojistaOfertasTab({
           ))}
         </div>
 
-        <div
-          style={{
-            display: 'flex',
-            gap: 8,
-            alignItems: 'center',
-            flex: '0 1 320px',
-            marginLeft: 'auto',
-          }}
-        >
-          <div style={{ position: 'relative', flex: 1, minWidth: 180 }}>
+        <div className="lojista-ofertas-search-group">
+          <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
             <Search
               size={15}
               color="#64748b"
@@ -180,6 +210,7 @@ export function LojistaOfertasTab({
             type="button"
             className="lojista-square-icon-btn"
             style={{ width: 36, height: 36, borderRadius: 6 }}
+            aria-label="Filtros adicionais"
           >
             <SlidersHorizontal size={15} />
           </button>
@@ -201,15 +232,14 @@ export function LojistaOfertasTab({
         </div>
       ) : (
         <div className="lojista-cards-grid-3">
-          {ofertasAtivasList.map((oferta, index) => {
+          {ofertasAtivasList.map((oferta) => {
             const precoPromo =
               oferta.precoPromocional ?? Number((oferta.precoVenda * 0.8).toFixed(2));
             const pctDesconto = Math.max(5, Math.round((1 - precoPromo / oferta.precoVenda) * 100));
-            const views = oferta.visualizacoes || 142;
-            const clicks = oferta.cliques || 38;
-            const convPct = Math.round((clicks / Math.max(1, views)) * 100);
-            const isExpiringSoon = index === 1;
-            const bannerImg = PRODUCT_BANNER_IMAGES[index % PRODUCT_BANNER_IMAGES.length];
+            const views = oferta.visualizacoes ?? 0;
+            const clicks = oferta.cliques ?? 0;
+            const convPct = views > 0 ? Math.round((clicks / views) * 100) : 0;
+            const vigencia = formatarVigenciaOferta(oferta.dataFimPromocao);
 
             return (
               <div
@@ -218,43 +248,33 @@ export function LojistaOfertasTab({
                 style={{
                   padding: 0,
                   overflow: 'hidden',
-                  borderColor: isExpiringSoon ? '#fca5a5' : '#e2e8f0',
-                  borderWidth: isExpiringSoon ? '1.5px' : '1px',
+                  borderColor: vigencia.expirando ? '#fca5a5' : '#e2e8f0',
+                  borderWidth: vigencia.expirando ? '1.5px' : '1px',
                   display: 'flex',
                   flexDirection: 'column',
                 }}
               >
-                <div
-                  style={{
-                    height: 170,
-                    position: 'relative',
-                    backgroundImage: `linear-gradient(to bottom, rgba(15,23,42,0.15), rgba(15,23,42,0.75)), url(${bannerImg})`,
-                    backgroundSize: 'cover',
-                    backgroundPosition: 'center',
-                  }}
-                >
+                <div className="lojista-product-banner" style={{ height: 170 }}>
+                  <SmartImage
+                    src={oferta.fotoPecaUrl}
+                    alt={oferta.nomePeca}
+                    width={360}
+                    height={170}
+                    className="lojista-product-banner-img"
+                  />
                   <span className="lojista-discount-flag lojista-mono">-{pctDesconto}%</span>
 
                   <div
-                    className="lojista-mono"
-                    style={{
-                      position: 'absolute',
-                      bottom: 10,
-                      left: 12,
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 6,
-                      color: isExpiringSoon ? '#fecaca' : '#f8fafc',
-                      fontSize: '0.75rem',
-                      fontWeight: 600,
-                    }}
+                    className={`lojista-banner-status-pill lojista-mono${
+                      vigencia.expirando ? ' lojista-banner-status-pill--danger' : ''
+                    }`}
                   >
-                    {isExpiringSoon ? (
-                      <AlertTriangle size={14} color="#f87171" />
+                    {vigencia.expirando ? (
+                      <AlertTriangle size={13} aria-hidden="true" />
                     ) : (
-                      <Clock size={14} />
+                      <Clock size={13} aria-hidden="true" />
                     )}
-                    <span>{isExpiringSoon ? 'Expira em 18 horas' : 'Expira em 3 dias'}</span>
+                    <span>{vigencia.texto}</span>
                   </div>
                 </div>
 
@@ -289,7 +309,17 @@ export function LojistaOfertasTab({
                     <div style={{ display: 'flex', gap: 4 }}>
                       <button
                         type="button"
+                        title="Alterar foto da peça"
+                        aria-label={`Alterar foto de ${oferta.nomePeca}`}
+                        onClick={() => onEditFoto(oferta)}
+                        className="lojista-icon-ghost-btn"
+                      >
+                        <Camera size={14} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
                         title="Editar oferta"
+                        aria-label={`Editar oferta de ${oferta.nomePeca}`}
                         onClick={() => onEditOferta(oferta, precoPromo)}
                         className="lojista-icon-ghost-btn"
                       >
@@ -298,13 +328,13 @@ export function LojistaOfertasTab({
                       <button
                         type="button"
                         title="Encerrar oferta"
+                        aria-label={`Encerrar oferta de ${oferta.nomePeca}`}
                         onClick={() => void onEncerrarOferta(oferta)}
                         className="lojista-icon-ghost-btn"
                         style={{ color: '#b91c1c' }}
                       >
                         <Trash2 size={14} />
                       </button>
-                      <MoreVertical size={14} color="#94a3b8" />
                     </div>
                   </div>
 

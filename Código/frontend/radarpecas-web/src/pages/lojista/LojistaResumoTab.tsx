@@ -1,4 +1,5 @@
-import { AlertTriangle, ChevronRight, PackageCheck, Plus, Radar, TrendingUp } from 'lucide-react';
+import { AlertTriangle, Camera, ChevronRight, PackageCheck, Plus, Radar, TrendingUp } from 'lucide-react';
+import { SmartImage } from '../../components/SmartImage';
 import { Button } from '../../components/ui';
 import {
   type DashboardLojistaResponse,
@@ -28,6 +29,7 @@ interface LojistaResumoTabProps {
     emPromocao: boolean,
     precoPromocional: number | null,
   ) => Promise<void>;
+  onEditFoto: (item: EstoqueItemExtended) => void;
 }
 
 export function LojistaResumoTab({
@@ -38,6 +40,7 @@ export function LojistaResumoTab({
   onChangeTab,
   onExportCsv,
   onQuickUpdateItem,
+  onEditFoto,
 }: LojistaResumoTabProps) {
   return (
     <div>
@@ -51,12 +54,12 @@ export function LojistaResumoTab({
         <Button
           type="button"
           onClick={() => onChangeTab('novo-produto')}
+          className="lojista-header-cta"
           style={{
             display: 'inline-flex',
             alignItems: 'center',
             gap: 8,
             padding: '10px 18px',
-            marginLeft: 'auto',
           }}
         >
           <Plus size={16} />
@@ -141,42 +144,189 @@ export function LojistaResumoTab({
               começar!
             </div>
           ) : (
-            <div className="lojista-table-scroll">
-              <table className="lojista-table">
-                <thead>
-                  <tr className="lojista-table-head">
-                    <th style={{ padding: '12px 22px' }}>Produto</th>
-                    <th style={{ padding: '12px' }}>Estoque</th>
-                    <th style={{ padding: '12px' }}>Preço (R$)</th>
-                    <th style={{ padding: '12px 22px', textAlign: 'center' }}>Promo</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {estoque.slice(0, 5).map((item) => {
-                    const isLowStock = item.quantidadeEstoque <= 3;
-                    return (
-                      <tr key={item.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                        <td style={{ padding: '14px 22px' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                            <div className="lojista-icon-box">
-                              {renderCategoryIcon(getCategoriaEstoque(item), 18)}
-                            </div>
-                            <div>
-                              <div style={{ fontWeight: 700, color: '#0f172a' }}>
-                                {item.nomePeca}
-                              </div>
-                              <div
-                                className="lojista-mono"
-                                style={{ fontSize: '0.75rem', color: '#64748b', marginTop: 2 }}
+            <>
+              <div className="lojista-table-scroll lojista-desktop-table">
+                <table className="lojista-table">
+                  <thead>
+                    <tr className="lojista-table-head">
+                      <th style={{ padding: '12px 22px' }}>Produto</th>
+                      <th style={{ padding: '12px' }}>Estoque</th>
+                      <th style={{ padding: '12px' }}>Preço (R$)</th>
+                      <th style={{ padding: '12px 22px', textAlign: 'center' }}>Promo</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {estoque.slice(0, 5).map((item) => {
+                      const isLowStock = item.quantidadeEstoque <= 3;
+                      return (
+                        <tr key={item.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                          <td style={{ padding: '14px 22px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                              <button
+                                type="button"
+                                onClick={() => onEditFoto(item)}
+                                title={`Alterar foto de ${item.nomePeca}`}
+                                aria-label={`Alterar foto de ${item.nomePeca}`}
+                                className="lojista-product-thumb-btn"
                               >
-                                SKU: {item.sku || `SKU-${item.pecaId}`} •{' '}
-                                {item.descricaoCompatibilidade || 'Universal'}
+                                {item.fotoPecaUrl ? (
+                                  <SmartImage
+                                    src={item.fotoPecaUrl}
+                                    alt={item.nomePeca}
+                                    width={40}
+                                    height={40}
+                                    style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                                  />
+                                ) : (
+                                  renderCategoryIcon(getCategoriaEstoque(item), 18)
+                                )}
+                              </button>
+                              <div>
+                                <div style={{ fontWeight: 700, color: '#0f172a' }}>
+                                  {item.nomePeca}
+                                </div>
+                                <div
+                                  className="lojista-mono"
+                                  style={{ fontSize: '0.75rem', color: '#64748b', marginTop: 2 }}
+                                >
+                                  SKU: {item.sku || `SKU-${item.pecaId}`} •{' '}
+                                  {item.descricaoCompatibilidade || 'Universal'}
+                                </div>
                               </div>
                             </div>
+                          </td>
+                          <td style={{ padding: '14px 12px' }}>
+                            <input
+                              key={`res-qty-${item.id}-${item.quantidadeEstoque}`}
+                              type="number"
+                              min={0}
+                              aria-label={`Quantidade em estoque de ${item.nomePeca}`}
+                              defaultValue={item.quantidadeEstoque}
+                              onBlur={(e) => {
+                                const val = Number(e.target.value);
+                                if (val !== item.quantidadeEstoque) {
+                                  void onQuickUpdateItem(
+                                    item,
+                                    val,
+                                    item.precoVenda,
+                                    item.emPromocao,
+                                    item.precoPromocional ?? null,
+                                  );
+                                }
+                              }}
+                              className={`lojista-qty-input${isLowStock ? ' lojista-qty-input--low' : ''}`}
+                            />
+                          </td>
+                          <td style={{ padding: '14px 12px' }}>
+                            <input
+                              key={`res-price-${item.id}-${item.precoVenda}`}
+                              type="number"
+                              step="0.01"
+                              min={0.01}
+                              aria-label={`Preço de venda de ${item.nomePeca}`}
+                              defaultValue={item.precoVenda}
+                              onBlur={(e) => {
+                                const val = Number(e.target.value);
+                                if (val > 0 && val !== item.precoVenda) {
+                                  void onQuickUpdateItem(
+                                    item,
+                                    item.quantidadeEstoque,
+                                    val,
+                                    item.emPromocao,
+                                    item.precoPromocional ?? null,
+                                  );
+                                }
+                              }}
+                              className="lojista-price-input"
+                            />
+                          </td>
+                          <td style={{ padding: '14px 22px', textAlign: 'center' }}>
+                            <button
+                              type="button"
+                              role="switch"
+                              aria-checked={item.emPromocao}
+                              aria-label={`Alternar promoção de ${item.nomePeca}`}
+                              onClick={() =>
+                                void onQuickUpdateItem(
+                                  item,
+                                  item.quantidadeEstoque,
+                                  item.precoVenda,
+                                  !item.emPromocao,
+                                  item.precoPromocional ?? Number((item.precoVenda * 0.85).toFixed(2)),
+                                )
+                              }
+                              style={{
+                                width: 42,
+                                height: 22,
+                                borderRadius: 999,
+                                border: 'none',
+                                background: item.emPromocao ? '#006375' : '#cbd5e1',
+                                position: 'relative',
+                                cursor: 'pointer',
+                                transition: 'background 0.2s',
+                              }}
+                            >
+                              <span
+                                style={{
+                                  position: 'absolute',
+                                  top: 3,
+                                  left: item.emPromocao ? 23 : 3,
+                                  width: 16,
+                                  height: 16,
+                                  borderRadius: '50%',
+                                  background: '#ffffff',
+                                  transition: 'left 0.2s',
+                                }}
+                              />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="lojista-mobile-cards">
+                {estoque.slice(0, 5).map((item) => {
+                  const isLowStock = item.quantidadeEstoque <= 3;
+                  return (
+                    <div key={item.id} className="lojista-mobile-item-card">
+                      <div className="lojista-mobile-item-head">
+                        <button
+                          type="button"
+                          onClick={() => onEditFoto(item)}
+                          title={`Alterar foto de ${item.nomePeca}`}
+                          aria-label={`Alterar foto de ${item.nomePeca}`}
+                          className="lojista-product-thumb-btn"
+                        >
+                          {item.fotoPecaUrl ? (
+                            <SmartImage
+                              src={item.fotoPecaUrl}
+                              alt={item.nomePeca}
+                              width={40}
+                              height={40}
+                              style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                            />
+                          ) : (
+                            renderCategoryIcon(getCategoriaEstoque(item), 18)
+                          )}
+                        </button>
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <div style={{ fontWeight: 700, color: '#0f172a', fontSize: '0.94rem' }}>
+                            {item.nomePeca}
                           </div>
-                        </td>
-                        <td style={{ padding: '14px 12px' }}>
+                          <div className="lojista-mono" style={{ fontSize: '0.73rem', color: '#64748b', marginTop: 2 }}>
+                            SKU: {item.sku || `SKU-${item.pecaId}`}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="lojista-mobile-item-fields">
+                        <label className="lojista-mobile-field">
+                          <span className="lojista-mono">Estoque</span>
                           <input
+                            key={`mob-res-qty-${item.id}-${item.quantidadeEstoque}`}
                             type="number"
                             min={0}
                             defaultValue={item.quantidadeEstoque}
@@ -193,10 +343,13 @@ export function LojistaResumoTab({
                               }
                             }}
                             className={`lojista-qty-input${isLowStock ? ' lojista-qty-input--low' : ''}`}
+                            style={{ width: '100%' }}
                           />
-                        </td>
-                        <td style={{ padding: '14px 12px' }}>
+                        </label>
+                        <label className="lojista-mobile-field">
+                          <span className="lojista-mono">Preço (R$)</span>
                           <input
+                            key={`mob-res-price-${item.id}-${item.precoVenda}`}
                             type="number"
                             step="0.01"
                             min={0.01}
@@ -214,13 +367,30 @@ export function LojistaResumoTab({
                               }
                             }}
                             className="lojista-price-input"
+                            style={{ width: '100%' }}
                           />
-                        </td>
-                        <td style={{ padding: '14px 22px', textAlign: 'center' }}>
+                        </label>
+                      </div>
+
+                      <div className="lojista-mobile-item-actions">
+                        <button
+                          type="button"
+                          onClick={() => onEditFoto(item)}
+                          className="lojista-promo-cfg-btn"
+                          style={{ gap: 5, fontSize: '0.75rem', fontWeight: 700 }}
+                        >
+                          <Camera size={14} aria-hidden="true" />
+                          <span>Foto</span>
+                        </button>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <span className="lojista-mono" style={{ fontSize: '0.75rem', color: '#475569' }}>
+                            Promo
+                          </span>
                           <button
                             type="button"
                             role="switch"
                             aria-checked={item.emPromocao}
+                            aria-label={`Alternar promoção de ${item.nomePeca}`}
                             onClick={() =>
                               void onQuickUpdateItem(
                                 item,
@@ -254,13 +424,13 @@ export function LojistaResumoTab({
                               }}
                             />
                           </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
           )}
 
           <div

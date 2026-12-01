@@ -24,7 +24,7 @@ import {
 
 const PAGE_SIZE = BUSCA_PAGE_SIZE;
 const MARCAS_DISPONIVEIS = ['Vaz', 'Cobreq', 'Fram', 'Pirelli', 'Heliar', 'Mobil', 'Philips', 'DID', 'KMC'];
-const CATEGORIAS_FALLBACK = ['Transmissão', 'Filtros', 'Pneus', 'Óleos', 'Freios', 'Motor', 'Elétrica'];
+const CATEGORIAS_FALLBACK = ['Transmissão', 'Filtros', 'Pneus', 'Lubrificantes', 'Freios', 'Ignição', 'Elétrica'];
 
 export function BuscaPage() {
   const [searchParams, setSearchParams] = useSearchParams();

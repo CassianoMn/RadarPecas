@@ -17,7 +17,7 @@ import { Button, Field, TextInput } from '../../components/ui';
 import { DEFAULT_HORARIOS_LOJA, type HorarioDia } from '../../lib/formatters';
 import type { User } from '../../auth/AuthContext';
 import type { Loja } from '../../types';
-import { PRODUCT_BANNER_IMAGES } from './lojistaTypes';
+import { STORE_GALLERY_DEFAULT } from './lojistaTypes';
 
 interface FotoGaleria {
   title: string;
@@ -86,12 +86,12 @@ export function LojistaPerfilTab({
           type="button"
           variant={editandoPerfil ? 'ghost' : 'primary'}
           onClick={() => setEditandoPerfil((v) => !v)}
+          className="lojista-header-cta"
           style={{
             display: 'inline-flex',
             alignItems: 'center',
             gap: 8,
             padding: '10px 18px',
-            marginLeft: 'auto',
           }}
         >
           <Pencil size={15} />
@@ -101,7 +101,7 @@ export function LojistaPerfilTab({
 
       <div className="lojista-split-grid">
         {/* Card Principal da Loja */}
-        <div className="card lojista-card" style={{ padding: 28, minWidth: 0 }}>
+        <div className="card lojista-card lojista-section-card" style={{ minWidth: 0 }}>
           <div
             style={{
               display: 'flex',
@@ -319,7 +319,7 @@ export function LojistaPerfilTab({
         </div>
 
         {/* Card Horário de Funcionamento */}
-        <div className="card lojista-card" style={{ padding: 24, minWidth: 0 }}>
+        <div className="card lojista-card lojista-section-card" style={{ minWidth: 0 }}>
           <div
             style={{
               display: 'flex',
@@ -439,6 +439,8 @@ export function LojistaPerfilTab({
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 8,
             }}
           >
             <span className="lojista-mono" style={{ fontSize: '0.8rem', color: '#64748b' }}>
@@ -476,6 +478,8 @@ export function LojistaPerfilTab({
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 10,
             marginBottom: 14,
           }}
         >
@@ -487,7 +491,7 @@ export function LojistaPerfilTab({
                 ...prev,
                 {
                   title: `Ambiente da Loja #${prev.length + 1}`,
-                  url: PRODUCT_BANNER_IMAGES[prev.length % PRODUCT_BANNER_IMAGES.length],
+                  url: STORE_GALLERY_DEFAULT[prev.length % STORE_GALLERY_DEFAULT.length].url,
                 },
               ])
             }
@@ -534,7 +538,7 @@ export function LojistaPerfilTab({
                 ...prev,
                 {
                   title: `Estoque Técnico #${prev.length + 1}`,
-                  url: PRODUCT_BANNER_IMAGES[prev.length % PRODUCT_BANNER_IMAGES.length],
+                  url: STORE_GALLERY_DEFAULT[prev.length % STORE_GALLERY_DEFAULT.length].url,
                 },
               ])
             }

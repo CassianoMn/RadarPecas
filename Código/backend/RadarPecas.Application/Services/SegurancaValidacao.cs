@@ -73,4 +73,46 @@ public static class SegurancaValidacao
         if (latitude == 0m && longitude == 0m) return false;
         return latitude >= -90m && latitude <= 90m && longitude >= -180m && longitude <= 180m;
     }
+
+    public const int FotoDataUrlTamanhoMaximo = 7_000_000;
+
+    private static readonly string[] PrefixosDataUrlPermitidos =
+    [
+        "data:image/png;base64,",
+        "data:image/jpeg;base64,",
+        "data:image/jpg;base64,",
+        "data:image/webp;base64,"
+    ];
+
+    public static bool FotoUrlValida(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url)) return true;
+
+        var trimmed = url.Trim();
+        if (trimmed.Length > FotoDataUrlTamanhoMaximo) return false;
+
+        if (trimmed.StartsWith('/'))
+        {
+            return !trimmed.StartsWith("//", StringComparison.Ordinal)
+                && !trimmed.Contains("..", StringComparison.Ordinal)
+                && !trimmed.Any(char.IsWhiteSpace);
+        }
+
+        if (trimmed.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+        {
+            foreach (var prefixo in PrefixosDataUrlPermitidos)
+            {
+                if (trimmed.StartsWith(prefixo, StringComparison.OrdinalIgnoreCase))
+                {
+                    var payload = trimmed[prefixo.Length..];
+                    return !string.IsNullOrWhiteSpace(payload) && !payload.Any(char.IsWhiteSpace);
+                }
+            }
+
+            return false;
+        }
+
+        return Uri.TryCreate(trimmed, UriKind.Absolute, out var uri)
+            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+    }
 }

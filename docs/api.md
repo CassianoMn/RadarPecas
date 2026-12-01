@@ -90,10 +90,11 @@ Enviar header HTTP `Authorization: Bearer <token_jwt>`. Claims principais emitid
 | Método | Rota | Auth | Descrição |
 |---|---|---|---|
 | `GET` | `/api/pecas` | Pública | Lista paginada de peças (`busca`, `categoria`, `page`, `pageSize`). |
-| `GET` | `/api/pecas/categorias` | Pública | Lista categorias cadastradas sem duplicatas. |
+| `GET` | `/api/pecas/categorias` | Pública | Lista categorias cadastradas sem duplicatas (aceita filtros opcionais `modeloMotoId` e `anoFabricacao` para retornar apenas categorias compatíveis com estoque ativo). |
 | `GET` | `/api/pecas/{id}` | Pública | Detalhe de peça + modelos de moto compatíveis. |
 | `POST` | `/api/pecas` | `LOJISTA` | Cadastra nova peça e associa compatibilidades iniciais. |
 | `PUT` | `/api/pecas/{id}` | `LOJISTA` | Atualiza nome, SKU, EAN, descrição e especificações. |
+| `PATCH` | `/api/pecas/{id}/foto` | `LOJISTA` | Atualiza ou remove (`fotoPecaUrl = null`) apenas a foto da peça (URL HTTP(S), caminho `/seed/...` ou Data URI PNG/JPG/WEBP), preservando os demais dados. |
 | `DELETE` | `/api/pecas/{id}` | `LOJISTA` | Exclui peça se não houver ofertas vinculadas (`422` caso contrário). |
 | `POST` | `/api/pecas/{id}/compatibilidades` | `LOJISTA` | Vincula um `modeloMotoId` à peça. |
 | `DELETE` | `/api/pecas/{id}/compatibilidades/{modeloMotoId}` | `LOJISTA` | Remove compatibilidade entre peça e modelo de moto. |

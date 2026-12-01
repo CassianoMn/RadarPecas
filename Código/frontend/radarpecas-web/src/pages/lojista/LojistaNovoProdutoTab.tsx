@@ -1,5 +1,6 @@
 import type { FormEvent } from 'react';
-import { ArrowLeft, ImagePlus, Plus } from 'lucide-react';
+import { ArrowLeft, Plus } from 'lucide-react';
+import { ProdutoFotoUpload } from '../../components/ProdutoFotoUpload';
 import { Button, Field, TextInput } from '../../components/ui';
 import type { ModeloMoto } from '../../types';
 import type { LojistaTab } from './lojistaTypes';
@@ -19,6 +20,8 @@ export interface LojistaNovoProdutoFormProps {
   setNpCodigoSku: (v: string) => void;
   npDescricao: string;
   setNpDescricao: (v: string) => void;
+  npFotoPecaUrl: string;
+  setNpFotoPecaUrl: (v: string) => void;
   npModelosSelecionados: string[];
   setNpModelosSelecionados: React.Dispatch<React.SetStateAction<string[]>>;
   npTagMotoInput: string;
@@ -53,6 +56,8 @@ export function LojistaNovoProdutoTab({
   setNpCodigoSku,
   npDescricao,
   setNpDescricao,
+  npFotoPecaUrl,
+  setNpFotoPecaUrl,
   npModelosSelecionados,
   setNpModelosSelecionados,
   npTagMotoInput,
@@ -89,7 +94,7 @@ export function LojistaNovoProdutoTab({
       <form onSubmit={onSubmit}>
         <div className="lojista-split-grid">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
-            <div className="card lojista-card" style={{ padding: 24 }}>
+            <div className="card lojista-card lojista-section-card">
               <h3 style={{ marginTop: 0, marginBottom: 18, fontSize: '1.05rem', color: '#0f172a' }}>
                 Informações Básicas
               </h3>
@@ -160,12 +165,14 @@ export function LojistaNovoProdutoTab({
             </div>
 
             {/* Compatibilidade de Motos */}
-            <div className="card lojista-card" style={{ padding: 24 }}>
+            <div className="card lojista-card lojista-section-card">
               <div
                 style={{
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: 8,
                   marginBottom: 14,
                 }}
               >
@@ -186,7 +193,7 @@ export function LojistaNovoProdutoTab({
                 </span>
               </div>
 
-              <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
+              <div className="lojista-compat-input-row">
                 <TextInput
                   placeholder="Ex: Honda CG 160 Titan (2018-2024)"
                   value={npTagMotoInput}
@@ -232,23 +239,20 @@ export function LojistaNovoProdutoTab({
           </div>
 
           {/* Coluna Direita: Imagem + Estoque e Preço */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-            <div className="card lojista-card" style={{ padding: 22 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
+            <div className="card lojista-card lojista-section-card">
               <h3 style={{ marginTop: 0, marginBottom: 14, fontSize: '1rem', color: '#0f172a' }}>
                 Imagem do Produto
               </h3>
-              <div className="lojista-upload-box">
-                <ImagePlus size={30} color="#64748b" />
-                <div style={{ fontWeight: 600, fontSize: '0.85rem', color: '#334155' }}>
-                  Clique para fazer upload ou arraste a imagem
-                </div>
-                <small className="lojista-mono" style={{ fontSize: '0.75rem' }}>
-                  PNG, JPG até 5MB
-                </small>
-              </div>
+              <ProdutoFotoUpload
+                value={npFotoPecaUrl}
+                onChange={setNpFotoPecaUrl}
+                disabled={npSaving}
+                idPrefix="novo-produto"
+              />
             </div>
 
-            <div className="card lojista-card" style={{ padding: 22 }}>
+            <div className="card lojista-card lojista-section-card">
               <h3 style={{ marginTop: 0, marginBottom: 14, fontSize: '1rem', color: '#0f172a' }}>
                 Estoque e Preço
               </h3>

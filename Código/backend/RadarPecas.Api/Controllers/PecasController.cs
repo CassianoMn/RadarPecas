@@ -31,9 +31,11 @@ public class PecasController : ControllerBase
 
     [HttpGet("categorias")]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    public async Task<IActionResult> ListarCategorias()
+    public async Task<IActionResult> ListarCategorias(
+        [FromQuery] int? modeloMotoId = null,
+        [FromQuery] int? anoFabricacao = null)
     {
-        var result = await _pecaService.ListarCategoriasAsync();
+        var result = await _pecaService.ListarCategoriasAsync(modeloMotoId, anoFabricacao);
         return Ok(result);
     }
 
@@ -78,6 +80,24 @@ public class PecasController : ControllerBase
     public async Task<IActionResult> Atualizar(int id, [FromBody] UpdatePecaRequest request)
     {
         var result = await _pecaService.AtualizarPecaAsync(id, request);
+        if (!result.Success)
+        {
+            return this.ToFailureResult(result);
+        }
+        return Ok(result);
+    }
+
+    [HttpPatch("{id:int}/foto")]
+    [Authorize(Roles = "LOJISTA")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> AtualizarFoto(int id, [FromBody] UpdatePecaFotoRequest request)
+    {
+        var result = await _pecaService.AtualizarFotoPecaAsync(id, request);
         if (!result.Success)
         {
             return this.ToFailureResult(result);

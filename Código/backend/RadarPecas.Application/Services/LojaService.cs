@@ -528,6 +528,7 @@ public class LojaService : ILojaService
                 e.PecaId,
                 NomePeca = e.Peca != null ? e.Peca.Nome : string.Empty,
                 CategoriaPeca = e.Peca != null ? e.Peca.Categoria : string.Empty,
+                FotoPecaUrl = e.Peca != null ? e.Peca.FotoPecaUrl : null,
                 Sku = e.Peca != null ? e.Peca.Sku : null,
                 e.QuantidadeEstoque,
                 e.AlertaEstoqueMinimo,
@@ -553,6 +554,7 @@ public class LojaService : ILojaService
                 PecaId = e.PecaId,
                 NomePeca = e.NomePeca,
                 CategoriaPeca = e.CategoriaPeca,
+                FotoPecaUrl = e.FotoPecaUrl,
                 Sku = e.Sku,
                 QuantidadeEstoque = e.QuantidadeEstoque,
                 AlertaEstoqueMinimo = e.AlertaEstoqueMinimo,
@@ -601,6 +603,7 @@ public class LojaService : ILojaService
                 p.Id,
                 p.Nome,
                 p.Categoria,
+                p.FotoPecaUrl,
                 ViewsGlobais = p.Estoques.SelectMany(e => e.Estatisticas).Sum(s => (int?)s.Visualizacoes) ?? 0,
                 CliquesGlobais = p.Estoques.SelectMany(e => e.Estatisticas).Sum(s => (int?)s.Cliques) ?? 0
             })
@@ -666,6 +669,7 @@ public class LojaService : ILojaService
                 PecaId = p.Id,
                 NomePeca = p.Nome,
                 Categoria = p.Categoria,
+                FotoPecaUrl = p.FotoPecaUrl,
                 CompatibilidadeResumo = comps != null && comps.Count > 0 ? string.Join(", ", comps) : "Universal",
                 TotalBuscas7d = interacoesReais,
                 CrescimentoPercentual = crescimento,

@@ -1,12 +1,12 @@
 import type { FormEvent } from 'react';
-import { ArrowLeft, Calendar, CheckCircle2, Info, Search, Store } from 'lucide-react';
+import { ArrowLeft, Calendar, Camera, CheckCircle2, Info, Search, Store } from 'lucide-react';
+import { SmartImage } from '../../components/SmartImage';
 import { Button, Field, TextInput } from '../../components/ui';
 import { formatMoneyBR } from '../../lib/formatters';
 import type { Loja } from '../../types';
 import {
   type EstoqueItemExtended,
   type LojistaTab,
-  PRODUCT_BANNER_IMAGES,
   getCategoriaEstoque,
   renderCategoryIcon,
 } from './lojistaTypes';
@@ -33,6 +33,7 @@ interface LojistaCriarOfertaTabProps {
   ofertaSaving: boolean;
   onSubmit: (e: FormEvent) => Promise<void>;
   onChangeTab: (tab: LojistaTab) => void;
+  onEditFoto: (item: EstoqueItemExtended) => void;
 }
 
 export function LojistaCriarOfertaTab({
@@ -57,6 +58,7 @@ export function LojistaCriarOfertaTab({
   ofertaSaving,
   onSubmit,
   onChangeTab,
+  onEditFoto,
 }: LojistaCriarOfertaTabProps) {
   return (
     <div>
@@ -76,7 +78,7 @@ export function LojistaCriarOfertaTab({
         <div className="lojista-split-grid">
           {/* Passos 1, 2 e 3 */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
-            <div className="card lojista-card" style={{ padding: 24 }}>
+            <div className="card lojista-card lojista-section-card">
               <h3 style={{ marginTop: 0, marginBottom: 14, fontSize: '1.05rem', color: '#0f172a' }}>
                 1. Selecionar Produto do Estoque
               </h3>
@@ -128,10 +130,30 @@ export function LojistaCriarOfertaTab({
 
               {itemSelecionadoOferta && (
                 <div className="lojista-selected-item-box">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
-                    <div className="lojista-icon-box" style={{ width: 44, height: 44, color: '#006375' }}>
-                      {renderCategoryIcon(getCategoriaEstoque(itemSelecionadoOferta), 20)}
-                    </div>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 12,
+                      minWidth: 0,
+                      flex: '1 1 200px',
+                    }}
+                  >
+                    {itemSelecionadoOferta.fotoPecaUrl ? (
+                      <div className="lojista-product-thumb-frame">
+                        <SmartImage
+                          src={itemSelecionadoOferta.fotoPecaUrl}
+                          alt={itemSelecionadoOferta.nomePeca}
+                          width={44}
+                          height={44}
+                          style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                        />
+                      </div>
+                    ) : (
+                      <div className="lojista-icon-box" style={{ width: 44, height: 44, color: '#006375' }}>
+                        {renderCategoryIcon(getCategoriaEstoque(itemSelecionadoOferta), 20)}
+                      </div>
+                    )}
                     <div style={{ minWidth: 0 }}>
                       <strong
                         style={{
@@ -154,15 +176,31 @@ export function LojistaCriarOfertaTab({
                       </div>
                     </div>
                   </div>
-                  <span style={{ color: '#006375', fontWeight: 700, fontSize: '0.82rem' }}>
-                    Selecionado
-                  </span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      onClick={() => onEditFoto(itemSelecionadoOferta)}
+                      className="lojista-upload-mini-btn"
+                      style={{
+                        background: '#ffffff',
+                        color: '#006375',
+                        border: '1px solid #cbd5e1',
+                        padding: '6px 10px',
+                      }}
+                    >
+                      <Camera size={13} aria-hidden="true" />
+                      <span>Alterar foto</span>
+                    </button>
+                    <span style={{ color: '#006375', fontWeight: 700, fontSize: '0.82rem' }}>
+                      Selecionado
+                    </span>
+                  </div>
                 </div>
               )}
             </div>
 
             {/* Passo 2 */}
-            <div className="card lojista-card" style={{ padding: 24 }}>
+            <div className="card lojista-card lojista-section-card">
               <h3 style={{ marginTop: 0, marginBottom: 16, fontSize: '1.05rem', color: '#0f172a' }}>
                 2. Configurar Desconto e Preço
               </h3>
@@ -228,7 +266,7 @@ export function LojistaCriarOfertaTab({
             </div>
 
             {/* Passo 3 */}
-            <div className="card lojista-card" style={{ padding: 24 }}>
+            <div className="card lojista-card lojista-section-card">
               <h3 style={{ marginTop: 0, marginBottom: 16, fontSize: '1.05rem', color: '#0f172a' }}>
                 3. Duração e Visibilidade
               </h3>
@@ -297,7 +335,7 @@ export function LojistaCriarOfertaTab({
           </div>
 
           {/* Coluna Direita: Pré-Visualização no Radar */}
-          <div className="card lojista-card" style={{ padding: 22, position: 'sticky', top: 24 }}>
+          <div className="card lojista-card lojista-section-card lojista-sticky-preview">
             <div
               className="lojista-mono"
               style={{
@@ -320,34 +358,42 @@ export function LojistaCriarOfertaTab({
                 background: '#ffffff',
               }}
             >
-              <div
-                style={{
-                  height: 135,
-                  backgroundImage: `linear-gradient(to bottom, rgba(15,23,42,0.2), rgba(15,23,42,0.75)), url(${PRODUCT_BANNER_IMAGES[0]})`,
-                  backgroundSize: 'cover',
-                  backgroundPosition: 'center',
-                  padding: 12,
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'flex-start',
-                }}
-              >
-                <span className="lojista-pill-badge lojista-pill-badge--teal lojista-mono">
-                  OFERTA EM DESTAQUE
-                </span>
-                <span
-                  className="lojista-mono"
-                  style={{
-                    background: '#b91c1c',
-                    color: '#ffffff',
-                    fontSize: '0.75rem',
-                    fontWeight: 800,
-                    padding: '3px 8px',
-                    borderRadius: 6,
-                  }}
-                >
-                  -{ofertaDescontoPct || 20}%
-                </span>
+              <div className="lojista-product-banner" style={{ height: 155 }}>
+                <SmartImage
+                  src={itemSelecionadoOferta?.fotoPecaUrl}
+                  alt={itemSelecionadoOferta?.nomePeca || 'Produto selecionado'}
+                  width={360}
+                  height={155}
+                  className="lojista-product-banner-img"
+                />
+                <div className="lojista-product-banner-overlay">
+                  <span className="lojista-pill-badge lojista-pill-badge--teal lojista-mono">
+                    OFERTA EM DESTAQUE
+                  </span>
+                  <span
+                    className="lojista-mono"
+                    style={{
+                      background: '#b91c1c',
+                      color: '#ffffff',
+                      fontSize: '0.75rem',
+                      fontWeight: 800,
+                      padding: '3px 8px',
+                      borderRadius: 6,
+                    }}
+                  >
+                    -{ofertaDescontoPct || 20}%
+                  </span>
+                </div>
+                {itemSelecionadoOferta && (
+                  <button
+                    type="button"
+                    onClick={() => onEditFoto(itemSelecionadoOferta)}
+                    className="lojista-banner-photo-btn lojista-mono"
+                  >
+                    <Camera size={13} aria-hidden="true" />
+                    <span>Alterar foto</span>
+                  </button>
+                )}
               </div>
 
               <div style={{ padding: 16 }}>

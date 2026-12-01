@@ -64,7 +64,8 @@ public class BuscaELojasIntegracaoTests
             Nome = "Pastilha de Freio Dianteira Cobreq",
             Categoria = "Freios",
             Sku = "PAST-COBREQ-1",
-            Descricao = "Pastilha orgânica Cobreq"
+            Descricao = "Pastilha orgânica Cobreq",
+            FotoPecaUrl = "/seed/pastilha-freio.webp"
         };
         var pecaPneu = new Peca
         {
@@ -72,7 +73,8 @@ public class BuscaELojasIntegracaoTests
             Nome = "Pneu Traseiro Pirelli City Dragon",
             Categoria = "Pneus",
             Sku = "PNEU-PIRELLI-1",
-            Descricao = "Pneu urbano Pirelli"
+            Descricao = "Pneu urbano Pirelli",
+            FotoPecaUrl = "/seed/pneu-traseiro.webp"
         };
         ctx.Pecas.AddRange(pecaPastilha, pecaPneu);
 
@@ -204,6 +206,10 @@ public class BuscaELojasIntegracaoTests
         Assert.Equal(12, res.Data.TotalVisualizacoesOfertas);
         Assert.Equal(4, res.Data.TotalCliquesOfertas);
         Assert.NotEmpty(res.Data.MaisProcuradosRegiao);
+        var topPastilha = res.Data.MaisProcuradosRegiao.First(i => i.PecaId == 1);
+        Assert.Equal("/seed/pastilha-freio.webp", topPastilha.FotoPecaUrl);
+        var criticoPneu = res.Data.ItensEstoqueCritico.First(i => i.PecaId == 2);
+        Assert.Equal("/seed/pneu-traseiro.webp", criticoPneu.FotoPecaUrl);
     }
 
     [Fact]
