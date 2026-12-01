@@ -4,29 +4,8 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import type { User } from '../../auth/AuthContext';
 import { AuthContext } from '../../auth/auth-context';
-import type { AuthContextValue } from '../../auth/auth-context';
+import { makeAuthValue } from '../../test/auth-fixture';
 import { RequireAuth } from '../RequireAuth';
-
-const dummyUser: User = {
-  id: '1',
-  nome: 'Teste',
-  email: 'teste@radarpecas.com.br',
-  tipoUsuario: 'MOTOCICLISTA',
-};
-
-function makeAuthValue(overrides: Partial<AuthContextValue>): AuthContextValue {
-  return {
-    user: null,
-    loading: false,
-    login: async () => dummyUser,
-    registerMotociclista: async () => dummyUser,
-    registerLojista: async () => ({ ...dummyUser, tipoUsuario: 'LOJISTA' }),
-    updateProfile: async () => {},
-    refreshUser: async () => {},
-    logout: () => {},
-    ...overrides,
-  };
-}
 
 function LoginProbe() {
   const location = useLocation();

@@ -52,4 +52,21 @@ public class EstoquePromocaoTests
         Assert.Equal(100.00m, estoque.PrecoEfetivo);
         Assert.False(estoque.PromocaoAtiva);
     }
+
+    [Fact]
+    public void PrecoEfetivo_ComPromocaoFutura_DeveManterPrecoDeVendaAteInicio()
+    {
+        var hoje = DateOnly.FromDateTime(DateTime.UtcNow);
+        var estoque = new EstoqueLoja
+        {
+            PrecoVenda = 100m,
+            EmPromocao = true,
+            PrecoPromocional = 80m,
+            DataInicioPromocao = hoje.AddDays(2),
+            DataFimPromocao = hoje.AddDays(5)
+        };
+
+        Assert.False(estoque.PromocaoAtiva);
+        Assert.Equal(100m, estoque.PrecoEfetivo);
+    }
 }
