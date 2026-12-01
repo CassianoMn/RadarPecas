@@ -162,7 +162,7 @@ fun RadarPecasNavApp(container: AppContainer) {
     }
 
     val showBottomBar = currentRoute in topLevelRoutes
-    val isWelcomeRoute = currentRoute == AppRoutes.WELCOME
+    val isWelcomeRoute = currentRoute?.startsWith(AppRoutes.WELCOME) == true
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -240,7 +240,7 @@ fun RadarPecasNavApp(container: AppContainer) {
                     val fromIdx = tabOrder[initialState.destination.route]
                     val toIdx = tabOrder[targetState.destination.route]
                     when {
-                        initialState.destination.route == AppRoutes.WELCOME ->
+                        initialState.destination.route?.startsWith(AppRoutes.WELCOME) == true ->
                             fadeIn(tween(300)) + scaleIn(initialScale = 0.96f, animationSpec = tween(300))
                         fromIdx != null && toIdx != null && fromIdx != toIdx -> {
                             val dir = if (toIdx > fromIdx) 1 else -1
@@ -291,6 +291,30 @@ fun RadarPecasNavApp(container: AppContainer) {
                     )
                 }
 
+                composable(
+                    route = AppRoutes.WELCOME_REPLAY,
+                    enterTransition = {
+                        slideIntoContainer(
+                            AnimatedContentTransitionScope.SlideDirection.Up,
+                            animationSpec = tween(300, easing = FastOutSlowInEasing),
+                        ) + fadeIn(tween(220))
+                    },
+                    popExitTransition = {
+                        slideOutOfContainer(
+                            AnimatedContentTransitionScope.SlideDirection.Down,
+                            animationSpec = tween(260, easing = FastOutSlowInEasing),
+                        ) + fadeOut(tween(180))
+                    },
+                ) {
+                    WelcomeScreen(
+                        onOpenLogin = { navController.popBackStack() },
+                        onOpenCadastro = { navController.popBackStack() },
+                        onExploreAsGuest = { navController.popBackStack() },
+                        isReplay = true,
+                        onFinishReplay = { navController.popBackStack() },
+                    )
+                }
+
                 composable(AppRoutes.MAPA) {
                     MapaScreen(
                         viewModel = mapaViewModel,
@@ -323,7 +347,7 @@ fun RadarPecasNavApp(container: AppContainer) {
                         onOpenCadastro = { navController.navigate(AppRoutes.CADASTRO) },
                         onOpenGaragem = { navigateTopLevel(AppRoutes.GARAGEM) },
                         onReplayWelcome = {
-                            navController.navigate(AppRoutes.WELCOME)
+                            navController.navigate(AppRoutes.WELCOME_REPLAY)
                         },
                     )
                 }

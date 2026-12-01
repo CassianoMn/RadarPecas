@@ -110,6 +110,8 @@ fun WelcomeScreen(
     onOpenCadastro: () -> Unit,
     onExploreAsGuest: () -> Unit,
     modifier: Modifier = Modifier,
+    isReplay: Boolean = false,
+    onFinishReplay: () -> Unit = onExploreAsGuest,
 ) {
     val pagerState = rememberPagerState(pageCount = { welcomeSlides.size })
     val scope = rememberCoroutineScope()
@@ -130,7 +132,7 @@ fun WelcomeScreen(
             .background(bgBrush)
             .padding(horizontal = 20.dp, vertical = 14.dp),
     ) {
-        // Topo: marca + botão Pular
+        // Topo: marca + botão Pular (ou Fechar no modo revisão)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -155,7 +157,11 @@ fun WelcomeScreen(
                 }
             }
 
-            if (!isLastPage) {
+            if (isReplay) {
+                TextButton(onClick = onFinishReplay) {
+                    Text("Fechar")
+                }
+            } else if (!isLastPage) {
                 TextButton(
                     onClick = {
                         scope.launch {
@@ -233,7 +239,11 @@ fun WelcomeScreen(
                 Spacer(Modifier.height(10.dp))
 
                 Text(
-                    text = slide.subtitle,
+                    text = if (isReplay && page == welcomeSlides.lastIndex) {
+                        "Fale direto com o lojista, trace a rota pelo mapa e avalie o atendimento sempre que precisar."
+                    } else {
+                        slide.subtitle
+                    },
                     style = MaterialTheme.typography.bodyLarge,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -313,8 +323,27 @@ fun WelcomeScreen(
                             modifier = Modifier.size(18.dp),
                         )
                     }
-                    TextButton(onClick = onOpenLogin) {
-                        Text("Já tenho conta • Entrar")
+                    if (!isReplay) {
+                        TextButton(onClick = onOpenLogin) {
+                            Text("Já tenho conta • Entrar")
+                        }
+                    }
+                }
+            } else if (isReplay) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Button(
+                        onClick = onFinishReplay,
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp),
+                    ) {
+                        Text("Voltar ao Perfil", fontSize = 15.sp)
                     }
                 }
             } else {

@@ -2,6 +2,7 @@ package br.com.radarpecas.android.ui.navigation
 
 object AppRoutes {
     const val WELCOME = "welcome"
+    const val WELCOME_REPLAY = "welcome/replay"
 
     const val MAPA = "mapa"
     const val EXPLORAR = "explorar"
