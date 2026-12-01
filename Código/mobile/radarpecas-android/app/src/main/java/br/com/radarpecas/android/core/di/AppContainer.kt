@@ -11,6 +11,7 @@ import br.com.radarpecas.android.core.location.LocationStateHolder
 import br.com.radarpecas.android.core.network.NetworkModule
 import br.com.radarpecas.android.core.network.RadarPecasApi
 import br.com.radarpecas.android.core.storage.ActiveMotoStore
+import br.com.radarpecas.android.core.storage.OnboardingStore
 
 /**
  * Contêiner leve de dependências do aplicativo (sem overhead de codegen DI).
@@ -18,6 +19,7 @@ import br.com.radarpecas.android.core.storage.ActiveMotoStore
 class AppContainer(context: Context) {
     val sessionStore: SecureSessionStore = SecureSessionStore(context)
     val activeMotoStore: ActiveMotoStore = ActiveMotoStore(context)
+    val onboardingStore: OnboardingStore = OnboardingStore(context)
     val locationProvider: LocationProvider = LocationProvider(context)
     val locationState: LocationStateHolder = LocationStateHolder(locationProvider)
 

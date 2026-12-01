@@ -1,5 +1,11 @@
 package br.com.radarpecas.android.ui.features.oferta
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -75,6 +81,7 @@ import br.com.radarpecas.android.ui.components.PromoBadge
 import br.com.radarpecas.android.ui.components.RadarAsyncImage
 import br.com.radarpecas.android.ui.components.RadarCard
 import br.com.radarpecas.android.ui.components.RatingBadge
+import br.com.radarpecas.android.ui.components.StaggeredReveal
 import br.com.radarpecas.android.ui.components.WhatsAppButton
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
@@ -126,8 +133,14 @@ fun OfertaDetalheScreen(
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
-            if (oferta != null) {
-                OfertaAcoesBar(oferta, state.activeMoto, viewModel)
+            AnimatedVisibility(
+                visible = oferta != null,
+                enter = slideInVertically(tween(240)) { it } + fadeIn(tween(180)),
+                exit = slideOutVertically(tween(180)) { it } + fadeOut(tween(140)),
+            ) {
+                if (oferta != null) {
+                    OfertaAcoesBar(oferta, state.activeMoto, viewModel)
+                }
             }
         },
     ) { innerPadding ->
@@ -145,26 +158,30 @@ fun OfertaDetalheScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 item(key = "hero") {
-                    OfertaHeroSection(
-                        oferta = oferta,
-                        activeMoto = state.activeMoto,
-                        compativelComMotoAtiva = state.compativelComMotoAtiva,
-                    )
+                    StaggeredReveal(delayMillis = 0) {
+                        OfertaHeroSection(
+                            oferta = oferta,
+                            activeMoto = state.activeMoto,
+                            compativelComMotoAtiva = state.compativelComMotoAtiva,
+                        )
+                    }
                 }
 
                 oferta.peca.descricao?.takeIf(String::isNotBlank)?.let { descricao ->
                     item(key = "descricao") {
-                        RadarCard(modifier = Modifier.fillMaxWidth()) {
-                            Column(
-                                modifier = Modifier.padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                Text("Sobre a peça", style = MaterialTheme.typography.titleMedium)
-                                Text(
-                                    text = descricao,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
+                        StaggeredReveal(delayMillis = 60) {
+                            RadarCard(modifier = Modifier.fillMaxWidth()) {
+                                Column(
+                                    modifier = Modifier.padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Text("Sobre a peça", style = MaterialTheme.typography.titleMedium)
+                                    Text(
+                                        text = descricao,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
                             }
                         }
                     }
@@ -174,26 +191,32 @@ fun OfertaDetalheScreen(
                     item(key = "especificacoes") {
                         val rows = remember(rawSpecs) { parseEspecificacoesRows(rawSpecs) }
                         if (rows.isNotEmpty()) {
-                            EspecificacoesCard(rows)
+                            StaggeredReveal(delayMillis = 100) {
+                                EspecificacoesCard(rows)
+                            }
                         }
                     }
                 }
 
                 item(key = "compatibilidades") {
-                    MotosCompativeisCard(
-                        motos = oferta.compatibilidades,
-                        activeMoto = state.activeMoto,
-                    )
+                    StaggeredReveal(delayMillis = 130) {
+                        MotosCompativeisCard(
+                            motos = oferta.compatibilidades,
+                            activeMoto = state.activeMoto,
+                        )
+                    }
                 }
 
                 item(key = "loja") {
-                    OfertaLojaCard(
-                        oferta = oferta,
-                        onOpenLoja = { onOpenLoja(oferta.loja.id) },
-                        onOpenRota = {
-                            viewModel.registrarCliqueAssincrono()
-                        },
-                    )
+                    StaggeredReveal(delayMillis = 160) {
+                        OfertaLojaCard(
+                            oferta = oferta,
+                            onOpenLoja = { onOpenLoja(oferta.loja.id) },
+                            onOpenRota = {
+                                viewModel.registrarCliqueAssincrono()
+                            },
+                        )
+                    }
                 }
             }
         }

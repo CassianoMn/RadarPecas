@@ -268,7 +268,7 @@ fun LojaDetalheScreen(
                                 EstoqueLojaCard(
                                     item = item,
                                     onClick = { onOpenOferta(item.id) },
-                                    modifier = Modifier.padding(horizontal = 16.dp),
+                                    modifier = Modifier.animateItem().padding(horizontal = 16.dp),
                                 )
                             }
 
@@ -330,7 +330,7 @@ fun LojaDetalheScreen(
                             items(avaliacoes, key = { it.id }) { av ->
                                 AvaliacaoItemCard(
                                     avaliacao = av,
-                                    modifier = Modifier.padding(horizontal = 16.dp),
+                                    modifier = Modifier.animateItem().padding(horizontal = 16.dp),
                                 )
                             }
                         }

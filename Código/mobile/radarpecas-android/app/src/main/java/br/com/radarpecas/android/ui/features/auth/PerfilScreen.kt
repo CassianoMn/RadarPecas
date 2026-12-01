@@ -73,6 +73,7 @@ fun PerfilScreen(
     onOpenLogin: () -> Unit,
     onOpenCadastro: () -> Unit,
     onOpenGaragem: () -> Unit,
+    onReplayWelcome: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -132,6 +133,15 @@ fun PerfilScreen(
 
             LgpdPrivacyCard()
 
+            if (onReplayWelcome != null) {
+                TextButton(
+                    onClick = onReplayWelcome,
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                ) {
+                    Text("Ver apresentação do RadarPeças")
+                }
+            }
+
             Text(
                 text = "RadarPeças Android • Versão ${BuildConfig.VERSION_NAME}",
                 style = MaterialTheme.typography.bodySmall,
@@ -141,7 +151,7 @@ fun PerfilScreen(
             )
         } else {
             key(session.userId) {
-                PerfilAutenticado(session, state, viewModel, onOpenGaragem)
+                PerfilAutenticado(session, state, viewModel, onOpenGaragem, onReplayWelcome)
             }
         }
     }
@@ -187,6 +197,7 @@ private fun PerfilAutenticado(
     state: AuthUiState,
     viewModel: AuthViewModel,
     onOpenGaragem: () -> Unit,
+    onReplayWelcome: (() -> Unit)? = null,
 ) {
     val profile = state.profile?.takeIf { it.id == session.userId }
     val nome = profile?.nome ?: session.nome
@@ -220,6 +231,15 @@ private fun PerfilAutenticado(
         Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
         Text("Sair da conta")
+    }
+
+    if (onReplayWelcome != null) {
+        TextButton(
+            onClick = onReplayWelcome,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text("Rever apresentação do RadarPeças")
+        }
     }
 
     Text(

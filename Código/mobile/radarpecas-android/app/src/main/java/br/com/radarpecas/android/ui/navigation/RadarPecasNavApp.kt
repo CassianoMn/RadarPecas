@@ -1,9 +1,20 @@
 package br.com.radarpecas.android.ui.navigation
 
 import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,10 +44,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -62,6 +73,7 @@ import br.com.radarpecas.android.ui.features.mapa.MapaScreen
 import br.com.radarpecas.android.ui.features.mapa.MapaViewModel
 import br.com.radarpecas.android.ui.features.oferta.OfertaDetalheScreen
 import br.com.radarpecas.android.ui.features.oferta.OfertaDetalheViewModel
+import br.com.radarpecas.android.ui.features.welcome.WelcomeScreen
 
 private data class BottomTab(
     val route: String,
@@ -78,12 +90,20 @@ private val bottomTabs = listOf(
 )
 
 private val topLevelRoutes = bottomTabs.map(BottomTab::route).toSet()
+private val tabOrder = bottomTabs.mapIndexed { index, tab -> tab.route to index }.toMap()
 
 @Composable
 fun RadarPecasNavApp(container: AppContainer) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
+
+    val startDestination = remember {
+        AppRoutes.resolveStartDestination(
+            hasSeenWelcome = container.onboardingStore.hasSeenWelcome.value,
+            isAuthenticated = container.authRepository.session.value != null,
+        )
+    }
 
     val mapaViewModel: MapaViewModel = viewModel(
         factory = MapaViewModel.factory(container.lojaRepository, container.locationState),
@@ -125,7 +145,7 @@ fun RadarPecasNavApp(container: AppContainer) {
 
     fun navigateTopLevel(route: String) {
         navController.navigate(route) {
-            popUpTo(navController.graph.findStartDestination().id) {
+            popUpTo(AppRoutes.MAPA) {
                 saveState = true
             }
             launchSingleTop = true
@@ -133,12 +153,25 @@ fun RadarPecasNavApp(container: AppContainer) {
         }
     }
 
+    fun enterAppFromWelcome() {
+        container.onboardingStore.markWelcomeSeen()
+        navController.navigate(AppRoutes.MAPA) {
+            popUpTo(0) { inclusive = true }
+            launchSingleTop = true
+        }
+    }
+
     val showBottomBar = currentRoute in topLevelRoutes
+    val isWelcomeRoute = currentRoute == AppRoutes.WELCOME
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            if (showBottomBar) {
+            AnimatedVisibility(
+                visible = showBottomBar,
+                enter = slideInVertically(tween(240, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(180)),
+                exit = slideOutVertically(tween(200, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(140)),
+            ) {
                 Column {
                     HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
                     NavigationBar(
@@ -147,6 +180,14 @@ fun RadarPecasNavApp(container: AppContainer) {
                     ) {
                         bottomTabs.forEach { tab ->
                             val selected = currentRoute == tab.route
+                            val iconScale by animateFloatAsState(
+                                targetValue = if (selected) 1.12f else 1f,
+                                animationSpec = spring(
+                                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                                    stiffness = Spring.StiffnessMedium,
+                                ),
+                                label = "nav_icon_${tab.route}",
+                            )
                             NavigationBarItem(
                                 selected = selected,
                                 onClick = { navigateTopLevel(tab.route) },
@@ -154,6 +195,10 @@ fun RadarPecasNavApp(container: AppContainer) {
                                     Icon(
                                         imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
                                         contentDescription = tab.label,
+                                        modifier = Modifier.graphicsLayer {
+                                            scaleX = iconScale
+                                            scaleY = iconScale
+                                        },
                                     )
                                 },
                                 label = { Text(tab.label) },
@@ -177,23 +222,75 @@ fun RadarPecasNavApp(container: AppContainer) {
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding),
         ) {
-            ColdStartBanner(
-                status = warmupStatus,
-                onRetry = {
-                    warmupAttempt++
-                    mapaViewModel.carregarLojas()
-                },
-            )
+            if (!isWelcomeRoute) {
+                ColdStartBanner(
+                    status = warmupStatus,
+                    onRetry = {
+                        warmupAttempt++
+                        mapaViewModel.carregarLojas()
+                    },
+                )
+            }
 
             NavHost(
                 navController = navController,
-                startDestination = AppRoutes.MAPA,
+                startDestination = startDestination,
                 modifier = Modifier.weight(1f),
-                enterTransition = { fadeIn(animationSpec = tween(180)) },
-                exitTransition = { fadeOut(animationSpec = tween(150)) },
-                popEnterTransition = { fadeIn(animationSpec = tween(180)) },
-                popExitTransition = { fadeOut(animationSpec = tween(150)) },
+                enterTransition = {
+                    val fromIdx = tabOrder[initialState.destination.route]
+                    val toIdx = tabOrder[targetState.destination.route]
+                    when {
+                        initialState.destination.route == AppRoutes.WELCOME ->
+                            fadeIn(tween(300)) + scaleIn(initialScale = 0.96f, animationSpec = tween(300))
+                        fromIdx != null && toIdx != null && fromIdx != toIdx -> {
+                            val dir = if (toIdx > fromIdx) 1 else -1
+                            fadeIn(tween(220)) + slideInHorizontally(tween(240, easing = FastOutSlowInEasing)) {
+                                (it * 0.06f * dir).toInt()
+                            }
+                        }
+                        else -> fadeIn(tween(220))
+                    }
+                },
+                exitTransition = {
+                    val fromIdx = tabOrder[initialState.destination.route]
+                    val toIdx = tabOrder[targetState.destination.route]
+                    when {
+                        fromIdx != null && toIdx != null && fromIdx != toIdx -> {
+                            val dir = if (toIdx > fromIdx) -1 else 1
+                            fadeOut(tween(160)) + slideOutHorizontally(tween(200, easing = FastOutSlowInEasing)) {
+                                (it * 0.05f * dir).toInt()
+                            }
+                        }
+                        targetState.destination.route !in topLevelRoutes ->
+                            scaleOut(targetScale = 0.95f, animationSpec = tween(240)) + fadeOut(tween(200))
+                        else -> fadeOut(tween(160))
+                    }
+                },
+                popEnterTransition = {
+                    if (initialState.destination.route !in topLevelRoutes && targetState.destination.route in topLevelRoutes) {
+                        scaleIn(initialScale = 0.95f, animationSpec = tween(240)) + fadeIn(tween(200))
+                    } else {
+                        fadeIn(tween(200))
+                    }
+                },
+                popExitTransition = { fadeOut(tween(160)) },
             ) {
+                composable(
+                    route = AppRoutes.WELCOME,
+                    enterTransition = { fadeIn(tween(260)) },
+                    exitTransition = { fadeOut(tween(220)) + scaleOut(targetScale = 0.96f, animationSpec = tween(240)) },
+                ) {
+                    WelcomeScreen(
+                        onOpenLogin = {
+                            navController.navigate(AppRoutes.LOGIN_FROM_WELCOME)
+                        },
+                        onOpenCadastro = {
+                            navController.navigate(AppRoutes.CADASTRO_FROM_WELCOME)
+                        },
+                        onExploreAsGuest = ::enterAppFromWelcome,
+                    )
+                }
+
                 composable(AppRoutes.MAPA) {
                     MapaScreen(
                         viewModel = mapaViewModel,
@@ -225,6 +322,9 @@ fun RadarPecasNavApp(container: AppContainer) {
                         onOpenLogin = { navController.navigate(AppRoutes.LOGIN) },
                         onOpenCadastro = { navController.navigate(AppRoutes.CADASTRO) },
                         onOpenGaragem = { navigateTopLevel(AppRoutes.GARAGEM) },
+                        onReplayWelcome = {
+                            navController.navigate(AppRoutes.WELCOME)
+                        },
                     )
                 }
 
@@ -234,14 +334,14 @@ fun RadarPecasNavApp(container: AppContainer) {
                     enterTransition = {
                         slideIntoContainer(
                             AnimatedContentTransitionScope.SlideDirection.Start,
-                            animationSpec = tween(240),
-                        ) + fadeIn(tween(180))
+                            animationSpec = tween(280, easing = FastOutSlowInEasing),
+                        ) + fadeIn(tween(200))
                     },
                     popExitTransition = {
                         slideOutOfContainer(
                             AnimatedContentTransitionScope.SlideDirection.End,
-                            animationSpec = tween(220),
-                        ) + fadeOut(tween(160))
+                            animationSpec = tween(250, easing = FastOutSlowInEasing),
+                        ) + fadeOut(tween(180))
                     },
                 ) { entry ->
                     val lojaId = entry.arguments?.getString("lojaId").orEmpty()
@@ -269,14 +369,14 @@ fun RadarPecasNavApp(container: AppContainer) {
                     enterTransition = {
                         slideIntoContainer(
                             AnimatedContentTransitionScope.SlideDirection.Start,
-                            animationSpec = tween(240),
-                        ) + fadeIn(tween(180))
+                            animationSpec = tween(280, easing = FastOutSlowInEasing),
+                        ) + fadeIn(tween(200))
                     },
                     popExitTransition = {
                         slideOutOfContainer(
                             AnimatedContentTransitionScope.SlideDirection.End,
-                            animationSpec = tween(220),
-                        ) + fadeOut(tween(160))
+                            animationSpec = tween(250, easing = FastOutSlowInEasing),
+                        ) + fadeOut(tween(180))
                     },
                 ) { entry ->
                     val estoqueId = entry.arguments?.getString("estoqueId").orEmpty()
@@ -298,54 +398,74 @@ fun RadarPecasNavApp(container: AppContainer) {
                 }
 
                 composable(
-                    route = AppRoutes.LOGIN,
+                    route = AppRoutes.LOGIN_ROUTE_PATTERN,
+                    arguments = listOf(
+                        navArgument("fromWelcome") {
+                            type = NavType.BoolType
+                            defaultValue = false
+                        },
+                    ),
                     enterTransition = {
                         slideIntoContainer(
                             AnimatedContentTransitionScope.SlideDirection.Up,
-                            animationSpec = tween(240),
-                        ) + fadeIn(tween(180))
+                            animationSpec = tween(280, easing = FastOutSlowInEasing),
+                        ) + fadeIn(tween(200))
                     },
                     popExitTransition = {
                         slideOutOfContainer(
                             AnimatedContentTransitionScope.SlideDirection.Down,
-                            animationSpec = tween(220),
-                        ) + fadeOut(tween(160))
+                            animationSpec = tween(240, easing = FastOutSlowInEasing),
+                        ) + fadeOut(tween(170))
                     },
-                ) {
+                ) { entry ->
+                    val fromWelcome = entry.arguments?.getBoolean("fromWelcome") == true
                     LoginScreen(
                         viewModel = authViewModel,
                         onBack = { navController.popBackStack() },
-                        onSuccess = { navController.popBackStack() },
+                        onSuccess = {
+                            if (fromWelcome) enterAppFromWelcome() else navController.popBackStack()
+                        },
                         onOpenCadastro = {
-                            navController.navigate(AppRoutes.CADASTRO) {
-                                popUpTo(AppRoutes.LOGIN) { inclusive = true }
+                            val target = if (fromWelcome) AppRoutes.CADASTRO_FROM_WELCOME else AppRoutes.CADASTRO
+                            navController.navigate(target) {
+                                popUpTo(AppRoutes.LOGIN_ROUTE_PATTERN) { inclusive = true }
                             }
                         },
                     )
                 }
 
                 composable(
-                    route = AppRoutes.CADASTRO,
+                    route = AppRoutes.CADASTRO_ROUTE_PATTERN,
+                    arguments = listOf(
+                        navArgument("fromWelcome") {
+                            type = NavType.BoolType
+                            defaultValue = false
+                        },
+                    ),
                     enterTransition = {
                         slideIntoContainer(
                             AnimatedContentTransitionScope.SlideDirection.Up,
-                            animationSpec = tween(240),
-                        ) + fadeIn(tween(180))
+                            animationSpec = tween(280, easing = FastOutSlowInEasing),
+                        ) + fadeIn(tween(200))
                     },
                     popExitTransition = {
                         slideOutOfContainer(
                             AnimatedContentTransitionScope.SlideDirection.Down,
-                            animationSpec = tween(220),
-                        ) + fadeOut(tween(160))
+                            animationSpec = tween(240, easing = FastOutSlowInEasing),
+                        ) + fadeOut(tween(170))
                     },
-                ) {
+                ) { entry ->
+                    val fromWelcome = entry.arguments?.getBoolean("fromWelcome") == true
                     CadastroScreen(
                         viewModel = authViewModel,
                         onBack = { navController.popBackStack() },
-                        onSuccess = { navController.popBackStack() },
+                        onSuccess = {
+                            if (fromWelcome) enterAppFromWelcome() else navController.popBackStack()
+                        },
                         onOpenLogin = {
-                            navController.navigate(AppRoutes.LOGIN) {
-                                popUpTo(AppRoutes.CADASTRO) { inclusive = true }
+                            val target = if (fromWelcome) AppRoutes.LOGIN_FROM_WELCOME else AppRoutes.LOGIN
+                            navController.navigate(target) {
+                                popUpTo(AppRoutes.CADASTRO_ROUTE_PATTERN) { inclusive = true }
                             }
                         },
                     )
@@ -356,14 +476,14 @@ fun RadarPecasNavApp(container: AppContainer) {
                     enterTransition = {
                         slideIntoContainer(
                             AnimatedContentTransitionScope.SlideDirection.Start,
-                            animationSpec = tween(240),
-                        ) + fadeIn(tween(180))
+                            animationSpec = tween(280, easing = FastOutSlowInEasing),
+                        ) + fadeIn(tween(200))
                     },
                     popExitTransition = {
                         slideOutOfContainer(
                             AnimatedContentTransitionScope.SlideDirection.End,
-                            animationSpec = tween(220),
-                        ) + fadeOut(tween(160))
+                            animationSpec = tween(250, easing = FastOutSlowInEasing),
+                        ) + fadeOut(tween(180))
                     },
                 ) {
                     MotoFormScreen(
@@ -380,14 +500,14 @@ fun RadarPecasNavApp(container: AppContainer) {
                     enterTransition = {
                         slideIntoContainer(
                             AnimatedContentTransitionScope.SlideDirection.Start,
-                            animationSpec = tween(240),
-                        ) + fadeIn(tween(180))
+                            animationSpec = tween(280, easing = FastOutSlowInEasing),
+                        ) + fadeIn(tween(200))
                     },
                     popExitTransition = {
                         slideOutOfContainer(
                             AnimatedContentTransitionScope.SlideDirection.End,
-                            animationSpec = tween(220),
-                        ) + fadeOut(tween(160))
+                            animationSpec = tween(250, easing = FastOutSlowInEasing),
+                        ) + fadeOut(tween(180))
                     },
                 ) { entry ->
                     val motoId = entry.arguments?.getString("motoId")

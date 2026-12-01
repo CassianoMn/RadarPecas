@@ -1,5 +1,10 @@
 package br.com.radarpecas.android.ui.features.explorar
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -188,7 +193,11 @@ fun ExplorarScreen(
                                     },
                                     modifier = Modifier.size(18.dp),
                                 )
-                                if (filtrosExtrasAtivos > 0) {
+                                AnimatedVisibility(
+                                    visible = filtrosExtrasAtivos > 0,
+                                    enter = scaleIn() + fadeIn(),
+                                    exit = scaleOut() + fadeOut(),
+                                ) {
                                     Surface(
                                         shape = CircleShape,
                                         color = MaterialTheme.colorScheme.primary,
@@ -332,6 +341,7 @@ fun ExplorarScreen(
                         oferta = oferta,
                         mostrarCompatibilidade = mostrarCompatibilidade,
                         onClick = { onOpenOferta(oferta.estoqueId) },
+                        modifier = Modifier.animateItem(),
                     )
                 }
             }
@@ -542,11 +552,12 @@ private fun OfertaCard(
     oferta: OfertaBuscaItemDto,
     mostrarCompatibilidade: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val distancia = remember(oferta.distanciaKm) { formatDistanceKm(oferta.distanciaKm) }
     RadarCard(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
     ) {
         Column(
             modifier = Modifier.padding(12.dp),

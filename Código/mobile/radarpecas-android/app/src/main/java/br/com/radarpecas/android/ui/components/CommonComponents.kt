@@ -1,19 +1,30 @@
 package br.com.radarpecas.android.ui.components
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -66,6 +77,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -78,6 +90,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -100,7 +113,8 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * Superfície padrão elevada/delineada do RadarPeças (sem lavanda padrão do M3).
+ * Superfície padrão elevada/delineada do RadarPeças (sem lavanda padrão do M3),
+ * com resposta tátil suave em mola ao pressionar quando clicável.
  */
 @Composable
 fun RadarCard(
@@ -117,9 +131,23 @@ fun RadarCard(
     val cardElevation = CardDefaults.cardElevation(defaultElevation = elevation)
     val border = BorderStroke(borderWidth, borderColor)
     if (onClick != null) {
+        val interactionSource = remember { MutableInteractionSource() }
+        val pressed by interactionSource.collectIsPressedAsState()
+        val scale by animateFloatAsState(
+            targetValue = if (pressed) 0.978f else 1f,
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioMediumBouncy,
+                stiffness = Spring.StiffnessMedium,
+            ),
+            label = "card_press_scale",
+        )
         Card(
             onClick = onClick,
-            modifier = modifier,
+            interactionSource = interactionSource,
+            modifier = modifier.graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            },
             shape = shape,
             colors = colors,
             elevation = cardElevation,
@@ -135,6 +163,35 @@ fun RadarCard(
             border = border,
             content = content,
         )
+    }
+}
+
+/**
+ * Entrada suave escalonada (fade + leve elevação vertical) para blocos de conteúdo.
+ */
+@Composable
+fun StaggeredReveal(
+    delayMillis: Int = 0,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (delayMillis > 0) kotlinx.coroutines.delay(delayMillis.toLong())
+        visible = true
+    }
+    val progress by animateFloatAsState(
+        targetValue = if (visible) 1f else 0f,
+        animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
+        label = "stagger_reveal",
+    )
+    Box(
+        modifier = modifier.graphicsLayer {
+            alpha = progress
+            translationY = (1f - progress) * 20f
+        },
+    ) {
+        content()
     }
 }
 
@@ -593,21 +650,31 @@ fun ActiveMotoBanner(
     modifier: Modifier = Modifier,
 ) {
     val activeFilterStyle = moto != null && filtroAtivo
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = if (activeFilterStyle) {
+    val containerBg by animateColorAsState(
+        targetValue = if (activeFilterStyle) {
             MaterialTheme.colorScheme.primaryContainer
         } else {
             MaterialTheme.colorScheme.surface
         },
+        animationSpec = tween(220),
+        label = "active_moto_bg",
+    )
+    val containerBorder by animateColorAsState(
+        targetValue = if (activeFilterStyle) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.outlineVariant
+        },
+        animationSpec = tween(220),
+        label = "active_moto_border",
+    )
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = containerBg,
         border = BorderStroke(
             width = if (activeFilterStyle) 1.5.dp else 1.dp,
-            color = if (activeFilterStyle) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.outlineVariant
-            },
+            color = containerBorder,
         ),
     ) {
         Row(
@@ -967,6 +1034,14 @@ fun AvaliacaoDialog(
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     for (star in 1..5) {
+                        val starScale by animateFloatAsState(
+                            targetValue = if (star == nota) 1.18f else 1f,
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                stiffness = Spring.StiffnessMedium,
+                            ),
+                            label = "star_scale_$star",
+                        )
                         IconButton(
                             onClick = { nota = star },
                             enabled = !isSubmitting,
@@ -980,16 +1055,30 @@ fun AvaliacaoDialog(
                                 } else {
                                     MaterialTheme.colorScheme.outline
                                 },
-                                modifier = Modifier.size(38.dp),
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .graphicsLayer {
+                                        scaleX = starScale
+                                        scaleY = starScale
+                                    },
                             )
                         }
                     }
                 }
-                Text(
-                    text = legendaNota,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                )
+                AnimatedContent(
+                    targetState = legendaNota,
+                    transitionSpec = {
+                        (fadeIn(tween(180)) + slideInVertically(tween(180)) { it / 3 }) togetherWith
+                            (fadeOut(tween(120)) + slideOutVertically(tween(120)) { -it / 3 })
+                    },
+                    label = "rating_caption",
+                ) { caption ->
+                    Text(
+                        text = caption,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
             }
 
             Row(

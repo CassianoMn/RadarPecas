@@ -3,6 +3,12 @@ package br.com.radarpecas.android.ui.features.mapa
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -126,9 +132,15 @@ fun MapaScreen(
         }
     }
 
-    if (state.viewMode == MapaViewMode.MAPA) {
-        // Mapa full-bleed com controles flutuantes estilo Google Maps
-        Box(modifier = modifier.fillMaxSize()) {
+    AnimatedContent(
+        targetState = state.viewMode,
+        transitionSpec = { fadeIn(tween(240)) togetherWith fadeOut(tween(180)) },
+        modifier = modifier.fillMaxSize(),
+        label = "mapa_view_mode",
+    ) { currentMode ->
+        if (currentMode == MapaViewMode.MAPA) {
+            // Mapa full-bleed com controles flutuantes estilo Google Maps
+            Box(modifier = Modifier.fillMaxSize()) {
             OsmMapView(
                 center = state.location.point,
                 zoom = zoom,
@@ -252,7 +264,7 @@ fun MapaScreen(
         }
     } else {
         // Modo Lista com PullToRefresh e skeletons
-        Column(modifier = modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -334,6 +346,7 @@ fun MapaScreen(
                                 LojaCard(
                                     loja = loja,
                                     onClick = { onOpenLoja(loja.id) },
+                                    modifier = Modifier.animateItem(),
                                 )
                             }
                         }
@@ -341,6 +354,7 @@ fun MapaScreen(
                 }
             }
         }
+    }
     }
 
     // Bottom Sheet da loja selecionada no mapa
@@ -575,20 +589,22 @@ private fun RadiusFilterRow(
     ) {
         items(MapaViewModel.RAIO_OPCOES) { (label, km) ->
             val selected = selectedRaio == km
+            val chipBg by animateColorAsState(
+                targetValue = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                animationSpec = tween(180),
+                label = "raio_bg_$label",
+            )
+            val chipFg by animateColorAsState(
+                targetValue = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                animationSpec = tween(180),
+                label = "raio_fg_$label",
+            )
             Surface(
                 onClick = { onSelect(km) },
                 shape = RoundedCornerShape(20.dp),
                 shadowElevation = if (elevated) 3.dp else 0.dp,
-                color = if (selected) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.surface
-                },
-                contentColor = if (selected) {
-                    MaterialTheme.colorScheme.onPrimary
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                },
+                color = chipBg,
+                contentColor = chipFg,
                 border = if (selected) {
                     null
                 } else {
@@ -630,11 +646,12 @@ private fun MapFloatingControlButton(
 private fun LojaCard(
     loja: LojaDto,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val distancia = remember(loja.distanciaKm) { formatDistanceKm(loja.distanciaKm) }
     RadarCard(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
     ) {
         Row(
             modifier = Modifier

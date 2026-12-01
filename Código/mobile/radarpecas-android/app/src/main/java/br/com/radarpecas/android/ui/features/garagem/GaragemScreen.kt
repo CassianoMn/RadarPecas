@@ -1,5 +1,12 @@
 package br.com.radarpecas.android.ui.features.garagem
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -166,6 +173,7 @@ fun GaragemScreen(
                                 },
                                 onEditar = { onEditMoto(moto.id) },
                                 onRemover = { idParaRemover = moto.id },
+                                modifier = Modifier.animateItem(),
                             )
                         }
                     }
@@ -299,13 +307,29 @@ private fun MotoCard(
     onAcao: () -> Unit,
     onEditar: () -> Unit,
     onRemover: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
+    val cardBg by animateColorAsState(
+        targetValue = if (ativa) colors.primaryContainer else colors.surface,
+        animationSpec = tween(220),
+        label = "moto_card_bg",
+    )
+    val cardBorder by animateColorAsState(
+        targetValue = if (ativa) colors.primary else colors.outlineVariant,
+        animationSpec = tween(220),
+        label = "moto_card_border",
+    )
+    val cardBorderWidth by animateDpAsState(
+        targetValue = if (ativa) 1.5.dp else 1.dp,
+        animationSpec = tween(220),
+        label = "moto_card_border_w",
+    )
     RadarCard(
-        modifier = Modifier.fillMaxWidth(),
-        containerColor = if (ativa) colors.primaryContainer else colors.surface,
-        borderColor = if (ativa) colors.primary else colors.outlineVariant,
-        borderWidth = if (ativa) 1.5.dp else 1.dp,
+        modifier = modifier.fillMaxWidth(),
+        containerColor = cardBg,
+        borderColor = cardBorder,
+        borderWidth = cardBorderWidth,
     ) {
         Column(
             modifier = Modifier.padding(14.dp),
@@ -374,29 +398,36 @@ private fun MotoCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if (ativa) {
-                    Button(
-                        onClick = onAcao,
-                        enabled = !removendo,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.weight(1f).height(44.dp),
-                    ) {
-                        Text("Buscar peças")
-                        Spacer(Modifier.width(6.dp))
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
-                } else {
-                    FilledTonalButton(
-                        onClick = onAcao,
-                        enabled = !removendo,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.weight(1f).height(44.dp),
-                    ) {
-                        Text("Usar como ativa")
+                AnimatedContent(
+                    targetState = ativa,
+                    transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) },
+                    modifier = Modifier.weight(1f),
+                    label = "moto_cta_transition",
+                ) { isAtiva ->
+                    if (isAtiva) {
+                        Button(
+                            onClick = onAcao,
+                            enabled = !removendo,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth().height(44.dp),
+                        ) {
+                            Text("Buscar peças")
+                            Spacer(Modifier.width(6.dp))
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                    } else {
+                        FilledTonalButton(
+                            onClick = onAcao,
+                            enabled = !removendo,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth().height(44.dp),
+                        ) {
+                            Text("Usar como ativa")
+                        }
                     }
                 }
                 IconButton(onClick = onEditar, enabled = podeAlterarGaragem) {
