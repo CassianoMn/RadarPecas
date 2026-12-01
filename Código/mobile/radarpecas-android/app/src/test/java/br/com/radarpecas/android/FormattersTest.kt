@@ -15,6 +15,7 @@ import br.com.radarpecas.android.core.util.limitesAnoMoto
 import br.com.radarpecas.android.core.util.parseDecimalInput
 import br.com.radarpecas.android.core.util.parseHorariosEditor
 import br.com.radarpecas.android.core.util.parseHorariosFuncionamento
+import br.com.radarpecas.android.core.util.serializeEspecificacoesJson
 import br.com.radarpecas.android.core.util.serializeHorariosEditor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -127,5 +128,23 @@ class FormattersTest {
         assertFalse(isOfertaExpirandoEmBreve("2026-12-05", hojeIso = "2026-12-01"))
         assertFalse(isOfertaExpirandoEmBreve("2026-11-30", hojeIso = "2026-12-01"))
         assertFalse(isOfertaExpirandoEmBreve(null, hojeIso = "2026-12-01"))
+    }
+
+    @Test
+    fun serializeEspecificacoesJsonHandlesBlankJsonKeyValueAndPlainText() {
+        assertNull(serializeEspecificacoesJson(null))
+        assertNull(serializeEspecificacoesJson("   "))
+        assertEquals(
+            """{"Viscosidade":"10W-30","API":"SL"}""",
+            serializeEspecificacoesJson("Viscosidade: 10W-30\nAPI: SL"),
+        )
+        assertEquals(
+            """{"detalhes":"10W-30 Semissintetico 1L"}""",
+            serializeEspecificacoesJson("10W-30 Semissintetico 1L"),
+        )
+        assertEquals(
+            """{"tipo":"Sintético","volume":"1L"}""",
+            serializeEspecificacoesJson("""{"tipo": "Sintético", "volume": "1L"}"""),
+        )
     }
 }

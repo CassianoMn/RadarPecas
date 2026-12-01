@@ -283,6 +283,7 @@ private fun PainelLojistaAtalhoCard(
         onClick = onClick,
         containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
         borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
+        elevation = 0.dp,
     ) {
         Row(
             modifier = Modifier

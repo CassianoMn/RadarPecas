@@ -25,6 +25,7 @@ import br.com.radarpecas.android.core.network.UpdatePecaRequest
 import br.com.radarpecas.android.core.util.HorarioDia
 import br.com.radarpecas.android.core.util.formatCurrencyBrl
 import br.com.radarpecas.android.core.util.isOfertaExpirandoEmBreve
+import br.com.radarpecas.android.core.util.serializeEspecificacoesJson
 import br.com.radarpecas.android.core.util.serializeHorariosEditor
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -67,11 +68,15 @@ enum class FiltroProcurados(val label: String) {
 val CATEGORIAS_PADRAO = listOf(
     "Freios",
     "Transmissão",
-    "Motor e Filtros",
-    "Suspensão",
-    "Elétrica e Bateria",
-    "Pneus e Rodas",
+    "Filtros",
     "Lubrificantes",
+    "Ignição",
+    "Elétrica",
+    "Pneus",
+    "Iluminação",
+    "Cabos & Comandos",
+    "Suspensão",
+    "Motor",
     "Carenagem e Acessórios",
 )
 
@@ -212,6 +217,7 @@ class LojistaViewModel(
     private var mutationJob: Job? = null
     private var auxJob: Job? = null
     private var enderecoJob: Job? = null
+    private var pendingCreatedPeca: Pair<String, PecaDto>? = null
 
     init {
         viewModelScope.launch {
@@ -228,6 +234,7 @@ class LojistaViewModel(
                         mutationJob?.cancel()
                         auxJob?.cancel()
                         enderecoJob?.cancel()
+                        pendingCreatedPeca = null
                         currentAccountId = novoUserId
                         currentIsLojista = identity?.isLojista == true
                         _uiState.value = LojistaUiState(
@@ -349,7 +356,7 @@ class LojistaViewModel(
 
         _uiState.update { state ->
             val novasCategorias = when (categoriasResult) {
-                is ApiResult.Success -> (CATEGORIAS_PADRAO + categoriasResult.data)
+                is ApiResult.Success -> (categoriasResult.data + CATEGORIAS_PADRAO)
                     .filter(String::isNotBlank)
                     .distinct()
                 is ApiResult.Error -> state.categorias
@@ -385,7 +392,7 @@ class LojistaViewModel(
             if (contaAtual() != contaId) return@launch
             _uiState.update { state ->
                 val novasCategorias = when (categoriasResult) {
-                    is ApiResult.Success -> (CATEGORIAS_PADRAO + categoriasResult.data)
+                    is ApiResult.Success -> (categoriasResult.data + CATEGORIAS_PADRAO)
                         .filter(String::isNotBlank)
                         .distinct()
                     is ApiResult.Error -> state.categorias
@@ -482,6 +489,7 @@ class LojistaViewModel(
             return
         }
 
+        loadJob?.cancel()
         _uiState.update {
             it.copy(isMutating = true, mutatingItemId = estoqueId, formError = null, errorMessage = null)
         }
@@ -530,6 +538,7 @@ class LojistaViewModel(
         val contaId = contaAtual() ?: return
         if (mutationJob?.isActive == true) return
 
+        loadJob?.cancel()
         _uiState.update {
             it.copy(isMutating = true, mutatingItemId = "peca_$pecaId", formError = null)
         }
@@ -569,6 +578,16 @@ class LojistaViewModel(
                     val pecaAtualizada = updateResult.data
                     _uiState.update { state ->
                         state.copy(
+                            dashboard = state.dashboard?.let { dash ->
+                                dash.copy(
+                                    itensEstoqueCritico = dash.itensEstoqueCritico.map { item ->
+                                        if (item.pecaId == pecaId) item.copy(fotoPecaUrl = pecaAtualizada.fotoPecaUrl) else item
+                                    },
+                                    maisProcuradosRegiao = dash.maisProcuradosRegiao.map { item ->
+                                        if (item.pecaId == pecaId) item.copy(fotoPecaUrl = pecaAtualizada.fotoPecaUrl) else item
+                                    },
+                                )
+                            },
                             estoque = state.estoque.map { item ->
                                 if (item.pecaId == pecaId) item.copy(fotoPecaUrl = pecaAtualizada.fotoPecaUrl) else item
                             },
@@ -594,6 +613,7 @@ class LojistaViewModel(
         val lojaId = _uiState.value.loja?.id ?: return
         if (mutationJob?.isActive == true) return
 
+        loadJob?.cancel()
         _uiState.update {
             it.copy(isMutating = true, mutatingItemId = estoqueId, errorMessage = null)
         }
@@ -655,6 +675,7 @@ class LojistaViewModel(
             return
         }
 
+        loadJob?.cancel()
         _uiState.update {
             it.copy(isMutating = true, mutatingItemId = estoqueId, formError = null, errorMessage = null)
         }
@@ -699,6 +720,7 @@ class LojistaViewModel(
         val lojaId = _uiState.value.loja?.id ?: return
         if (mutationJob?.isActive == true) return
 
+        loadJob?.cancel()
         _uiState.update {
             it.copy(isMutating = true, mutatingItemId = estoqueId, errorMessage = null)
         }
@@ -766,6 +788,7 @@ class LojistaViewModel(
             return
         }
 
+        loadJob?.cancel()
         _uiState.update { it.copy(isMutating = true, formError = null, errorMessage = null) }
         mutationJob = viewModelScope.launch {
             val request = CreateEstoqueRequest(
@@ -851,29 +874,52 @@ class LojistaViewModel(
             return
         }
 
+        val especificacoesJson = serializeEspecificacoesJson(especificacoes)
+        val descricaoTrim = descricao?.trim()?.takeIf(String::isNotBlank)
+        val fotoTrim = fotoPecaUrl?.trim()?.takeIf(String::isNotBlank)
+        val modelosDistintos = modelosMotoIds.distinct()
+        val fingerprint = listOf(
+            contaId,
+            lojaId,
+            nomeTrim,
+            categoriaTrim,
+            skuTrim.orEmpty(),
+            eanTrim.orEmpty(),
+            descricaoTrim.orEmpty(),
+            especificacoesJson.orEmpty(),
+            fotoTrim.orEmpty(),
+            modelosDistintos.joinToString(","),
+        ).joinToString("|")
+
+        loadJob?.cancel()
         _uiState.update { it.copy(isMutating = true, formError = null, errorMessage = null) }
         mutationJob = viewModelScope.launch {
-            val createPecaReq = CreatePecaRequest(
-                sku = skuTrim,
-                codigoEan = eanTrim,
-                nome = nomeTrim,
-                descricao = descricao?.trim()?.takeIf(String::isNotBlank),
-                categoria = categoriaTrim,
-                fotoPecaUrl = fotoPecaUrl?.trim()?.takeIf(String::isNotBlank),
-                especificacoes = especificacoes?.trim()?.takeIf(String::isNotBlank),
-                modelosMotoIds = modelosMotoIds.distinct().takeIf { it.isNotEmpty() },
-            )
+            val pecaExistente = pendingCreatedPeca?.takeIf { it.first == fingerprint }?.second
 
-            val novaPeca = when (val pecaResult = lojistaRepository.criarPeca(createPecaReq)) {
-                is ApiResult.Error -> {
-                    if (contaAtual() != contaId) return@launch
-                    _uiState.update { it.copy(isMutating = false, formError = pecaResult.message) }
-                    return@launch
+            val novaPeca = pecaExistente ?: run {
+                val createPecaReq = CreatePecaRequest(
+                    sku = skuTrim,
+                    codigoEan = eanTrim,
+                    nome = nomeTrim,
+                    descricao = descricaoTrim,
+                    categoria = categoriaTrim,
+                    fotoPecaUrl = fotoTrim,
+                    especificacoes = especificacoesJson,
+                    modelosMotoIds = modelosDistintos.takeIf { it.isNotEmpty() },
+                )
+
+                when (val pecaResult = lojistaRepository.criarPeca(createPecaReq)) {
+                    is ApiResult.Error -> {
+                        if (contaAtual() != contaId) return@launch
+                        _uiState.update { it.copy(isMutating = false, formError = pecaResult.message) }
+                        return@launch
+                    }
+                    is ApiResult.Success -> pecaResult.data
                 }
-                is ApiResult.Success -> pecaResult.data
             }
             if (contaAtual() != contaId) return@launch
 
+            pendingCreatedPeca = fingerprint to novaPeca
             _uiState.update { state ->
                 state.copy(
                     pecasCatalogo = (listOf(novaPeca) + state.pecasCatalogo).distinctBy { it.id },
@@ -900,6 +946,9 @@ class LojistaViewModel(
                 }
 
                 is ApiResult.Success -> {
+                    if (pendingCreatedPeca?.first == fingerprint) {
+                        pendingCreatedPeca = null
+                    }
                     if (contaAtual() != contaId) return@launch
                     atualizarDashboardEEstoque(contaId, lojaId)
                     if (contaAtual() != contaId) return@launch
@@ -961,6 +1010,7 @@ class LojistaViewModel(
             else -> lojaAtual.latitude to lojaAtual.longitude
         }
 
+        loadJob?.cancel()
         _uiState.update { it.copy(isMutating = true, formError = null, errorMessage = null) }
         mutationJob = viewModelScope.launch {
             val request = UpdateLojaRequest(

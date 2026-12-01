@@ -48,6 +48,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -73,7 +74,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.util.Locale
 
-private const val MAX_GALERIA_FOTOS = 6
+private const val MAX_GALERIA_FOTOS = 12
 
 private data class TimeEditorTarget(
     val dayIndex: Int,
@@ -111,14 +112,29 @@ fun LojistaPerfilTab(
     var ativa by rememberSaveable(loja.id) { mutableStateOf(loja.ativa) }
     var fotoPerfil by remember(loja.id) { mutableStateOf(loja.fotoPerfilUrl) }
     var galeriaFotos by remember(loja.id) {
-        mutableStateOf(loja.galeriaFotosUrls.orEmpty().filter(String::isNotBlank).take(MAX_GALERIA_FOTOS))
+        mutableStateOf(loja.galeriaFotosUrls.orEmpty().filter(String::isNotBlank))
     }
     var horarios by remember(loja.id) { mutableStateOf(parseHorariosEditor(loja.horariosFuncionamento)) }
 
     var isEncoding by remember { mutableStateOf(false) }
     var erroImagem by remember { mutableStateOf<String?>(null) }
-    var pickerTarget by remember { mutableStateOf<String?>(null) }
+    var pickerTarget by rememberSaveable(loja.id) { mutableStateOf<String?>(null) }
     var timeTarget by remember { mutableStateOf<TimeEditorTarget?>(null) }
+
+    LaunchedEffect(loja) {
+        if (!state.isMutating) {
+            nomeFantasia = loja.nomeFantasia
+            cnpj = loja.cnpj.orEmpty()
+            telefone = loja.telefoneContato.orEmpty()
+            emailContato = loja.emailContato.orEmpty()
+            endereco = loja.enderecoCompleto
+            coordenadasSelecionadas = null
+            ativa = loja.ativa
+            fotoPerfil = loja.fotoPerfilUrl
+            galeriaFotos = loja.galeriaFotosUrls.orEmpty().filter(String::isNotBlank)
+            horarios = parseHorariosEditor(loja.horariosFuncionamento)
+        }
+    }
 
     val resolver = LocalContext.current.contentResolver
     val scope = rememberCoroutineScope()

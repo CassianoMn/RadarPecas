@@ -520,6 +520,122 @@ class LojistaViewModelTest {
     }
 
     @Test
+    fun criarNovaPecaSerializaEspecificacoesEReaproveitaPecaNoRetry() = runTest {
+        val loja = lojaFixture()
+        val listaEstoque = mutableListOf<EstoqueItemDto>()
+        var criarPecaCalls = 0
+        var adicionarEstoqueCalls = 0
+        var especificacoesCapturada: String? = null
+
+        api.onObterMinhaLoja = { respostaOk(loja) }
+        api.onObterDashboardLojista = { respostaOk(dashboardLojistaFixture(loja.id)) }
+        api.onListarEstoqueLoja = { _, _, _, _, _ -> respostaOk(PagedResult(items = listaEstoque.toList())) }
+        api.onCriarPeca = { req ->
+            criarPecaCalls++
+            especificacoesCapturada = req.especificacoes
+            respostaOk(pecaFixture(id = 77, nome = req.nome).copy(especificacoes = req.especificacoes))
+        }
+        api.onAdicionarEstoque = { req ->
+            adicionarEstoqueCalls++
+            if (adicionarEstoqueCalls == 1) {
+                throw httpException(500, """{"success":false,"message":"Falha temporária ao adicionar estoque"}""")
+            }
+            assertEquals(77, req.pecaId)
+            val novoItem = estoqueItemFixture(id = "est-77", pecaId = 77, nomePeca = "Óleo Motor", precoVenda = req.precoVenda)
+            listaEstoque += novoItem
+            respostaOk(novoItem)
+        }
+
+        criarViewModel()
+        runCurrent()
+
+        var ok = false
+        viewModel.criarNovaPecaEAdicionarAoEstoque(
+            nome = "Óleo Motor",
+            categoria = "Lubrificantes",
+            sku = null,
+            codigoEan = null,
+            descricao = null,
+            especificacoes = "10W-30 Semissintetico 1L",
+            fotoPecaUrl = null,
+            modelosMotoIds = emptyList(),
+            quantidade = 5,
+            alertaMinimo = 1,
+            precoVenda = 42.0,
+            emPromocao = false,
+            precoPromocional = null,
+            dataInicioIso = null,
+            dataFimIso = null,
+        ) { ok = true }
+        runCurrent()
+
+        assertFalse(ok)
+        assertEquals(1, criarPecaCalls)
+        assertEquals(1, adicionarEstoqueCalls)
+        assertEquals("""{"detalhes":"10W-30 Semissintetico 1L"}""", especificacoesCapturada)
+        assertNotNull(viewModel.uiState.value.formError)
+
+        // Retry após erro no estoque reaproveita a peça recém-criada sem duplicar POST /api/pecas
+        viewModel.criarNovaPecaEAdicionarAoEstoque(
+            nome = "Óleo Motor",
+            categoria = "Lubrificantes",
+            sku = null,
+            codigoEan = null,
+            descricao = null,
+            especificacoes = "10W-30 Semissintetico 1L",
+            fotoPecaUrl = null,
+            modelosMotoIds = emptyList(),
+            quantidade = 5,
+            alertaMinimo = 1,
+            precoVenda = 42.0,
+            emPromocao = false,
+            precoPromocional = null,
+            dataInicioIso = null,
+            dataFimIso = null,
+        ) { ok = true }
+        runCurrent()
+
+        assertTrue(ok)
+        assertEquals(1, criarPecaCalls)
+        assertEquals(2, adicionarEstoqueCalls)
+        assertEquals(1, viewModel.uiState.value.estoque.size)
+    }
+
+    @Test
+    fun atualizarFotoPecaSincronizaDashboardECategoriasAlinhadas() = runTest {
+        val loja = lojaFixture()
+        val itemCritico = estoqueItemFixture(id = "est-crit", pecaId = 10, quantidadeEstoque = 1, alertaEstoqueMinimo = 3)
+        val procurado = ItemMaisProcuradoRegiaoDto(pecaId = 10, nomePeca = "Pastilha", categoria = "Freios")
+        val pecaDetalhe = PecaDetalheDto(id = 10, nome = "Pastilha", categoria = "Freios")
+
+        api.onObterMinhaLoja = { respostaOk(loja) }
+        api.onObterDashboardLojista = {
+            respostaOk(dashboardLojistaFixture(loja.id, itensCritico = listOf(itemCritico), procurados = listOf(procurado)))
+        }
+        api.onListarEstoqueLoja = { _, _, _, _, _ -> respostaOk(PagedResult(items = listOf(itemCritico))) }
+        api.onListarCategorias = { respostaOk(listOf("Freios", "Lubrificantes")) }
+        api.onObterPeca = { respostaOk(pecaDetalhe) }
+        api.onAtualizarPeca = { id, req ->
+            respostaOk(pecaFixture(id = id).copy(fotoPecaUrl = req.fotoPecaUrl))
+        }
+
+        criarViewModel()
+        runCurrent()
+
+        assertFalse("Motor e Filtros" in viewModel.uiState.value.categorias)
+        assertEquals("Freios", viewModel.uiState.value.categorias[0])
+        assertEquals("Lubrificantes", viewModel.uiState.value.categorias[1])
+
+        viewModel.atualizarFotoPeca(10, "data:image/jpeg;base64,NOVA")
+        runCurrent()
+
+        val state = viewModel.uiState.value
+        assertEquals("data:image/jpeg;base64,NOVA", state.estoque.single().fotoPecaUrl)
+        assertEquals("data:image/jpeg;base64,NOVA", state.dashboard?.itensEstoqueCritico?.single()?.fotoPecaUrl)
+        assertEquals("data:image/jpeg;base64,NOVA", state.dashboard?.maisProcuradosRegiao?.single()?.fotoPecaUrl)
+    }
+
+    @Test
     fun logoutLimpaEstadoDoPainel() = runTest {
         val loja = lojaFixture()
         api.onObterMinhaLoja = { respostaOk(loja) }

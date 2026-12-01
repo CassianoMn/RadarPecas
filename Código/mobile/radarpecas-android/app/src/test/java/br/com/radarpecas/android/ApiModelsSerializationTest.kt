@@ -262,6 +262,7 @@ class ApiModelsSerializationTest {
                 "maisProcuradosRegiao": [
                   {
                     "pecaId": 7, "nomePeca": "Óleo Mobil 4T", "categoria": "Lubrificantes",
+                    "fotoPecaUrl": "/seed/oleo-mobil.webp",
                     "compatibilidadeResumo": "Universal", "totalBuscas7d": 180,
                     "crescimentoPercentual": 25, "quantidadeEstoqueLoja": 0,
                     "estoqueIdLoja": null, "precoVendaLoja": null
@@ -276,6 +277,7 @@ class ApiModelsSerializationTest {
         assertEquals(53, dash.buscasRadar24h)
         assertEquals("Kit Relação", dash.ofertasMaisAcessadas.single().nomePeca)
         assertEquals(25, dash.maisProcuradosRegiao.single().crescimentoPercentual)
+        assertEquals("/seed/oleo-mobil.webp", dash.maisProcuradosRegiao.single().fotoPecaUrl)
 
         val pecaResult = NetworkModule.json.decodeFromString<ApiResponse<PecaDetalheDto>>(
             """

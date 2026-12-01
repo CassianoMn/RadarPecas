@@ -322,6 +322,7 @@ data class ItemMaisProcuradoRegiaoDto(
     val pecaId: Int,
     val nomePeca: String,
     val categoria: String = "",
+    val fotoPecaUrl: String? = null,
     val compatibilidadeResumo: String = "Universal",
     val totalBuscas7d: Int = 0,
     val crescimentoPercentual: Int = 0,

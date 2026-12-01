@@ -397,3 +397,39 @@ fun calcularPrecoComDesconto(precoVenda: Double, descontoPct: Int): Double {
     val raw = precoVenda * (1.0 - descontoPct / 100.0)
     return (raw * 100.0).roundToInt() / 100.0
 }
+
+/**
+ * Garante um JSON objeto válido para `pecas.especificacoes` (coluna `JSONB` no PostgreSQL):
+ * - vazio/branco -> `null`
+ * - JSON objeto válido -> preservado
+ * - linhas `chave: valor` -> `{ "chave": "valor", ... }`
+ * - texto livre -> `{ "detalhes": "<texto>" }`
+ */
+fun serializeEspecificacoesJson(raw: String?): String? {
+    val trimmed = raw?.trim()?.takeIf(String::isNotBlank) ?: return null
+
+    if (trimmed.startsWith("{")) {
+        runCatching {
+            val parsed = NetworkModule.json.parseToJsonElement(trimmed)
+            if (parsed is JsonObject) {
+                return NetworkModule.json.encodeToString(JsonObject.serializer(), parsed)
+            }
+        }
+    }
+
+    val lines = trimmed.lines().map(String::trim).filter(String::isNotBlank)
+    val pairs = lines.mapNotNull { line ->
+        val idx = line.indexOf(':')
+        if (idx <= 0 || idx >= line.lastIndex) return@mapNotNull null
+        val key = line.substring(0, idx).trim()
+        val value = line.substring(idx + 1).trim()
+        if (key.isBlank() || value.isBlank()) null else key to value
+    }
+
+    val jsonObject = if (pairs.size == lines.size && pairs.isNotEmpty()) {
+        JsonObject(pairs.associate { (k, v) -> k to JsonPrimitive(v) })
+    } else {
+        JsonObject(mapOf("detalhes" to JsonPrimitive(trimmed)))
+    }
+    return NetworkModule.json.encodeToString(JsonObject.serializer(), jsonObject)
+}

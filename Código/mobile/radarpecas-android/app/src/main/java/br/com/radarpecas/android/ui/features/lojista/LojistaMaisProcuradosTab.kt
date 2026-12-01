@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
@@ -31,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -38,6 +40,7 @@ import br.com.radarpecas.android.core.network.EstoqueItemDto
 import br.com.radarpecas.android.core.network.ItemMaisProcuradoRegiaoDto
 import br.com.radarpecas.android.core.util.formatCurrencyBrl
 import br.com.radarpecas.android.ui.components.EmptyState
+import br.com.radarpecas.android.ui.components.RadarAsyncImage
 import br.com.radarpecas.android.ui.components.RadarCard
 import kotlin.math.roundToInt
 
@@ -221,20 +224,42 @@ private fun MaisProcuradoCard(
                 }
             }
 
-            Text(
-                text = item.nomePeca,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (!item.fotoPecaUrl.isNullOrBlank()) {
+                    RadarAsyncImage(
+                        rawUrl = item.fotoPecaUrl,
+                        contentDescription = item.nomePeca,
+                        placeholderIcon = Icons.Default.Build,
+                        categoryHint = item.categoria,
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(RoundedCornerShape(10.dp)),
+                    )
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = item.nomePeca,
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
 
-            Text(
-                text = "Compatível: ${item.compatibilidadeResumo}",
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+                    Text(
+                        text = "Compatível: ${item.compatibilidadeResumo}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),

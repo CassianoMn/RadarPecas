@@ -244,7 +244,7 @@ fun LojistaScreen(
                     LojistaSecao.entries.forEach { secao ->
                         val countSuffix = when (secao) {
                             LojistaSecao.ESTOQUE -> " (${state.estoque.size})"
-                            LojistaSecao.OFERTAS -> " (${state.ofertasAtivas.size})"
+                            LojistaSecao.OFERTAS -> " (${state.estoque.count { it.emPromocao || it.promocaoAtiva }})"
                             else -> ""
                         }
                         Tab(
@@ -630,6 +630,7 @@ private fun EditarEstoqueBottomSheet(
     onAbrirOferta: () -> Unit,
 ) {
     var quantidade by rememberSaveable(item.id) { mutableIntStateOf(item.quantidadeEstoque) }
+    var quantidadeTexto by rememberSaveable(item.id) { mutableStateOf(item.quantidadeEstoque.toString()) }
     var alertaTexto by rememberSaveable(item.id) { mutableStateOf(item.alertaEstoqueMinimo.toString()) }
     var precoTexto by rememberSaveable(item.id) { mutableStateOf(formatDecimalInput(item.precoVenda)) }
     var erroLocal by remember { mutableStateOf<String?>(null) }
@@ -741,7 +742,7 @@ private fun EditarEstoqueBottomSheet(
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-            // Quantidade com botões - / +
+            // Quantidade com botões - / + e campo numérico sincronizado
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -750,21 +751,38 @@ private fun EditarEstoqueBottomSheet(
                 Text("Quantidade em estoque", style = MaterialTheme.typography.titleSmall)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     FilledTonalIconButton(
-                        onClick = { if (quantidade > 0) quantidade-- },
+                        onClick = {
+                            if (quantidade > 0) {
+                                quantidade--
+                                quantidadeTexto = quantidade.toString()
+                            }
+                        },
                         enabled = habilitado && quantidade > 0,
                     ) {
                         Icon(Icons.Default.Remove, contentDescription = "Diminuir")
                     }
-                    Text(
-                        text = quantidade.toString(),
-                        style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
-                        fontWeight = FontWeight.Bold,
+                    OutlinedTextField(
+                        value = quantidadeTexto,
+                        onValueChange = { raw ->
+                            val digits = raw.filter(Char::isDigit).take(6)
+                            quantidadeTexto = digits
+                            quantidade = digits.toIntOrNull() ?: 0
+                        },
+                        singleLine = true,
+                        enabled = habilitado,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        shape = RoundedCornerShape(12.dp),
+                        textStyle = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                        modifier = Modifier.width(84.dp),
                     )
                     FilledTonalIconButton(
-                        onClick = { quantidade++ },
+                        onClick = {
+                            quantidade++
+                            quantidadeTexto = quantidade.toString()
+                        },
                         enabled = habilitado,
                     ) {
                         Icon(Icons.Default.Add, contentDescription = "Aumentar")
@@ -808,15 +826,17 @@ private fun EditarEstoqueBottomSheet(
 
             Button(
                 onClick = {
+                    val qtdParsed = quantidadeTexto.trim().toIntOrNull()
                     val alerta = alertaTexto.trim().toIntOrNull()
                     val preco = parseDecimalInput(precoTexto)
                     erroLocal = when {
+                        qtdParsed == null || qtdParsed < 0 -> "Informe uma quantidade válida (>= 0)."
                         alerta == null || alerta < 0 -> "Informe um alerta mínimo válido (>= 0)."
                         preco == null || preco <= 0.0 -> "Informe um preço de venda maior que zero."
                         else -> null
                     }
-                    if (erroLocal == null && alerta != null && preco != null) {
-                        onSalvarEstoque(quantidade, alerta, preco)
+                    if (erroLocal == null && qtdParsed != null && alerta != null && preco != null) {
+                        onSalvarEstoque(qtdParsed, alerta, preco)
                     }
                 },
                 enabled = habilitado,
