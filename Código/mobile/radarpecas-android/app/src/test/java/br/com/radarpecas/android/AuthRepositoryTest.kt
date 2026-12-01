@@ -8,6 +8,10 @@ import br.com.radarpecas.android.core.network.LoginResponse
 import br.com.radarpecas.android.core.network.UpdateProfileRequest
 import br.com.radarpecas.android.core.network.UserProfileDto
 import br.com.radarpecas.android.core.network.safeApiCall
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody.Companion.toResponseBody
@@ -163,6 +167,54 @@ class AuthRepositoryTest {
         val esperada = original.copy(nome = profile.nome, email = profile.email)
         assertEquals(esperada, sessions.getSession())
         assertEquals(esperada, repository.session.value)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun getProfileDisparadoReentranteAposLoginNaoFalhaPorSessaoMudou() = runTest {
+        val sessao = sessaoFixture("usuario-reentrante")
+        val profile = UserProfileDto(
+            id = sessao.userId,
+            nome = sessao.nome,
+            email = sessao.email,
+            tipoUsuario = sessao.tipoUsuario,
+            dataCadastro = "2026-11-30T10:00:00Z",
+        )
+        val profileGate = CompletableDeferred<ApiResponse<UserProfileDto>>()
+        val api = FakeRadarPecasApi().apply {
+            onLogin = {
+                respostaOk(
+                    LoginResponse(
+                        token = sessao.accessToken,
+                        refreshToken = sessao.refreshToken,
+                        userId = sessao.userId,
+                        nome = sessao.nome,
+                        email = sessao.email,
+                        tipoUsuario = sessao.tipoUsuario,
+                    ),
+                )
+            }
+            onGetProfile = { profileGate.await() }
+        }
+        val repository = AuthRepository(api, InMemorySessionHolder(), InMemoryActiveMotoStorage())
+
+        var profileResult: ApiResult<UserProfileDto>? = null
+        val collector = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            repository.session.collect { current ->
+                if (current != null && profileResult == null) {
+                    profileResult = repository.getProfile()
+                }
+            }
+        }
+
+        val loginResult = repository.login(LoginRequest(sessao.email, "Moto#2026"))
+        assertEquals(ApiResult.Success(sessao), loginResult)
+
+        profileGate.complete(respostaOk(profile))
+        testScheduler.advanceUntilIdle()
+        collector.cancel()
+
+        assertEquals(ApiResult.Success(profile), profileResult)
     }
 
     private fun httpException(code: Int, body: String) = HttpException(

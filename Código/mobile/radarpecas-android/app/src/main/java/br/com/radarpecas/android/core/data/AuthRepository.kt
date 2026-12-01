@@ -88,8 +88,8 @@ class AuthRepository private constructor(
                         activeMotoStore.clear()
                     }
                     sessions.saveSession(authenticated)
-                    mutableSession.value = authenticated
                     sessionVersion++
+                    mutableSession.value = authenticated
                     ApiResult.Success(authenticated, result.message)
                 }
             }
