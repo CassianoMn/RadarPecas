@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Email
@@ -73,6 +74,7 @@ fun PerfilScreen(
     onOpenLogin: () -> Unit,
     onOpenCadastro: () -> Unit,
     onOpenGaragem: () -> Unit,
+    onOpenLojista: (() -> Unit)? = null,
     onReplayWelcome: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
@@ -151,7 +153,7 @@ fun PerfilScreen(
             )
         } else {
             key(session.userId) {
-                PerfilAutenticado(session, state, viewModel, onOpenGaragem, onReplayWelcome)
+                PerfilAutenticado(session, state, viewModel, onOpenGaragem, onOpenLojista, onReplayWelcome)
             }
         }
     }
@@ -197,6 +199,7 @@ private fun PerfilAutenticado(
     state: AuthUiState,
     viewModel: AuthViewModel,
     onOpenGaragem: () -> Unit,
+    onOpenLojista: (() -> Unit)? = null,
     onReplayWelcome: (() -> Unit)? = null,
 ) {
     val profile = state.profile?.takeIf { it.id == session.userId }
@@ -207,6 +210,10 @@ private fun PerfilAutenticado(
     var confirmarSaida by rememberSaveable { mutableStateOf(false) }
 
     PerfilCabecalhoCard(nome, email, tipo, loja)
+
+    if (tipo.equals("LOJISTA", ignoreCase = true) && onOpenLojista != null) {
+        PainelLojistaAtalhoCard(nomeLoja = loja, onClick = onOpenLojista)
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Garagem Virtual", style = MaterialTheme.typography.titleMedium)
@@ -263,6 +270,68 @@ private fun PerfilAutenticado(
             },
             dismissButton = { TextButton(onClick = { confirmarSaida = false }) { Text("Cancelar") } },
         )
+    }
+}
+
+@Composable
+private fun PainelLojistaAtalhoCard(
+    nomeLoja: String?,
+    onClick: () -> Unit,
+) {
+    RadarCard(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onClick,
+        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+        borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.size(42.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Default.Storefront,
+                        contentDescription = null,
+                        modifier = Modifier.size(21.dp),
+                    )
+                }
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = "Painel do Lojista",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = if (!nomeLoja.isNullOrBlank()) {
+                        "Gerencie $nomeLoja, estoque e ofertas"
+                    } else {
+                        "Gerencie estoque, ofertas e dados da loja"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+            )
+        }
     }
 }
 

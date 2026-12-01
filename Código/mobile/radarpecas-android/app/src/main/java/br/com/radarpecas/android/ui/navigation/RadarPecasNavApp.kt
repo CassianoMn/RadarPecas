@@ -23,10 +23,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.TwoWheeler
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material.icons.outlined.TwoWheeler
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -46,7 +48,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -69,6 +73,10 @@ import br.com.radarpecas.android.ui.features.garagem.GaragemViewModel
 import br.com.radarpecas.android.ui.features.garagem.MotoFormScreen
 import br.com.radarpecas.android.ui.features.loja.LojaDetalheScreen
 import br.com.radarpecas.android.ui.features.loja.LojaDetalheViewModel
+import br.com.radarpecas.android.ui.features.lojista.LojistaNovoProdutoScreen
+import br.com.radarpecas.android.ui.features.lojista.LojistaOfertaFormScreen
+import br.com.radarpecas.android.ui.features.lojista.LojistaScreen
+import br.com.radarpecas.android.ui.features.lojista.LojistaViewModel
 import br.com.radarpecas.android.ui.features.mapa.MapaScreen
 import br.com.radarpecas.android.ui.features.mapa.MapaViewModel
 import br.com.radarpecas.android.ui.features.oferta.OfertaDetalheScreen
@@ -82,6 +90,13 @@ private data class BottomTab(
     val unselectedIcon: ImageVector,
 )
 
+private val lojistaTab = BottomTab(
+    route = AppRoutes.LOJISTA,
+    label = "Painel",
+    selectedIcon = Icons.Filled.Storefront,
+    unselectedIcon = Icons.Outlined.Storefront,
+)
+
 private val bottomTabs = listOf(
     BottomTab(AppRoutes.MAPA, "Mapa", Icons.Filled.Map, Icons.Outlined.Map),
     BottomTab(AppRoutes.EXPLORAR, "Explorar", Icons.Filled.Search, Icons.Outlined.Search),
@@ -89,22 +104,32 @@ private val bottomTabs = listOf(
     BottomTab(AppRoutes.PERFIL, "Perfil", Icons.Filled.Person, Icons.Outlined.Person),
 )
 
-private val topLevelRoutes = bottomTabs.map(BottomTab::route).toSet()
-private val tabOrder = bottomTabs.mapIndexed { index, tab -> tab.route to index }.toMap()
-
 @Composable
 fun RadarPecasNavApp(container: AppContainer) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
+    val session by container.authRepository.session.collectAsStateWithLifecycle()
+    val isLojista = session?.isLojista == true
+
+    val activeTabs = remember(isLojista) {
+        if (isLojista) listOf(lojistaTab) + bottomTabs else bottomTabs
+    }
+    val topLevelRoutes = remember(activeTabs) { activeTabs.map(BottomTab::route).toSet() }
+    val tabOrder = remember(activeTabs) { activeTabs.mapIndexed { index, tab -> tab.route to index }.toMap() }
 
     val startDestination = remember {
+        val currentSession = container.authRepository.session.value
         AppRoutes.resolveStartDestination(
             hasSeenWelcome = container.onboardingStore.hasSeenWelcome.value,
-            isAuthenticated = container.authRepository.session.value != null,
+            isAuthenticated = currentSession != null,
+            isLojista = currentSession?.isLojista == true,
         )
     }
 
+    val lojistaViewModel: LojistaViewModel = viewModel(
+        factory = LojistaViewModel.factory(container.lojistaRepository, container.authRepository),
+    )
     val mapaViewModel: MapaViewModel = viewModel(
         factory = MapaViewModel.factory(container.lojaRepository, container.locationState),
     )
@@ -143,9 +168,19 @@ fun RadarPecasNavApp(container: AppContainer) {
         }
     }
 
+    LaunchedEffect(isLojista, currentRoute) {
+        if (!isLojista && currentRoute?.startsWith(AppRoutes.LOJISTA) == true) {
+            navController.navigate(AppRoutes.MAPA) {
+                popUpTo(0) { inclusive = true }
+                launchSingleTop = true
+            }
+        }
+    }
+
     fun navigateTopLevel(route: String) {
+        val rootRoute = if (isLojista) AppRoutes.LOJISTA else AppRoutes.MAPA
         navController.navigate(route) {
-            popUpTo(AppRoutes.MAPA) {
+            popUpTo(rootRoute) {
                 saveState = true
             }
             launchSingleTop = true
@@ -158,6 +193,23 @@ fun RadarPecasNavApp(container: AppContainer) {
         navController.navigate(AppRoutes.MAPA) {
             popUpTo(0) { inclusive = true }
             launchSingleTop = true
+        }
+    }
+
+    fun handleAuthSuccess(fromWelcome: Boolean) {
+        if (fromWelcome) {
+            container.onboardingStore.markWelcomeSeen()
+        }
+        val autenticadoComoLojista = container.authRepository.session.value?.isLojista == true
+        when {
+            autenticadoComoLojista -> {
+                navController.navigate(AppRoutes.LOJISTA) {
+                    popUpTo(0) { inclusive = true }
+                    launchSingleTop = true
+                }
+            }
+            fromWelcome -> enterAppFromWelcome()
+            else -> navController.popBackStack()
         }
     }
 
@@ -178,7 +230,7 @@ fun RadarPecasNavApp(container: AppContainer) {
                         containerColor = MaterialTheme.colorScheme.surface,
                         tonalElevation = 0.dp,
                     ) {
-                        bottomTabs.forEach { tab ->
+                        activeTabs.forEach { tab ->
                             val selected = currentRoute == tab.route
                             val iconScale by animateFloatAsState(
                                 targetValue = if (selected) 1.12f else 1f,
@@ -201,7 +253,14 @@ fun RadarPecasNavApp(container: AppContainer) {
                                         },
                                     )
                                 },
-                                label = { Text(tab.label) },
+                                label = {
+                                    Text(
+                                        text = tab.label,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                },
                                 colors = NavigationBarItemDefaults.colors(
                                     selectedIconColor = MaterialTheme.colorScheme.primary,
                                     selectedTextColor = MaterialTheme.colorScheme.primary,
@@ -315,6 +374,78 @@ fun RadarPecasNavApp(container: AppContainer) {
                     )
                 }
 
+                composable(AppRoutes.LOJISTA) {
+                    LojistaScreen(
+                        viewModel = lojistaViewModel,
+                        onOpenLogin = { navController.navigate(AppRoutes.LOGIN) },
+                        onOpenLojaPublica = { lojaId -> navController.navigate(AppRoutes.lojaDetalhe(lojaId)) },
+                        onOpenOferta = { estoqueId -> navController.navigate(AppRoutes.ofertaDetalhe(estoqueId)) },
+                        onOpenNovoProduto = { pecaId -> navController.navigate(AppRoutes.lojistaNovoProduto(pecaId)) },
+                        onOpenConfigurarOferta = { estoqueId -> navController.navigate(AppRoutes.lojistaOferta(estoqueId)) },
+                    )
+                }
+
+                composable(
+                    route = AppRoutes.LOJISTA_NOVO_PRODUTO_ROUTE_PATTERN,
+                    arguments = listOf(
+                        navArgument("pecaId") {
+                            type = NavType.IntType
+                            defaultValue = -1
+                        },
+                    ),
+                    enterTransition = {
+                        slideIntoContainer(
+                            AnimatedContentTransitionScope.SlideDirection.Start,
+                            animationSpec = tween(280, easing = FastOutSlowInEasing),
+                        ) + fadeIn(tween(200))
+                    },
+                    popExitTransition = {
+                        slideOutOfContainer(
+                            AnimatedContentTransitionScope.SlideDirection.End,
+                            animationSpec = tween(250, easing = FastOutSlowInEasing),
+                        ) + fadeOut(tween(180))
+                    },
+                ) { entry ->
+                    val pecaId = entry.arguments?.getInt("pecaId")?.takeIf { it > 0 }
+                    LojistaNovoProdutoScreen(
+                        pecaIdInicial = pecaId,
+                        viewModel = lojistaViewModel,
+                        onBack = { navController.popBackStack() },
+                        onSaved = { navController.popBackStack() },
+                    )
+                }
+
+                composable(
+                    route = AppRoutes.LOJISTA_OFERTA_ROUTE_PATTERN,
+                    arguments = listOf(
+                        navArgument("estoqueId") {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        },
+                    ),
+                    enterTransition = {
+                        slideIntoContainer(
+                            AnimatedContentTransitionScope.SlideDirection.Start,
+                            animationSpec = tween(280, easing = FastOutSlowInEasing),
+                        ) + fadeIn(tween(200))
+                    },
+                    popExitTransition = {
+                        slideOutOfContainer(
+                            AnimatedContentTransitionScope.SlideDirection.End,
+                            animationSpec = tween(250, easing = FastOutSlowInEasing),
+                        ) + fadeOut(tween(180))
+                    },
+                ) { entry ->
+                    val estoqueId = entry.arguments?.getString("estoqueId")?.takeIf(String::isNotBlank)
+                    LojistaOfertaFormScreen(
+                        estoqueIdInicial = estoqueId,
+                        viewModel = lojistaViewModel,
+                        onBack = { navController.popBackStack() },
+                        onSaved = { navController.popBackStack() },
+                    )
+                }
+
                 composable(AppRoutes.MAPA) {
                     MapaScreen(
                         viewModel = mapaViewModel,
@@ -346,6 +477,7 @@ fun RadarPecasNavApp(container: AppContainer) {
                         onOpenLogin = { navController.navigate(AppRoutes.LOGIN) },
                         onOpenCadastro = { navController.navigate(AppRoutes.CADASTRO) },
                         onOpenGaragem = { navigateTopLevel(AppRoutes.GARAGEM) },
+                        onOpenLojista = { navigateTopLevel(AppRoutes.LOJISTA) },
                         onReplayWelcome = {
                             navController.navigate(AppRoutes.WELCOME_REPLAY)
                         },
@@ -446,9 +578,7 @@ fun RadarPecasNavApp(container: AppContainer) {
                     LoginScreen(
                         viewModel = authViewModel,
                         onBack = { navController.popBackStack() },
-                        onSuccess = {
-                            if (fromWelcome) enterAppFromWelcome() else navController.popBackStack()
-                        },
+                        onSuccess = { handleAuthSuccess(fromWelcome) },
                         onOpenCadastro = {
                             val target = if (fromWelcome) AppRoutes.CADASTRO_FROM_WELCOME else AppRoutes.CADASTRO
                             navController.navigate(target) {
@@ -483,9 +613,7 @@ fun RadarPecasNavApp(container: AppContainer) {
                     CadastroScreen(
                         viewModel = authViewModel,
                         onBack = { navController.popBackStack() },
-                        onSuccess = {
-                            if (fromWelcome) enterAppFromWelcome() else navController.popBackStack()
-                        },
+                        onSuccess = { handleAuthSuccess(fromWelcome) },
                         onOpenLogin = {
                             val target = if (fromWelcome) AppRoutes.LOGIN_FROM_WELCOME else AppRoutes.LOGIN
                             navController.navigate(target) {

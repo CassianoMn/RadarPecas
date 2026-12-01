@@ -38,6 +38,21 @@ interface RadarPecasApi {
     suspend fun updateProfile(@Body request: UpdateProfileRequest): ApiResponse<UserProfileDto>
 
     // Lojas
+    @GET("lojas/minha-loja")
+    suspend fun obterMinhaLoja(): ApiResponse<LojaDto>
+
+    @POST("lojas")
+    suspend fun criarLoja(@Body request: CreateLojaRequest): ApiResponse<LojaDto>
+
+    @PUT("lojas/{id}")
+    suspend fun atualizarLoja(
+        @Path("id") lojaId: String,
+        @Body request: UpdateLojaRequest,
+    ): ApiResponse<LojaDto>
+
+    @GET("lojas/{id}/dashboard")
+    suspend fun obterDashboardLojista(@Path("id") lojaId: String): ApiResponse<DashboardLojistaDto>
+
     @GET("lojas")
     suspend fun listarLojas(
         @Query("userLat") userLat: Double? = null,
@@ -117,6 +132,46 @@ interface RadarPecasApi {
 
     @GET("pecas/categorias")
     suspend fun listarCategorias(): ApiResponse<List<String>>
+
+    // Estoque & Peças (Lojista)
+    @POST("estoque")
+    suspend fun adicionarEstoque(@Body request: CreateEstoqueRequest): ApiResponse<EstoqueItemDto>
+
+    @PUT("estoque/{id}")
+    suspend fun atualizarEstoque(
+        @Path("id") estoqueId: String,
+        @Body request: UpdateEstoqueRequest,
+    ): ApiResponse<EstoqueItemDto>
+
+    @PUT("estoque/{id}/promocao")
+    suspend fun atualizarPromocao(
+        @Path("id") estoqueId: String,
+        @Body request: AtualizarPromocaoRequest,
+    ): ApiResponse<EstoqueItemDto>
+
+    @DELETE("estoque/{id}")
+    suspend fun removerEstoque(@Path("id") estoqueId: String): ApiResponse<Boolean>
+
+    @GET("pecas")
+    suspend fun listarPecas(
+        @Query("termo") termo: String? = null,
+        @Query("categoria") categoria: String? = null,
+        @Query("modeloMotoId") modeloMotoId: Int? = null,
+        @Query("page") page: Int = 1,
+        @Query("pageSize") pageSize: Int = 100,
+    ): ApiResponse<PagedResult<PecaDto>>
+
+    @GET("pecas/{id}")
+    suspend fun obterPeca(@Path("id") pecaId: Int): ApiResponse<PecaDetalheDto>
+
+    @POST("pecas")
+    suspend fun criarPeca(@Body request: CreatePecaRequest): ApiResponse<PecaDto>
+
+    @PUT("pecas/{id}")
+    suspend fun atualizarPeca(
+        @Path("id") pecaId: Int,
+        @Body request: UpdatePecaRequest,
+    ): ApiResponse<PecaDto>
 
     // Garagem & Modelos
     @GET("garagem")

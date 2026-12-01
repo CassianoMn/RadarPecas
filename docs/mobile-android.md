@@ -57,7 +57,7 @@ Código/mobile/radarpecas-android/
     ├── core/
     │   ├── auth/SecureSessionStore.kt     # Criptografia AES-256-GCM via Android Keystore
     │   ├── config/AssetUrlResolver.kt     # Resolução de /seed/*.webp, https:// e data:image
-    │   ├── data/                          # Repositórios (Auth, Loja, Oferta, Garagem)
+    │   ├── data/                          # Repositórios (Auth, Loja, Lojista, Oferta, Garagem)
     │   ├── di/AppContainer.kt             # Contêiner leve de dependências
     │   ├── intent/ExternalIntents.kt      # Intents nativos de WhatsApp e rota (Maps/Waze)
     │   ├── location/                      # LocationProvider (GPS + fallback Itabaiana/SE) e LocationStateHolder
@@ -69,6 +69,7 @@ Código/mobile/radarpecas-android/
         ├── components/                    # OsmMapView (GeoJSON/SymbolLayer + mini-mapa) e CommonComponents
         ├── navigation/                    # AppRoutes e RadarPecasNavApp (NavHost + BottomBar + warmup)
         └── features/
+            ├── lojista/                   # Painel do Lojista (Resumo, Estoque, Ofertas, Procurados, Perfil, Novo Produto e Oferta)
             ├── mapa/                      # Mapa interativo, autocomplete de endereços, raio e bottom sheet
             ├── loja/                      # Detalhe da loja, estoque paginado e avaliações
             ├── explorar/                  # Explorar Produtos (/api/busca) com filtros e paginação infinita
@@ -90,7 +91,7 @@ Código/mobile/radarpecas-android/
 - [x] **Auth & Avaliações:** telas de Login, Cadastro (`MOTOCICLISTA` / `LOJISTA`), Perfil (edição e troca de senha) e envio de avaliações (`POST /api/lojas/{id}/avaliacoes`).
 
 ### Fase 2 — Recursos do Lojista e Diferenciais Nativos
-- [ ] **Painel do Lojista Mobile:** Resumo/KPIs (`GET /api/lojas/{id}/dashboard`), ajuste rápido de preço/estoque/promoção e aba Mais Procurados.
+- [x] **Painel do Lojista Mobile (Issue #62):** Resumo/KPIs (`GET /api/lojas/{id}/dashboard`), gestão de estoque/preço/foto da peça, Ofertas Ativas e configurador de promoção, aba Mais Procurados, cadastro de novo produto e edição completa do Perfil da Loja (horários, galeria e autocomplete de endereço).
 - [ ] **Leitor de Código de Barras EAN:** integração com CameraX + ML Kit Barcode Scanning vinculada ao campo `codigo_ean` de `pecas`.
 - [ ] **Offline & Cache Local:** Room para cache da Garagem Virtual e buscas recentes com sincronização automática.
 - [ ] **Upload de Imagens:** compressão WebP no cliente (ou futura migração para Supabase Storage).

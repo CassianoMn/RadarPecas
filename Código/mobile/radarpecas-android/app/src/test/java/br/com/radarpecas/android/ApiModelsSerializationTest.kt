@@ -1,7 +1,9 @@
 package br.com.radarpecas.android
 
 import br.com.radarpecas.android.core.network.ApiResponse
+import br.com.radarpecas.android.core.network.AtualizarPromocaoRequest
 import br.com.radarpecas.android.core.network.AvaliacoesResumoDto
+import br.com.radarpecas.android.core.network.DashboardLojistaDto
 import br.com.radarpecas.android.core.network.EstoqueItemDto
 import br.com.radarpecas.android.core.network.LocalizacaoSugestaoDto
 import br.com.radarpecas.android.core.network.LoginResponse
@@ -9,6 +11,8 @@ import br.com.radarpecas.android.core.network.NetworkModule
 import br.com.radarpecas.android.core.network.OfertaBuscaItemDto
 import br.com.radarpecas.android.core.network.OfertaDetalheDto
 import br.com.radarpecas.android.core.network.PagedResult
+import br.com.radarpecas.android.core.network.PecaDetalheDto
+import br.com.radarpecas.android.core.network.UpdateEstoqueRequest
 import br.com.radarpecas.android.core.network.UserProfileDto
 import kotlinx.serialization.builtins.ListSerializer
 import org.junit.Assert.assertEquals
@@ -232,5 +236,77 @@ class ApiModelsSerializationTest {
         assertEquals(-10.686, endereco.latitude, 0.001)
         assertNull(cidade.rua)
         assertNull(cidade.tipo)
+    }
+
+    @Test
+    fun deserializeDashboardLojistaAndPecaDetalhe() {
+        val dashResult = NetworkModule.json.decodeFromString<ApiResponse<DashboardLojistaDto>>(
+            """
+            {
+              "success": true,
+              "data": {
+                "lojaId": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+                "nomeLoja": "Itabaiana Motos",
+                "totalProdutosCadastrados": 14,
+                "totalItensEstoqueBaixo": 2,
+                "totalOfertasAtivas": 4,
+                "buscasRadar24h": 53,
+                "totalVisualizacoesOfertas": 290,
+                "totalCliquesOfertas": 41,
+                "mediaAvaliacaoLoja": 4.9,
+                "totalAvaliacoes": 28,
+                "itensEstoqueCritico": [],
+                "ofertasMaisAcessadas": [
+                  {"estoqueId": "est-1", "nomePeca": "Kit Relação", "preco": 119.90, "visualizacoes": 90, "cliques": 15}
+                ],
+                "maisProcuradosRegiao": [
+                  {
+                    "pecaId": 7, "nomePeca": "Óleo Mobil 4T", "categoria": "Lubrificantes",
+                    "compatibilidadeResumo": "Universal", "totalBuscas7d": 180,
+                    "crescimentoPercentual": 25, "quantidadeEstoqueLoja": 0,
+                    "estoqueIdLoja": null, "precoVendaLoja": null
+                  }
+                ]
+              }
+            }
+            """.trimIndent(),
+        )
+        val dash = requireNotNull(dashResult.data)
+        assertEquals(14, dash.totalProdutosCadastrados)
+        assertEquals(53, dash.buscasRadar24h)
+        assertEquals("Kit Relação", dash.ofertasMaisAcessadas.single().nomePeca)
+        assertEquals(25, dash.maisProcuradosRegiao.single().crescimentoPercentual)
+
+        val pecaResult = NetworkModule.json.decodeFromString<ApiResponse<PecaDetalheDto>>(
+            """
+            {
+              "success": true,
+              "data": {
+                "id": 7, "sku": "OIL-07", "codigoEan": "789000000007",
+                "nome": "Óleo Mobil 4T", "categoria": "Lubrificantes",
+                "compatibilidades": [{"id": 1, "marca": "Honda", "modelo": "CG 160"}]
+              }
+            }
+            """.trimIndent(),
+        )
+        val peca = requireNotNull(pecaResult.data)
+        assertEquals(7, peca.id)
+        assertEquals("CG 160", peca.compatibilidades.single().modelo)
+    }
+
+    @Test
+    fun serializePromoAndStockRequestsAlwaysIncludeZeroAndFalseFields() {
+        val encerrarJson = NetworkModule.json.encodeToString(
+            AtualizarPromocaoRequest.serializer(),
+            AtualizarPromocaoRequest(emPromocao = false),
+        )
+        assertTrue(encerrarJson.contains("\"emPromocao\":false"))
+
+        val zerarJson = NetworkModule.json.encodeToString(
+            UpdateEstoqueRequest.serializer(),
+            UpdateEstoqueRequest(quantidadeEstoque = 0, alertaEstoqueMinimo = 0, precoVenda = 49.9),
+        )
+        assertTrue(zerarJson.contains("\"quantidadeEstoque\":0"))
+        assertTrue(zerarJson.contains("\"alertaEstoqueMinimo\":0"))
     }
 }

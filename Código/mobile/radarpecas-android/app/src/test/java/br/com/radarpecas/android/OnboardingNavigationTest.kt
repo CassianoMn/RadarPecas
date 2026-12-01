@@ -29,4 +29,16 @@ class OnboardingNavigationTest {
             AppRoutes.resolveStartDestination(hasSeenWelcome = false, isAuthenticated = true),
         )
     }
+
+    @Test
+    fun lojistaAutenticadoAbrePainelLojistaDireto() {
+        assertEquals(
+            AppRoutes.LOJISTA,
+            AppRoutes.resolveStartDestination(hasSeenWelcome = true, isAuthenticated = true, isLojista = true),
+        )
+        assertEquals(
+            AppRoutes.LOJISTA,
+            AppRoutes.resolveStartDestination(hasSeenWelcome = false, isAuthenticated = true, isLojista = true),
+        )
+    }
 }

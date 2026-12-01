@@ -19,7 +19,10 @@ data class AuthSession(
     val tipoUsuario: String,
     val lojaId: String? = null,
     val nomeLoja: String? = null,
-)
+) {
+    val isLojista: Boolean
+        get() = tipoUsuario.equals("LOJISTA", ignoreCase = true)
+}
 
 /**
  * Armazena tokens JWT (access + refresh) cifrados via Android Keystore (AES-256-GCM)

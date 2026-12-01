@@ -306,3 +306,136 @@ data class CreateModeloMotoRequest(
 
 @Serializable
 data class SimpleSuccessResponse(val success: Boolean = false)
+
+// Módulo do Lojista
+@Serializable
+data class OfertaMaisAcessadaDto(
+    val estoqueId: String,
+    val nomePeca: String,
+    val preco: Double = 0.0,
+    val visualizacoes: Int = 0,
+    val cliques: Int = 0,
+)
+
+@Serializable
+data class ItemMaisProcuradoRegiaoDto(
+    val pecaId: Int,
+    val nomePeca: String,
+    val categoria: String = "",
+    val compatibilidadeResumo: String = "Universal",
+    val totalBuscas7d: Int = 0,
+    val crescimentoPercentual: Int = 0,
+    val quantidadeEstoqueLoja: Int = 0,
+    val estoqueIdLoja: String? = null,
+    val precoVendaLoja: Double? = null,
+)
+
+@Serializable
+data class DashboardLojistaDto(
+    val lojaId: String,
+    val nomeLoja: String = "",
+    val totalProdutosCadastrados: Int = 0,
+    val totalItensEstoqueBaixo: Int = 0,
+    val totalOfertasAtivas: Int = 0,
+    val buscasRadar24h: Int = 0,
+    val totalVisualizacoesOfertas: Int = 0,
+    val totalCliquesOfertas: Int = 0,
+    val mediaAvaliacaoLoja: Double = 5.0,
+    val totalAvaliacoes: Int = 0,
+    val itensEstoqueCritico: List<EstoqueItemDto> = emptyList(),
+    val ofertasMaisAcessadas: List<OfertaMaisAcessadaDto> = emptyList(),
+    val maisProcuradosRegiao: List<ItemMaisProcuradoRegiaoDto> = emptyList(),
+)
+
+@Serializable
+data class CreateLojaRequest(
+    val nomeFantasia: String,
+    val cnpj: String? = null,
+    val enderecoCompleto: String,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val telefoneContato: String? = null,
+    val emailContato: String? = null,
+    val horariosFuncionamento: String? = null,
+    val fotoPerfilUrl: String? = null,
+    val galeriaFotosUrls: List<String>? = null,
+)
+
+@Serializable
+data class UpdateLojaRequest(
+    val nomeFantasia: String,
+    val cnpj: String? = null,
+    val enderecoCompleto: String,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val telefoneContato: String? = null,
+    val emailContato: String? = null,
+    val horariosFuncionamento: String? = null,
+    val fotoPerfilUrl: String? = null,
+    val galeriaFotosUrls: List<String>? = null,
+    val ativa: Boolean? = null,
+)
+
+@Serializable
+data class CreateEstoqueRequest(
+    val lojaId: String,
+    val pecaId: Int,
+    val quantidadeEstoque: Int,
+    val alertaEstoqueMinimo: Int,
+    val precoVenda: Double,
+    val emPromocao: Boolean,
+    val precoPromocional: Double? = null,
+    val dataInicioPromocao: String? = null,
+    val dataFimPromocao: String? = null,
+)
+
+@Serializable
+data class UpdateEstoqueRequest(
+    val quantidadeEstoque: Int,
+    val alertaEstoqueMinimo: Int,
+    val precoVenda: Double,
+)
+
+@Serializable
+data class AtualizarPromocaoRequest(
+    val emPromocao: Boolean,
+    val precoPromocional: Double? = null,
+    val dataInicioPromocao: String? = null,
+    val dataFimPromocao: String? = null,
+)
+
+@Serializable
+data class PecaDetalheDto(
+    val id: Int,
+    val sku: String? = null,
+    val codigoEan: String? = null,
+    val nome: String,
+    val descricao: String? = null,
+    val categoria: String,
+    val fotoPecaUrl: String? = null,
+    val especificacoes: String? = null,
+    val compatibilidades: List<ModeloMotoDto> = emptyList(),
+)
+
+@Serializable
+data class CreatePecaRequest(
+    val sku: String? = null,
+    val codigoEan: String? = null,
+    val nome: String,
+    val descricao: String? = null,
+    val categoria: String,
+    val fotoPecaUrl: String? = null,
+    val especificacoes: String? = null,
+    val modelosMotoIds: List<Int>? = null,
+)
+
+@Serializable
+data class UpdatePecaRequest(
+    val sku: String? = null,
+    val codigoEan: String? = null,
+    val nome: String,
+    val descricao: String? = null,
+    val categoria: String,
+    val fotoPecaUrl: String? = null,
+    val especificacoes: String? = null,
+)
