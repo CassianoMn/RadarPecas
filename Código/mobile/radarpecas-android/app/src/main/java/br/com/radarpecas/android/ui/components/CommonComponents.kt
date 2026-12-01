@@ -402,16 +402,21 @@ fun RadarAsyncImage(
 ) {
     val context = LocalContext.current
     val resolved = remember(rawUrl) { AssetUrlResolver.resolve(rawUrl, BuildConfig.API_BASE_URL) }
-    if (resolved == null) {
+    val bundledFallback = remember(rawUrl) { AssetUrlResolver.resolveBundledSeedAsset(rawUrl) }
+    var useBundledFallback by remember(rawUrl) { mutableStateOf(false) }
+
+    val activeUrl = if (useBundledFallback && bundledFallback != null) bundledFallback else resolved
+
+    if (activeUrl == null) {
         CategoryArtworkPlaceholder(
             categoryHint = categoryHint,
             fallbackIcon = placeholderIcon,
             modifier = modifier,
         )
     } else {
-        val request = remember(resolved) {
+        val request = remember(activeUrl) {
             ImageRequest.Builder(context)
-                .data(resolved)
+                .data(activeUrl)
                 .crossfade(true)
                 .build()
         }
@@ -420,15 +425,24 @@ fun RadarAsyncImage(
             contentDescription = contentDescription,
             contentScale = contentScale,
             modifier = modifier,
+            onError = {
+                if (!useBundledFallback && bundledFallback != null) {
+                    useBundledFallback = true
+                }
+            },
             loading = {
                 ShimmerBox(modifier = Modifier.matchParentSize(), shape = RoundedCornerShape(0.dp))
             },
             error = {
-                CategoryArtworkPlaceholder(
-                    categoryHint = categoryHint,
-                    fallbackIcon = placeholderIcon,
-                    modifier = Modifier.matchParentSize(),
-                )
+                if (!useBundledFallback && bundledFallback != null) {
+                    ShimmerBox(modifier = Modifier.matchParentSize(), shape = RoundedCornerShape(0.dp))
+                } else {
+                    CategoryArtworkPlaceholder(
+                        categoryHint = categoryHint,
+                        fallbackIcon = placeholderIcon,
+                        modifier = Modifier.matchParentSize(),
+                    )
+                }
             },
         )
     }
