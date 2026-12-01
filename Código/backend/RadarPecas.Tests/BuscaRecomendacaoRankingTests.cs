@@ -116,4 +116,36 @@ public class BuscaRecomendacaoRankingTests
 
         Assert.True(scoreLoja5Estrelas > scoreLoja2Estrelas, "Loja com 5 estrelas deve pontuar mais que 2 estrelas");
     }
+
+    [Fact]
+    public void PrecosIguais_RecebemPontuacaoMaximaNoCriterioDePreco()
+    {
+        var score = _service.CalcularScoreRecomendacao(
+            preco: 80m,
+            menorPreco: 80m,
+            maiorPreco: 80m,
+            distanciaKm: 5m,
+            maiorDistancia: 10m,
+            mediaAvaliacaoLoja: 4.0,
+            promocaoAtiva: false);
+
+        Assert.Equal(0.66, score, precision: 3);
+    }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(null, 10)]
+    public void DistanciaSemNormalizacao_ContribuiComPesoNeutro(int? distanciaKm, int maiorDistancia)
+    {
+        var score = _service.CalcularScoreRecomendacao(
+            preco: 75m,
+            menorPreco: 50m,
+            maiorPreco: 100m,
+            distanciaKm: distanciaKm,
+            maiorDistancia: maiorDistancia,
+            mediaAvaliacaoLoja: 4.0,
+            promocaoAtiva: false);
+
+        Assert.Equal(0.485, score, precision: 3);
+    }
 }

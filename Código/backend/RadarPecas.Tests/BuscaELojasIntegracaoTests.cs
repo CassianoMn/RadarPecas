@@ -14,14 +14,6 @@ namespace RadarPecas.Tests;
 
 public class BuscaELojasIntegracaoTests
 {
-    private static RadarPecasDbContext CriarContextoInMemory()
-    {
-        var options = new DbContextOptionsBuilder<RadarPecasDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options;
-        return new RadarPecasDbContext(options);
-    }
-
     private static async Task PopularCenarioAsync(RadarPecasDbContext ctx)
     {
         var usuarioLojista1 = new Usuario
@@ -132,7 +124,7 @@ public class BuscaELojasIntegracaoTests
     [Fact]
     public async Task BuscarOfertasAsync_DeveFiltrarPorTermoMarcaPrecoERaioNoBanco()
     {
-        await using var ctx = CriarContextoInMemory();
+        await using var ctx = BancoEmMemoria.Criar();
         await PopularCenarioAsync(ctx);
 
         var geo = new GeolocationService();
@@ -164,7 +156,7 @@ public class BuscaELojasIntegracaoTests
     [Fact]
     public async Task ListarLojasPaginadoAsync_DevePaginarEOrdenarPorDistancia()
     {
-        await using var ctx = CriarContextoInMemory();
+        await using var ctx = BancoEmMemoria.Criar();
         await PopularCenarioAsync(ctx);
 
         var geo = new GeolocationService();
@@ -197,7 +189,7 @@ public class BuscaELojasIntegracaoTests
     [Fact]
     public async Task ObterDashboardLojistaAsync_DeveCalcularMetricasAgregadasSemOOM()
     {
-        await using var ctx = CriarContextoInMemory();
+        await using var ctx = BancoEmMemoria.Criar();
         await PopularCenarioAsync(ctx);
 
         var loja = await ctx.Lojas.FirstAsync(l => l.NomeFantasia == "Itabaiana Motos");
@@ -217,7 +209,7 @@ public class BuscaELojasIntegracaoTests
     [Fact]
     public async Task RegisterLojistaAsync_QuandoGeocodingFalhar_NaoDeveInventarCoordenadaSP()
     {
-        await using var ctx = CriarContextoInMemory();
+        await using var ctx = BancoEmMemoria.Criar();
         var mockGeo = new Mock<INominatimGeocodingService>();
         mockGeo.Setup(g => g.GeocodeAddressAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(((decimal Latitude, decimal Longitude)?)null);
@@ -246,7 +238,7 @@ public class BuscaELojasIntegracaoTests
     [Fact]
     public async Task ListarEstoqueLojaAsync_DevePaginarECarregarCompatibilidadesEmLote()
     {
-        await using var ctx = CriarContextoInMemory();
+        await using var ctx = BancoEmMemoria.Criar();
         await PopularCenarioAsync(ctx);
 
         var modelo = new ModeloMoto { Id = 1, Marca = "Honda", Modelo = "CG 160 Titan", AnoInicio = 2016 };
