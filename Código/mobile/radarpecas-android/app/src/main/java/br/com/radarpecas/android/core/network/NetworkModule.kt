@@ -31,6 +31,7 @@ object NetworkModule {
     fun createApi(
         sessionStore: SecureSessionStore,
         baseUrl: String = BuildConfig.API_BASE_URL,
+        onSessionCleared: () -> Unit = {},
     ): RadarPecasApi {
         val mediaType = "application/json; charset=utf-8".toMediaType()
 
@@ -61,7 +62,11 @@ object NetworkModule {
             chain.proceed(request)
         }
 
-        val tokenRefreshAuthenticator = TokenRefreshAuthenticator(sessionStore, refreshApi)
+        val tokenRefreshAuthenticator = TokenRefreshAuthenticator(
+            sessionStore = sessionStore,
+            refreshApi = refreshApi,
+            onSessionCleared = onSessionCleared,
+        )
 
         val clientBuilder = OkHttpClient.Builder()
             .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
@@ -89,6 +94,7 @@ object NetworkModule {
 private class TokenRefreshAuthenticator(
     private val sessionStore: SecureSessionStore,
     private val refreshApi: RadarPecasApi,
+    private val onSessionCleared: () -> Unit,
 ) : Authenticator {
 
     private val lock = Any()
@@ -134,6 +140,7 @@ private class TokenRefreshAuthenticator(
             }
 
             sessionStore.clear()
+            onSessionCleared()
             return null
         }
     }

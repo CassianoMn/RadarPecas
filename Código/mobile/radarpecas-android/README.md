@@ -1,6 +1,6 @@
 # RadarPeças Android (`radarpecas-android`)
 
-Esqueleto nativo Android do **RadarPeças**, construído em **Kotlin + Jetpack Compose + MapLibre Native (OpenStreetMap)** e pré-configurado para consumir a API REST em produção (`https://radarpecas.onrender.com/api/`).
+Aplicativo Android nativo do **RadarPeças** (**Fase 1 — Experiência do Motociclista**), construído em **Kotlin + Jetpack Compose (Material 3 Claro/Escuro) + MapLibre Native (OpenStreetMap)** e conectado à API REST em produção (`https://radarpecas.onrender.com/api/`).
 
 Para arquitetura completa, roadmap de telas e decisões técnicas, consulte [`docs/mobile-android.md`](../../../docs/mobile-android.md).
 
@@ -28,10 +28,11 @@ cd "Código/mobile/radarpecas-android"
 .\gradlew.bat :app:installDebug
 ```
 
-## O que já está configurado neste esqueleto
+## Funcionalidades implementadas (Fase 1)
 
-- **Networking (`core/network/`):** Retrofit + OkHttp + `kotlinx.serialization` com timeouts de **50s** (cold start do Render), `AuthInterceptor` e renovação automática de sessão em HTTP `401` via `POST /api/auth/refresh`.
-- **Segurança (`core/auth/`):** `SecureSessionStore` com criptografia **AES-256-GCM via Android Keystore** para access/refresh tokens.
-- **Assets (`/seed/*.webp`):** `AssetUrlResolver` resolve caminhos relativos contra a própria origem da API (`https://radarpecas.onrender.com/seed/...`) preservando URLs HTTPS e Data URIs.
-- **Mapa & GPS (`ui/components/OsmMapView.kt` + `core/location/`):** MapLibre Native 13 com tiles gratuitos OpenStreetMap (`assets/osm_style.json`) e `FusedLocationProviderClient` com fallback em Itabaiana/SE.
-- **Conversões nativas (`core/intent/`):** `ExternalIntents` para abrir reserva no WhatsApp (`wa.me`) e rotas em apps de mapas (`geo:`).
+- **Boas-Vindas & Onboarding (`ui/features/welcome/`, `core/storage/OnboardingStore.kt`):** apresentação em 3 slides com `HorizontalPager` (radar pulsante, Garagem Virtual e WhatsApp/Rota + LGPD) que aparece no primeiro acesso e encaminha o usuário para **Entrar**, **Criar conta gratuita** ou **Explorar sem conta** (reacessível pelo Perfil).
+- **Navegação, Transições & Estado (`ui/navigation/`, `core/di/`):** `NavHost` com transições direcionais entre abas (`Mapa`, `Explorar`, `Garagem`, `Perfil`), abertura modal para autenticação, slide/escala em rotas de detalhe (`loja/{id}`, `oferta/{id}`, `garagem/*`), microinterações táteis nos cards e banner de warmup (`/api/health`) para o cold start do Render.
+- **Mapa Interativo & Detalhe da Loja (`ui/features/mapa/`, `ui/features/loja/`):** MapLibre Native 13 + OpenStreetMap com pins em GeoJSON/`SymbolLayer`, GPS nativo (`FusedLocationProviderClient` + fallback Itabaiana/SE), autocomplete via `GET /api/geocoding/sugestoes`, filtro por raio, bottom sheet e tela completa da loja (horários JSONB, estoque paginado e avaliações).
+- **Explorar Produtos & Detalhe da Oferta (`ui/features/explorar/`, `ui/features/oferta/`):** busca textual com debounce, categorias, promoções, preço máximo, raio, ordenação, paginação infinita, compatibilidade com a moto ativa, Coil 3 + `AssetUrlResolver` e CTAs nativos de WhatsApp (`wa.me`) e Rota (`geo:`) com registro de cliques.
+- **Garagem Virtual (`ui/features/garagem/`):** CRUD de motocicletas, persistência local da moto ativa (`ActiveMotoStore`), seleção de marcas/modelos + cadastro de novo modelo (`POST /api/modelos-moto`) e fotos via Photo Picker/câmera (`ImageEncoder`).
+- **Autenticação, Perfil & Avaliações (`ui/features/auth/`):** Login, Cadastro (`MOTOCICLISTA` / `LOJISTA`), edição de perfil/senha, armazenamento cifrado AES-256-GCM via Android Keystore (`SecureSessionStore`) com renovação automática via `POST /api/auth/refresh` e avaliação de lojas.

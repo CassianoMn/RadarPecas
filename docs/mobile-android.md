@@ -52,34 +52,42 @@ O aplicativo consome **diretamente a mesma API REST em produção** já utilizad
 Código/mobile/radarpecas-android/
 ├── gradle/libs.versions.toml              # Catálogo centralizado de dependências
 └── app/src/main/java/br/com/radarpecas/android/
-    ├── RadarPecasApp.kt                   # Inicialização do MapLibre, SecureSessionStore e API
-    ├── MainActivity.kt                    # Edge-to-edge + RadarPecasTheme
+    ├── RadarPecasApp.kt                   # Inicialização do MapLibre e AppContainer
+    ├── MainActivity.kt                    # Edge-to-edge + RadarPecasTheme (Claro/Escuro) + RadarPecasNavApp
     ├── core/
     │   ├── auth/SecureSessionStore.kt     # Criptografia AES-256-GCM via Android Keystore
     │   ├── config/AssetUrlResolver.kt     # Resolução de /seed/*.webp, https:// e data:image
+    │   ├── data/                          # Repositórios (Auth, Loja, Oferta, Garagem)
+    │   ├── di/AppContainer.kt             # Contêiner leve de dependências
     │   ├── intent/ExternalIntents.kt      # Intents nativos de WhatsApp e rota (Maps/Waze)
-    │   ├── location/LocationProvider.kt   # FusedLocationProviderClient + fallback Itabaiana/SE
-    │   └── network/
-    │       ├── ApiModels.kt               # DTOs alinhados ao backend .NET 8
-    │       ├── RadarPecasApi.kt           # Interface Retrofit (Health, Auth, Lojas, Busca, Garagem, etc.)
-    │       └── NetworkModule.kt           # OkHttp 50s + AuthInterceptor + TokenRefreshAuthenticator
+    │   ├── location/                      # LocationProvider (GPS + fallback Itabaiana/SE) e LocationStateHolder
+    │   ├── network/                       # ApiModels, RadarPecasApi, ApiResult e NetworkModule
+    │   ├── storage/ActiveMotoStore.kt     # Persistência local reativa da moto ativa
+    │   └── util/                          # Formatters (BRL, km, datas, horários, anos) e ImageEncoder
     └── ui/
-        ├── theme/Theme.kt                 # Paleta oficial Material 3
-        ├── components/OsmMapView.kt       # MapLibre Native + OpenStreetMap lifecycle-aware
-        └── screens/ScaffoldHomeScreen.kt  # Tela inicial funcional conectada à API real
+        ├── theme/Theme.kt                 # Material 3 Claro/Escuro automático (#006375)
+        ├── components/                    # OsmMapView (GeoJSON/SymbolLayer + mini-mapa) e CommonComponents
+        ├── navigation/                    # AppRoutes e RadarPecasNavApp (NavHost + BottomBar + warmup)
+        └── features/
+            ├── mapa/                      # Mapa interativo, autocomplete de endereços, raio e bottom sheet
+            ├── loja/                      # Detalhe da loja, estoque paginado e avaliações
+            ├── explorar/                  # Explorar Produtos (/api/busca) com filtros e paginação infinita
+            ├── oferta/                    # Detalhe da oferta, compatibilidades, mini-mapa e CTAs
+            ├── garagem/                   # Garagem Virtual (CRUD, Photo Picker/câmera e criar modelo)
+            └── auth/                      # Login, Cadastro (Motociclista/Lojista) e Perfil
 ```
 
 ---
 
-## 5. Roadmap de Implementação (Quando Iniciarmos o App Completo)
+## 5. Roadmap de Implementação
 
-### Fase 1 — Experiência Completa do Motociclista
-- [ ] **Navegação e Estado:** migrar `ScaffoldHomeScreen` para `NavHost` com ViewModels por feature (`explorar`, `busca`, `garagem`, `perfil`, `detalhes`).
-- [ ] **Home / Mapa Interativo:** pins das lojas em GeoJSON/SymbolLayer no MapLibre, autocomplete de endereço (`GET /api/geocoding/sugestoes`), bottom sheet da loja selecionada e filtro por raio.
-- [ ] **Explorar Produtos (`/api/busca`):** busca textual, chips de categoria/promoção, seletor de ordenação (`recomendados`, `menor_preco`, `distancia`, `melhor_avaliacao`), paginação infinita e selo de compatibilidade com a moto ativa.
-- [ ] **Detalhe da Oferta (`/api/ofertas/{id}`):** galeria/imagem com Coil 3, lista de motos compatíveis, mini-mapa MapLibre e CTAs de WhatsApp/Rota registrando `/visualizacao` e `/clique`.
-- [ ] **Garagem Virtual (`/api/garagem` + `/api/modelos-moto`):** seleção de moto ativa persistida localmente, cadastro/edição/remoção com foto pela câmera/Photo Picker e criação de novos modelos.
-- [ ] **Auth & Avaliações:** telas de Login, Cadastro (`MOTOCICLISTA` / `LOJISTA`), Perfil e envio de avaliações (`POST /api/lojas/{id}/avaliacoes`).
+### Fase 1 — Experiência Completa do Motociclista (Issue #56 — Implementada)
+- [x] **Navegação e Estado:** `RadarPecasNavApp` com `NavHost`, barra inferior (`Mapa`, `Explorar`, `Garagem`, `Perfil`), rotas de detalhe e ViewModels por feature.
+- [x] **Home / Mapa Interativo e Detalhe da Loja:** pins em GeoJSON/`SymbolLayer` no MapLibre, autocomplete de endereço (`GET /api/geocoding/sugestoes`), bottom sheet da loja selecionada, filtro por raio e tela completa da loja (horários, estoque paginado e avaliações).
+- [x] **Explorar Produtos (`/api/busca`):** busca textual com debounce, chips de categoria/promoção, preço máximo, raio, ordenação (`recomendados`, `menor_preco`, `maior_preco`, `menor_distancia`, `melhor_avaliacao`), paginação infinita e selo de compatibilidade com a moto ativa.
+- [x] **Detalhe da Oferta (`/api/ofertas/{id}`):** imagem com Coil 3, especificações técnicas, lista de motos compatíveis, mini-mapa MapLibre e CTAs de WhatsApp/Rota registrando `/clique` (e `/visualizacao` nativa no `GET`).
+- [x] **Garagem Virtual (`/api/garagem` + `/api/modelos-moto`):** seleção de moto ativa persistida localmente, CRUD completo com foto via Photo Picker/câmera (`ImageEncoder`) e criação de novos modelos.
+- [x] **Auth & Avaliações:** telas de Login, Cadastro (`MOTOCICLISTA` / `LOJISTA`), Perfil (edição e troca de senha) e envio de avaliações (`POST /api/lojas/{id}/avaliacoes`).
 
 ### Fase 2 — Recursos do Lojista e Diferenciais Nativos
 - [ ] **Painel do Lojista Mobile:** Resumo/KPIs (`GET /api/lojas/{id}/dashboard`), ajuste rápido de preço/estoque/promoção e aba Mais Procurados.
