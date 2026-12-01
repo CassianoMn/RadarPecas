@@ -10,6 +10,7 @@ interface ProdutoFotoUploadProps {
   disabled?: boolean;
   compact?: boolean;
   idPrefix?: string;
+  previewAlt?: string;
 }
 
 export function ProdutoFotoUpload({
@@ -18,6 +19,7 @@ export function ProdutoFotoUpload({
   disabled = false,
   compact = false,
   idPrefix = 'produto-foto',
+  previewAlt = 'Pré-visualização da imagem do produto',
 }: ProdutoFotoUploadProps) {
   const autoId = useId();
   const inputFileId = `${idPrefix}-${autoId}-file`;
@@ -83,7 +85,7 @@ export function ProdutoFotoUpload({
           >
             <SmartImage
               src={value}
-              alt="Pré-visualização da imagem do produto"
+              alt={previewAlt}
               width={320}
               height={compact ? 150 : 185}
               style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}

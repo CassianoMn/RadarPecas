@@ -376,7 +376,7 @@ export function Layout() {
         id="conteudo"
         tabIndex={-1}
         className={showMobileTabBar ? 'has-mobile-tab-bar' : undefined}
-        style={{ flex: 1, display: 'flex', flexDirection: 'column', outline: 'none' }}
+        style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, width: '100%', outline: 'none' }}
       >
         {isFullWidth ? (
           <Outlet />

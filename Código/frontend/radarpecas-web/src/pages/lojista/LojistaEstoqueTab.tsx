@@ -458,7 +458,7 @@ export function LojistaEstoqueTab({
                   estoqueFiltrado.length,
                 )} de ${estoqueFiltrado.length} produtos`}
           </span>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
             <button
               type="button"
               aria-label="Página anterior"

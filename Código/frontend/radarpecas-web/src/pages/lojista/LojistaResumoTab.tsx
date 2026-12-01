@@ -453,7 +453,7 @@ export function LojistaResumoTab({
         </div>
 
         {/* Card Em Alta no Radar (Sua Região) */}
-        <div className="card lojista-card" style={{ padding: '20px 22px' }}>
+        <div className="card lojista-card lojista-section-card">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <TrendingUp size={18} color="#006375" />
             <strong style={{ fontSize: '0.98rem', color: '#0f172a' }}>

@@ -100,8 +100,8 @@ export function LojistaMaisProcuradosTab({
             <span>Total de Buscas na Região</span>
             <Search size={15} color="#006375" />
           </div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 10 }}>
-            <span style={{ fontSize: '1.85rem', fontWeight: 800, color: '#0f172a' }}>
+          <div className="lojista-kpi-metric-row">
+            <span className="lojista-kpi-number" style={{ color: '#0f172a' }}>
               {totalBuscasRegiao.toLocaleString('pt-BR')}
             </span>
             {crescimentoMedioRegiao > 0 && (
@@ -117,15 +117,15 @@ export function LojistaMaisProcuradosTab({
             <span>Motos Mais Buscadas</span>
             <TrendingUp size={15} color="#64748b" />
           </div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 10, minWidth: 0 }}>
+          <div className="lojista-kpi-metric-row">
             <span
+              className="lojista-kpi-number--compact"
               style={{
-                fontSize: '1.15rem',
-                fontWeight: 800,
                 color: '#006375',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
                 whiteSpace: 'nowrap',
+                maxWidth: '100%',
               }}
               title={motoMaisProcurada.nome}
             >
@@ -144,8 +144,8 @@ export function LojistaMaisProcuradosTab({
             <span>Horário de Pico</span>
             <Clock size={15} color="#64748b" />
           </div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 10 }}>
-            <span style={{ fontSize: '1.45rem', fontWeight: 800, color: '#0f172a' }}>
+          <div className="lojista-kpi-metric-row">
+            <span className="lojista-kpi-number--compact" style={{ color: '#0f172a' }}>
               {horarioPicoCalculado.faixa}
             </span>
             <span className="lojista-pill-badge" style={{ background: '#e2e8f0', color: '#475569', borderRadius: 6, fontWeight: 600 }}>
@@ -159,8 +159,8 @@ export function LojistaMaisProcuradosTab({
             <span>Oportunidades Perdidas</span>
             <AlertTriangle size={15} color="#dc2626" />
           </div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 10 }}>
-            <span style={{ fontSize: '1.65rem', fontWeight: 800, color: '#b91c1c' }}>
+          <div className="lojista-kpi-metric-row">
+            <span className="lojista-kpi-number--compact" style={{ color: '#b91c1c' }}>
               {maisProcuradosNormalizados.filter((i) => i.quantidadeMeuEstoque === 0).length} Peças
             </span>
             <span className="lojista-pill-badge lojista-pill-badge--danger" style={{ borderRadius: 6 }}>
@@ -358,6 +358,8 @@ export function LojistaMaisProcuradosTab({
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: 8,
                     }}
                   >
                     <span
@@ -509,7 +511,7 @@ export function LojistaMaisProcuradosTab({
                   </div>
 
                   <div className="lojista-ranking-right">
-                    <div style={{ textAlign: 'right' }}>
+                    <div className="lojista-ranking-stats">
                       <strong className="lojista-mono" style={{ color: '#006375', fontSize: '0.95rem' }}>
                         {item.buscasUltimos7Dias} buscas
                       </strong>

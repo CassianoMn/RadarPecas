@@ -159,9 +159,7 @@ export function LojistaCriarOfertaTab({
                         style={{
                           color: '#0f172a',
                           display: 'block',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap',
+                          overflowWrap: 'anywhere',
                         }}
                       >
                         {itemSelecionadoOferta.nomePeca}
@@ -328,7 +326,7 @@ export function LojistaCriarOfertaTab({
                   type="checkbox"
                   checked={ofertaDestaqueMapa}
                   onChange={(e) => setOfertaDestaqueMapa(e.target.checked)}
-                  style={{ width: 18, height: 18, accentColor: '#006375' }}
+                  style={{ width: 18, height: 18, accentColor: '#006375', flexShrink: 0 }}
                 />
               </label>
             </div>

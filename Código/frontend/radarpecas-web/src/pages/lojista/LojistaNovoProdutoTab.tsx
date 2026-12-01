@@ -83,7 +83,7 @@ export function LojistaNovoProdutoTab({
           <ArrowLeft size={15} />
           <span>Voltar para o Dashboard</span>
         </button>
-        <h1 className="lojista-title" style={{ fontSize: '1.8rem' }}>
+        <h1 className="lojista-title">
           Adicionar Novo Produto
         </h1>
         <p className="lojista-subtitle">

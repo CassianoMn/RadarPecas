@@ -9,6 +9,8 @@ namespace RadarPecas.Application.Services;
 
 public class LojaService : ILojaService
 {
+    private const int GaleriaLimiteMaximo = 12;
+
     private readonly IApplicationDbContext _context;
     private readonly IGeolocationService _geolocationService;
     private readonly INominatimGeocodingService _geocodingService;
@@ -297,6 +299,17 @@ public class LojaService : ILojaService
             return ApiResponse<LojaResponse>.Fail("Informe um e-mail de contato válido.");
         }
 
+        if (!SegurancaValidacao.FotoUrlValida(request.FotoPerfilUrl))
+        {
+            return ApiResponse<LojaResponse>.Fail("A foto de perfil informada é inválida. Utilize PNG, JPG, WEBP ou uma URL HTTP(S) válida.");
+        }
+
+        var erroFotos = ValidarFotosLoja(request.GaleriaFotosUrls, out var galeriaNormalizada);
+        if (!string.IsNullOrEmpty(erroFotos))
+        {
+            return ApiResponse<LojaResponse>.Fail(erroFotos);
+        }
+
         if (!string.IsNullOrWhiteSpace(request.Cnpj))
         {
             if (!SegurancaValidacao.CnpjValido(request.Cnpj))
@@ -347,8 +360,8 @@ public class LojaService : ILojaService
             TelefoneContato = request.TelefoneContato?.Trim(),
             EmailContato = request.EmailContato?.Trim(),
             HorariosFuncionamento = horariosJson,
-            FotoPerfilUrl = request.FotoPerfilUrl,
-            GaleriaFotosUrls = request.GaleriaFotosUrls,
+            FotoPerfilUrl = string.IsNullOrWhiteSpace(request.FotoPerfilUrl) ? null : request.FotoPerfilUrl.Trim(),
+            GaleriaFotosUrls = galeriaNormalizada,
             Ativa = true
         };
 
@@ -379,6 +392,17 @@ public class LojaService : ILojaService
         if (!string.IsNullOrWhiteSpace(request.EmailContato) && !SegurancaValidacao.EmailValido(request.EmailContato))
         {
             return ApiResponse<LojaResponse>.Fail("Informe um e-mail de contato válido.");
+        }
+
+        if (!SegurancaValidacao.FotoUrlValida(request.FotoPerfilUrl))
+        {
+            return ApiResponse<LojaResponse>.Fail("A foto de perfil informada é inválida. Utilize PNG, JPG, WEBP ou uma URL HTTP(S) válida.");
+        }
+
+        var erroFotos = ValidarFotosLoja(request.GaleriaFotosUrls, out var galeriaNormalizada);
+        if (!string.IsNullOrEmpty(erroFotos))
+        {
+            return ApiResponse<LojaResponse>.Fail(erroFotos);
         }
 
         if (!string.IsNullOrWhiteSpace(request.Cnpj) && request.Cnpj.Trim() != loja.Cnpj)
@@ -435,7 +459,7 @@ public class LojaService : ILojaService
                 : System.Text.Json.JsonSerializer.Serialize(rawH);
         }
         loja.FotoPerfilUrl = string.IsNullOrWhiteSpace(request.FotoPerfilUrl) ? null : request.FotoPerfilUrl.Trim();
-        loja.GaleriaFotosUrls = request.GaleriaFotosUrls;
+        loja.GaleriaFotosUrls = galeriaNormalizada;
         if (request.Ativa.HasValue) loja.Ativa = request.Ativa.Value;
 
         await _context.SaveChangesAsync(cancellationToken);
@@ -697,5 +721,33 @@ public class LojaService : ILojaService
         };
 
         return ApiResponse<DashboardLojistaResponse>.Ok(dashboard);
+    }
+
+    private static string? ValidarFotosLoja(string[]? urls, out string[]? normalizadas)
+    {
+        if (urls == null)
+        {
+            normalizadas = null;
+            return null;
+        }
+
+        normalizadas = urls
+            .Where(u => !string.IsNullOrWhiteSpace(u))
+            .Select(u => u.Trim())
+            .ToArray();
+
+        if (normalizadas.Length > GaleriaLimiteMaximo)
+        {
+            normalizadas = null;
+            return $"A galeria da loja suporta no máximo {GaleriaLimiteMaximo} fotos.";
+        }
+
+        if (normalizadas.Any(u => !SegurancaValidacao.FotoUrlValida(u)))
+        {
+            normalizadas = null;
+            return "Uma ou mais imagens da galeria são inválidas. Utilize PNG, JPG, WEBP ou uma URL HTTP(S) válida.";
+        }
+
+        return null;
     }
 }

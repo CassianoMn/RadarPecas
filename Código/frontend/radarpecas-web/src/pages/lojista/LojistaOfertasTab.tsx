@@ -117,8 +117,8 @@ export function LojistaOfertasTab({
             <span>Total em Oferta</span>
             <Tag size={15} color="#006375" />
           </div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 10 }}>
-            <span style={{ fontSize: '1.9rem', fontWeight: 800, color: '#0f172a' }}>
+          <div className="lojista-kpi-metric-row">
+            <span className="lojista-kpi-number" style={{ color: '#0f172a' }}>
               {ofertasAtivasList.length}
             </span>
             <span className="lojista-pill-badge lojista-pill-badge--teal">+3 essa semana</span>
@@ -130,8 +130,8 @@ export function LojistaOfertasTab({
             <span>Visualizações (Ofertas)</span>
             <Eye size={15} color="#64748b" />
           </div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 10 }}>
-            <span style={{ fontSize: '1.9rem', fontWeight: 800, color: '#006375' }}>
+          <div className="lojista-kpi-metric-row">
+            <span className="lojista-kpi-number" style={{ color: '#006375' }}>
               {dashboard?.totalVisualizacoesOfertas ??
                 ofertasAtivasList.reduce((acc, i) => acc + (i.visualizacoes || 0), 0)}
             </span>
@@ -144,8 +144,8 @@ export function LojistaOfertasTab({
             <span>Cliques no WhatsApp/Rota</span>
             <MousePointerClick size={15} color="#64748b" />
           </div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 10 }}>
-            <span style={{ fontSize: '1.9rem', fontWeight: 800, color: '#0f172a' }}>
+          <div className="lojista-kpi-metric-row">
+            <span className="lojista-kpi-number" style={{ color: '#0f172a' }}>
               {dashboard?.totalCliquesOfertas ??
                 ofertasAtivasList.reduce((acc, i) => acc + (i.cliques || 0), 0)}
             </span>
@@ -158,8 +158,8 @@ export function LojistaOfertasTab({
             <span>Expirando em Breve</span>
             <AlertTriangle size={15} color="#dc2626" />
           </div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 10 }}>
-            <span style={{ fontSize: '1.9rem', fontWeight: 800, color: '#b91c1c' }}>
+          <div className="lojista-kpi-metric-row">
+            <span className="lojista-kpi-number" style={{ color: '#b91c1c' }}>
               {ofertasExpirandoEmBreve}
             </span>
             <span className="lojista-pill-badge lojista-pill-badge--danger">&lt; 48h</span>
@@ -381,6 +381,8 @@ export function LojistaOfertasTab({
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: 10,
                     }}
                   >
                     <div style={{ display: 'flex', gap: 18 }}>

@@ -5,7 +5,7 @@ import { useAuth } from '../auth/useAuth';
 import { ErrorState } from '../components/ui';
 import { api, ApiError } from '../lib/api';
 import { DEFAULT_HORARIOS_LOJA, type HorarioDia, parseHorariosEditor } from '../lib/formatters';
-import { validarUrlImagemInput } from '../lib/imageUpload';
+import { processarImagemUpload, validarUrlImagemInput } from '../lib/imageUpload';
 import type { Loja, ModeloMoto, Peca } from '../types';
 import { LojistaCriarOfertaTab } from './lojista/LojistaCriarOfertaTab';
 import { LojistaEditarFotoModal } from './lojista/LojistaEditarFotoModal';
@@ -24,8 +24,8 @@ import {
   CATEGORIAS_PADRAO,
   type DashboardLojistaResponse,
   type EstoqueItemExtended,
+  GALERIA_LOJA_MAX_FOTOS,
   type LojistaTab,
-  STORE_GALLERY_DEFAULT,
   getCategoriaEstoque,
 } from './lojista/lojistaTypes';
 
@@ -111,22 +111,22 @@ export function LojistaPage() {
   const [pfEmailContato, setPfEmailContato] = useState('');
   const [pfEndereco, setPfEndereco] = useState('');
   const [pfHorarios, setPfHorarios] = useState<HorarioDia[]>(DEFAULT_HORARIOS_LOJA);
-  const [pfFotos, setPfFotos] = useState(STORE_GALLERY_DEFAULT);
+  const [pfFotos, setPfFotos] = useState<string[]>([]);
   const [pfSaving, setPfSaving] = useState(false);
+  const [galeriaSaving, setGaleriaSaving] = useState(false);
 
-  function handleFotoPerfilFileChange(e: ChangeEvent<HTMLInputElement>) {
+  async function handleFotoPerfilFileChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
-      setError('A foto de perfil deve ter no máximo 2MB.');
-      return;
+    setError('');
+    try {
+      const dataUrl = await processarImagemUpload(file);
+      setPfFotoPerfilUrl(dataUrl);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Não foi possível processar a imagem.');
+    } finally {
+      e.target.value = '';
     }
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const base64 = event.target?.result as string;
-      if (base64) setPfFotoPerfilUrl(base64);
-    };
-    reader.readAsDataURL(file);
   }
 
   const notifySuccess = (msg: string) => {
@@ -176,6 +176,11 @@ export function LojistaPage() {
         setPfEmailContato(minhaLojaRes.emailContato || user?.email || '');
         setPfEndereco(minhaLojaRes.enderecoCompleto || '');
         setPfHorarios(parseHorariosEditor(minhaLojaRes.horariosFuncionamento));
+        setPfFotos(
+          Array.isArray(minhaLojaRes.galeriaFotosUrls)
+            ? minhaLojaRes.galeriaFotosUrls.filter((u) => Boolean(u && u.trim()))
+            : [],
+        );
 
         const [estPaged, dashRes] = await Promise.all([
           api<{ items: EstoqueItemExtended[] }>(
@@ -478,9 +483,79 @@ export function LojistaPage() {
     }
   }
 
+  async function handleSalvarGaleria(novasFotos: string[], mensagemSucesso: string): Promise<boolean> {
+    if (!loja) return false;
+
+    if (novasFotos.length > GALERIA_LOJA_MAX_FOTOS) {
+      setError(`A galeria da loja suporta no máximo ${GALERIA_LOJA_MAX_FOTOS} fotos.`);
+      return false;
+    }
+
+    for (const url of novasFotos) {
+      const erroFoto = validarUrlImagemInput(url);
+      if (erroFoto) {
+        setError(erroFoto);
+        return false;
+      }
+    }
+
+    setGaleriaSaving(true);
+    setError('');
+    try {
+      const updated = await api<Loja>(`/lojas/${loja.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          nomeFantasia: loja.nomeFantasia,
+          cnpj: loja.cnpj?.trim() || null,
+          telefoneContato: loja.telefoneContato?.trim() || null,
+          emailContato: loja.emailContato?.trim() || user?.email || null,
+          enderecoCompleto: loja.enderecoCompleto,
+          latitude: loja.latitude,
+          longitude: loja.longitude,
+          fotoPerfilUrl: loja.fotoPerfilUrl || null,
+          horariosFuncionamento: loja.horariosFuncionamento || JSON.stringify(pfHorarios),
+          galeriaFotosUrls: novasFotos,
+        }),
+      });
+      setLoja(updated);
+      setPfFotos(
+        Array.isArray(updated.galeriaFotosUrls)
+          ? updated.galeriaFotosUrls.filter((u) => Boolean(u && u.trim()))
+          : [],
+      );
+      notifySuccess(mensagemSucesso);
+      return true;
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Erro ao atualizar a galeria da loja.');
+      return false;
+    } finally {
+      setGaleriaSaving(false);
+    }
+  }
+
+  async function handleAdicionarFotoGaleria(fotoUrl: string): Promise<boolean> {
+    if (pfFotos.length >= GALERIA_LOJA_MAX_FOTOS) {
+      setError(`A galeria da loja suporta no máximo ${GALERIA_LOJA_MAX_FOTOS} fotos.`);
+      return false;
+    }
+    return handleSalvarGaleria([...pfFotos, fotoUrl.trim()], 'Foto adicionada à galeria da loja.');
+  }
+
+  async function handleRemoverFotoGaleria(index: number): Promise<void> {
+    const proximas = pfFotos.filter((_, idx) => idx !== index);
+    await handleSalvarGaleria(proximas, 'Foto removida da galeria da loja.');
+  }
+
   async function handleSalvarPerfil(e: FormEvent) {
     e.preventDefault();
     if (!loja) return;
+
+    const erroFotoPerfil = pfFotoPerfilUrl.trim() ? validarUrlImagemInput(pfFotoPerfilUrl) : null;
+    if (erroFotoPerfil) {
+      setError(erroFotoPerfil);
+      return;
+    }
+
     setPfSaving(true);
     setError('');
     try {
@@ -488,19 +563,24 @@ export function LojistaPage() {
         method: 'PUT',
         body: JSON.stringify({
           nomeFantasia: pfNomeFantasia.trim() || loja.nomeFantasia,
-          cnpj: loja.cnpj,
-          telefoneContato: pfTelefone.trim(),
-          emailContato: pfEmailContato.trim() || user?.email,
+          cnpj: loja.cnpj?.trim() || null,
+          telefoneContato: pfTelefone.trim() || null,
+          emailContato: pfEmailContato.trim() || user?.email || null,
           enderecoCompleto: pfEndereco.trim(),
           latitude: loja.latitude,
           longitude: loja.longitude,
           fotoPerfilUrl: pfFotoPerfilUrl.trim() || null,
           horariosFuncionamento: JSON.stringify(pfHorarios),
-          galeriaFotosUrls: pfFotos.map((f) => f.url),
+          galeriaFotosUrls: pfFotos,
         }),
       });
       setLoja(updated);
       setPfFotoPerfilUrl(updated.fotoPerfilUrl || '');
+      setPfFotos(
+        Array.isArray(updated.galeriaFotosUrls)
+          ? updated.galeriaFotosUrls.filter((u) => Boolean(u && u.trim()))
+          : [],
+      );
       setEditandoPerfil(false);
       notifySuccess('Perfil da loja atualizado com sucesso.');
     } catch (err) {
@@ -887,10 +967,12 @@ export function LojistaPage() {
             pfHorarios={pfHorarios}
             setPfHorarios={setPfHorarios}
             pfFotos={pfFotos}
-            setPfFotos={setPfFotos}
+            galeriaSaving={galeriaSaving}
             pfSaving={pfSaving}
             statusLojaAtual={statusLojaAtual}
             onFotoFileChange={handleFotoPerfilFileChange}
+            onAdicionarFotoGaleria={handleAdicionarFotoGaleria}
+            onRemoverFotoGaleria={handleRemoverFotoGaleria}
             onSubmit={handleSalvarPerfil}
           />
         )}
