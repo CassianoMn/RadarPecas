@@ -22,4 +22,14 @@
     <ProjectReference Include="..\RadarPecas.Infrastructure\RadarPecas.Infrastructure.csproj" />
   </ItemGroup>
 
+  <!-- Assets WebP do seed: fonte única no frontend, expostos em /seed/* pela API para clientes mobile -->
+  <ItemGroup>
+    <Content Include="..\..\frontend\radarpecas-web\public\seed\*.webp"
+             Link="SeedAssets\%(Filename)%(Extension)"
+             Condition="Exists('..\..\frontend\radarpecas-web\public\seed')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+  </ItemGroup>
+
 </Project>

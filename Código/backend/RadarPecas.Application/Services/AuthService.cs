@@ -26,6 +26,23 @@ public class AuthService : IAuthService
         _geocodingService = geocodingService;
     }
 
+    private LoginResponse BuildLoginResponse(Usuario usuario, Loja? loja = null)
+    {
+        return new LoginResponse
+        {
+            Token = _jwtTokenService.GenerateToken(usuario, loja),
+            RefreshToken = _jwtTokenService.GenerateRefreshToken(usuario),
+            ExpiresAtUtc = _jwtTokenService.GetAccessTokenExpirationUtc(),
+            RefreshExpiresAtUtc = _jwtTokenService.GetRefreshTokenExpirationUtc(),
+            UserId = usuario.Id,
+            Nome = usuario.Nome,
+            Email = usuario.Email,
+            TipoUsuario = usuario.TipoUsuario.ToString(),
+            LojaId = loja?.Id,
+            NomeLoja = loja?.NomeFantasia
+        };
+    }
+
     public async Task<ApiResponse<LoginResponse>> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Senha))
@@ -43,20 +60,34 @@ public class AuthService : IAuthService
         }
 
         var loja = usuario.Lojas.FirstOrDefault(l => l.Ativa);
-        var token = _jwtTokenService.GenerateToken(usuario, loja);
+        return ApiResponse<LoginResponse>.Ok(BuildLoginResponse(usuario, loja), "Login realizado com sucesso.");
+    }
 
-        var response = new LoginResponse
+    public async Task<ApiResponse<LoginResponse>> RefreshTokenAsync(RefreshTokenRequest request, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(request.RefreshToken))
         {
-            Token = token,
-            UserId = usuario.Id,
-            Nome = usuario.Nome,
-            Email = usuario.Email,
-            TipoUsuario = usuario.TipoUsuario.ToString(),
-            LojaId = loja?.Id,
-            NomeLoja = loja?.NomeFantasia
-        };
+            return ApiResponse<LoginResponse>.Fail("Refresh token inválido ou expirado.");
+        }
 
-        return ApiResponse<LoginResponse>.Ok(response, "Login realizado com sucesso.");
+        var userId = _jwtTokenService.ValidateRefreshToken(request.RefreshToken);
+        if (!userId.HasValue)
+        {
+            return ApiResponse<LoginResponse>.Fail("Refresh token inválido ou expirado.");
+        }
+
+        var usuario = await _context.Usuarios
+            .AsNoTracking()
+            .Include(u => u.Lojas)
+            .FirstOrDefaultAsync(u => u.Id == userId.Value, cancellationToken);
+
+        if (usuario == null)
+        {
+            return ApiResponse<LoginResponse>.Fail("Refresh token inválido ou expirado.");
+        }
+
+        var loja = usuario.Lojas.FirstOrDefault(l => l.Ativa);
+        return ApiResponse<LoginResponse>.Ok(BuildLoginResponse(usuario, loja), "Sessão renovada com sucesso.");
     }
 
     public async Task<ApiResponse<LoginResponse>> RegisterMotociclistaAsync(RegisterMotociclistaRequest request, CancellationToken cancellationToken = default)
@@ -94,18 +125,7 @@ public class AuthService : IAuthService
         await _context.Usuarios.AddAsync(usuario, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
 
-        var token = _jwtTokenService.GenerateToken(usuario);
-
-        var response = new LoginResponse
-        {
-            Token = token,
-            UserId = usuario.Id,
-            Nome = usuario.Nome,
-            Email = usuario.Email,
-            TipoUsuario = usuario.TipoUsuario.ToString()
-        };
-
-        return ApiResponse<LoginResponse>.Ok(response, "Cadastro de motociclista realizado com sucesso.");
+        return ApiResponse<LoginResponse>.Ok(BuildLoginResponse(usuario), "Cadastro de motociclista realizado com sucesso.");
     }
 
     public async Task<ApiResponse<LoginResponse>> RegisterLojistaAsync(RegisterLojistaRequest request, CancellationToken cancellationToken = default)
@@ -216,20 +236,7 @@ public class AuthService : IAuthService
             await _context.SaveChangesAsync(ct);
         }, cancellationToken);
 
-        var token = _jwtTokenService.GenerateToken(usuario, loja);
-
-        var response = new LoginResponse
-        {
-            Token = token,
-            UserId = usuario.Id,
-            Nome = usuario.Nome,
-            Email = usuario.Email,
-            TipoUsuario = usuario.TipoUsuario.ToString(),
-            LojaId = loja.Id,
-            NomeLoja = loja.NomeFantasia
-        };
-
-        return ApiResponse<LoginResponse>.Ok(response, "Cadastro de lojista e estabelecimento realizado com sucesso.");
+        return ApiResponse<LoginResponse>.Ok(BuildLoginResponse(usuario, loja), "Cadastro de lojista e estabelecimento realizado com sucesso.");
     }
 
     public async Task<ApiResponse<UserProfileResponse>> GetProfileAsync(Guid userId, CancellationToken cancellationToken = default)

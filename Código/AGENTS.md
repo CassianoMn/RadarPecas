@@ -25,6 +25,7 @@ RadarPeças/
 │   │   ├── RadarPecas.Infrastructure/ # EF Core, inicialização, seed e geocodificação
 │   │   └── RadarPecas.Tests/          # xUnit, Moq e integração HTTP
 │   ├── frontend/radarpecas-web/       # React, Vite, Vitest, PWA e assets
+│   ├── mobile/radarpecas-android/     # Esqueleto Android nativo (Kotlin, Compose, MapLibre)
 │   ├── .env.example
 │   ├── rodar-radarpecas.bat
 │   └── TODO.md
@@ -82,7 +83,7 @@ Caminhos relativos a `/api`. Os controllers têm a lista completa e os DTOs defi
 
 | Área | Entradas principais |
 |---|---|
-| Auth | `POST /auth/login`, `POST /auth/register-motociclista`, `POST /auth/register-lojista`, `GET /auth/me`, `PUT /auth/profile` |
+| Auth | `POST /auth/login`, `POST /auth/refresh`, `POST /auth/register-motociclista`, `POST /auth/register-lojista`, `GET /auth/me`, `PUT /auth/profile` |
 | Lojas | `GET /lojas`, `GET /lojas/paginadas`, `GET /lojas/{id}`, `GET /lojas/minha-loja`, `PUT /lojas/{id}`, `GET /lojas/{id}/estoque` e `GET /lojas/{id}/dashboard` |
 | Avaliações | `GET /lojas/{id}/avaliacoes` e `POST /lojas/{id}/avaliacoes` |
 | Peças | `GET /pecas`, `GET /pecas/categorias`, `GET /pecas/{id}` e `POST /pecas/{id}/compatibilidades` |
@@ -126,7 +127,7 @@ npm run lint
 npm run build
 ```
 
-- Na revisão de 2026-11-30, a `main` em `e64db50` passou em 78 testes de backend e 9 de frontend. O backend combina xUnit, Moq e testes HTTP via `CustomWebApplicationFactory` com EF InMemory e geocodificação simulada. O frontend usa Vitest, jsdom e Testing Library, com testes de `api`, formatadores e `RequireAuth`. [Testes da API](backend/RadarPecas.Tests) · [Vitest](frontend/radarpecas-web/vitest.config.ts)
+- Na revisão de 2026-11-30, o backend passou em 81 testes (incluindo `POST /api/auth/refresh` e assets `/seed/*.webp` para mobile) e o frontend passou em 9 testes. O esqueleto Android em `Código/mobile/radarpecas-android/` usa Gradle/Kotlin/Compose + MapLibre e pode ser verificado com `.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug`. [Testes da API](backend/RadarPecas.Tests) · [Vitest](frontend/radarpecas-web/vitest.config.ts) · [Blueprint Android](../docs/mobile-android.md)
 - O frontend também oferece `npm run typecheck` para verificar tipos, `npm run format` para formatar `src/` e `npm run lighthouse` para a auditoria de desempenho. [Scripts npm](frontend/radarpecas-web/package.json) · [Plano de testes](../docs/plano-de-testes.md)
 - Para validar cache do PWA, mantenha a API local na porta 5150. No diretório web, defina `$env:VITE_API_BASE_URL = '/api'`, rode `npm run build` e `npm run preview -- --port 4173 --strictPort`. Confirme que o service worker controla a página. Teste criar, editar e remover moto sem recarregar quando a mudança afetar a Garagem. [Configuração do PWA](frontend/radarpecas-web/vite.config.ts)
 - Ao alterar SQL, geolocalização, seed ou concorrência, valide também com PostgreSQL isolado. Informe no resultado o que foi conferido no banco real, no navegador e pelas suítes automatizadas. [Plano de testes](../docs/plano-de-testes.md)

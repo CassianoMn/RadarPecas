@@ -47,6 +47,20 @@ postgres_data/
 *.sqlite3
 
 # ==========================================
+# Android / Gradle (Código/mobile/)
+# ==========================================
+**/.gradle/
+**/local.properties
+**/*.apk
+**/*.aab
+**/*.ap_
+**/*.dex
+**/*.keystore
+**/*.jks
+**/.cxx/
+**/captures/
+
+# ==========================================
 # Sistema Operacional
 # ==========================================
 .DS_Store

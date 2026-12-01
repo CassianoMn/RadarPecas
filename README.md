@@ -28,7 +28,7 @@ O **RadarPeças** é uma plataforma web desenvolvida para mitigar a assimetria d
 | **Front-end & PWA** | React 19 + TypeScript 6 + Vite 8 | SPA/PWA responsiva (`vite-plugin-pwa`), Design System CSS, code splitting por rota/vendor |
 | **Mapas & Geocoding** | Leaflet 1.9 + OpenStreetMap + Nominatim/Photon | Base cartográfica aberta com proxy de autocomplete no servidor (`/api/geocoding/sugestoes`) |
 | **Autenticação** | JWT (HMAC-SHA256) + BCrypt | Stateless por perfis (`MOTOCICLISTA`, `LOJISTA`), validação horizontal (anti-IDOR) e persistência transacional |
-| **Testes** | xUnit + Moq + `WebApplicationFactory` · Vitest + Testing Library | 78 testes no back-end + 9 testes no front-end + auditoria Lighthouse CI (Slow 4G) |
+| **Testes** | xUnit + Moq + `WebApplicationFactory` · Vitest + Testing Library · JUnit | 81 testes no back-end + 9 no front-end + testes unitários Android + auditoria Lighthouse CI (Slow 4G) |
 
 ---
 
@@ -216,6 +216,7 @@ npm run dev -- --port 5173
 - [ADR-001: Haversine/Bounding Box vs PostGIS](./docs/adr/001-geolocalizacao-haversine-vs-postgis.md)
 - [ADR-002: DDL SQL + Inicializador Idempotente vs EF Migrations](./docs/adr/002-schema-sql-vs-ef-migrations.md)
 - [Decisões de Produto](./docs/decisoes-produto.md)
+- [Blueprint Mobile Android (Kotlin + Compose + MapLibre)](./docs/mobile-android.md)
 - [Cronograma, Marcos e Riscos](./Gerenciamento/cronograma-e-riscos.md) · [Registro de Acompanhamento](./Gerenciamento/atas.md)
 
 ---

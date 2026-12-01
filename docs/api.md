@@ -44,9 +44,10 @@ Enviar header HTTP `Authorization: Bearer <token_jwt>`. Claims principais emitid
 ### Autenticação (`/api/auth`)
 | Método | Rota | Auth | Descrição |
 |---|---|---|---|
-| `POST` | `/api/auth/login` | Pública | Autentica por e-mail/senha e retorna JWT + perfil + `lojaId` (se lojista). |
-| `POST` | `/api/auth/register-motociclista` | Pública | Cria conta `MOTOCICLISTA` e retorna JWT. |
-| `POST` | `/api/auth/register-lojista` | Pública | Cria `Usuario (LOJISTA)` + `Loja` dentro de transação atômica e retorna JWT. |
+| `POST` | `/api/auth/login` | Pública | Autentica por e-mail/senha e retorna JWT de acesso (24h), `refreshToken` (30 dias), perfil e `lojaId` (se lojista). |
+| `POST` | `/api/auth/refresh` | Pública · `busca` | Valida `refreshToken` (rejeitando tokens de acesso ou expirados), revalida o usuário no banco e emite novo par de tokens (rotação stateless). |
+| `POST` | `/api/auth/register-motociclista` | Pública | Cria conta `MOTOCICLISTA` e retorna JWT + `refreshToken`. |
+| `POST` | `/api/auth/register-lojista` | Pública | Cria `Usuario (LOJISTA)` + `Loja` dentro de transação atômica e retorna JWT + `refreshToken`. |
 | `GET` | `/api/auth/me` | Bearer | Retorna o perfil do usuário autenticado. |
 | `PUT` | `/api/auth/profile` | Bearer | Atualiza nome, e-mail e/ou senha (exigindo senha atual). |
 
@@ -110,7 +111,8 @@ Enviar header HTTP `Authorization: Bearer <token_jwt>`. Claims principais emitid
 | `GET` | `/api/modelos-moto/{id}` | Pública | Detalha um modelo de motocicleta. |
 | `POST` | `/api/modelos-moto` | Bearer | Cadastra novo modelo de motocicleta (reaproveita equivalente já existente, com serialização de escritas concorrentes no PostgreSQL). |
 
-### Geocoding Proxy (`/api/geocoding`)
+### Geocoding Proxy (`/api/geocoding`) e Assets do Seed (`/seed`)
 | Método | Rota | Auth / Limite | Descrição |
 |---|---|---|---|
 | `GET` | `/api/geocoding/sugestoes` | Pública · `busca` | Autocomplete de endereços (mínimo 2 caracteres, `limite` 1..15) mediado pelo servidor contra Nominatim/Photon. |
+| `GET` | `/seed/{arquivo}.webp` | Pública | Assets WebP do catálogo demonstrativo servidos pela própria API (`Cache-Control: 30 dias`) para consumo direto por clientes mobile nativos. |

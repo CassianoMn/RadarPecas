@@ -283,4 +283,57 @@ public class ApiIntegracaoTests : IClassFixture<CustomWebApplicationFactory>
         });
         Assert.Equal(HttpStatusCode.UnprocessableEntity, resInvalido.StatusCode);
     }
+
+    [Fact]
+    public async Task RefreshToken_RenovaSessao_ENaoPodeSerUsadoComoAccessToken()
+    {
+        var loginRes = await _client.PostAsJsonAsync("/api/auth/login", new LoginRequest
+        {
+            Email = "moto@radarpecas.test",
+            Senha = "Moto#2026"
+        });
+        loginRes.EnsureSuccessStatusCode();
+        var loginPayload = await loginRes.Content.ReadFromJsonAsync<ApiResponse<LoginResponse>>(JsonOptions);
+        Assert.NotNull(loginPayload?.Data?.RefreshToken);
+
+        // Refresh token NÃO pode ser aceito como Bearer em rota protegida
+        using var refreshAsBearerClient = _factory.CreateClient();
+        refreshAsBearerClient.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", loginPayload!.Data!.RefreshToken);
+        var meComRefresh = await refreshAsBearerClient.GetAsync("/api/auth/me");
+        Assert.Equal(HttpStatusCode.Unauthorized, meComRefresh.StatusCode);
+
+        // Refresh válido gera novo par de tokens
+        var refreshRes = await _client.PostAsJsonAsync("/api/auth/refresh", new RefreshTokenRequest
+        {
+            RefreshToken = loginPayload.Data.RefreshToken!
+        });
+        Assert.Equal(HttpStatusCode.OK, refreshRes.StatusCode);
+        var refreshPayload = await refreshRes.Content.ReadFromJsonAsync<ApiResponse<LoginResponse>>(JsonOptions);
+        Assert.True(refreshPayload!.Success);
+        Assert.False(string.IsNullOrWhiteSpace(refreshPayload.Data?.Token));
+        Assert.False(string.IsNullOrWhiteSpace(refreshPayload.Data?.RefreshToken));
+
+        // Novo access token funciona normalmente em /api/auth/me
+        using var renewedClient = _factory.CreateClient();
+        renewedClient.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", refreshPayload.Data!.Token);
+        var meRenovado = await renewedClient.GetAsync("/api/auth/me");
+        Assert.Equal(HttpStatusCode.OK, meRenovado.StatusCode);
+
+        // Refresh inválido retorna 401
+        var refreshInvalido = await _client.PostAsJsonAsync("/api/auth/refresh", new RefreshTokenRequest
+        {
+            RefreshToken = "invalido"
+        });
+        Assert.Equal(HttpStatusCode.Unauthorized, refreshInvalido.StatusCode);
+    }
+
+    [Fact]
+    public async Task SeedAssets_SaoServidosPelaApiParaClientesMobile()
+    {
+        var response = await _client.GetAsync("/seed/pastilha-freio.webp");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("image/webp", response.Content.Headers.ContentType?.MediaType);
+    }
 }

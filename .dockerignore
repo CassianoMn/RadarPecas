@@ -5,6 +5,12 @@
 *.user
 *.suo
 .git/
-Código/frontend/
+Código/frontend/*
+!Código/frontend/radarpecas-web
+Código/frontend/radarpecas-web/*
+!Código/frontend/radarpecas-web/public
+Código/frontend/radarpecas-web/public/*
+!Código/frontend/radarpecas-web/public/seed
+Código/mobile/
 Requisitos/
 Gerenciamento/

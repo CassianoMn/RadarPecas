@@ -95,6 +95,56 @@ public class AuthServiceTests
     }
 
     [Fact]
+    public void JwtTokenService_RefreshTokenDeveValidarApenasTokensDeRefresh()
+    {
+        var inMemorySettings = new Dictionary<string, string?>
+        {
+            {"Jwt:Secret", "chave_secreta_super_segura_para_testes_unitarios_123456789!"},
+            {"Jwt:Issuer", "RadarPecasAPI"},
+            {"Jwt:Audience", "RadarPecasApp"},
+            {"Jwt:ExpirationHours", "24"},
+            {"Jwt:RefreshExpirationDays", "30"}
+        };
+
+        IConfiguration configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(inMemorySettings)
+            .Build();
+
+        var jwtService = new JwtTokenService(configuration);
+        var usuario = new Usuario
+        {
+            Id = Guid.NewGuid(),
+            Nome = "Motociclista Refresh",
+            Email = "refresh@radarpecas.com.br",
+            TipoUsuario = TipoUsuario.MOTOCICLISTA
+        };
+
+        var accessToken = jwtService.GenerateToken(usuario);
+        var refreshToken = jwtService.GenerateRefreshToken(usuario);
+
+        Assert.Equal(usuario.Id, jwtService.ValidateRefreshToken(refreshToken));
+        Assert.Null(jwtService.ValidateRefreshToken(accessToken));
+        Assert.Null(jwtService.ValidateRefreshToken("token.invalido.aqui"));
+    }
+
+    [Fact]
+    public void UpdateProfileRequest_DevePermitirCamposDeNomeEmailESenha()
+    {
+        var request = new UpdateProfileRequest
+        {
+            Nome = "Novo Nome",
+            Email = "novonome@email.com",
+            SenhaAtual = "SenhaAntiga123",
+            NovaSenha = "NovaSenhaSegura123"
+        };
+
+        Assert.Equal("Novo Nome", request.Nome);
+        Assert.Equal("novonome@email.com", request.Email);
+        Assert.Equal("SenhaAntiga123", request.SenhaAtual);
+        Assert.Equal("NovaSenhaSegura123", request.NovaSenha);
+    }
+
+    [Fact]
     public async Task LoginAsync_AutenticaEmailNormalizadoESelecionaLojaAtiva()
     {
         await using var banco = BancoEmMemoria.Criar();
@@ -104,9 +154,7 @@ public class AuthServiceTests
         banco.AddRange(usuario, new Loja { UsuarioId = usuario.Id, Ativa = false }, lojaAtiva);
         await banco.SaveChangesAsync();
         _senhas.Setup(s => s.VerifyPassword(SenhaOriginal, HashOriginal)).Returns(true);
-        _tokens.Setup(s => s.GenerateToken(
-            It.Is<Usuario>(u => u.Id == usuario.Id),
-            It.Is<Loja>(l => l.Id == lojaAtiva.Id))).Returns("token-lojista");
+        ConfigurarEmissaoDeTokens(usuario, lojaAtiva, "token-lojista", "refresh-lojista");
 
         var resultado = await CriarServico(banco).LoginAsync(new LoginRequest
         {
@@ -117,6 +165,9 @@ public class AuthServiceTests
         Assert.True(resultado.Success, resultado.Message);
         var login = Assert.IsType<LoginResponse>(resultado.Data);
         Assert.Equal("token-lojista", login.Token);
+        Assert.Equal("refresh-lojista", login.RefreshToken);
+        Assert.NotNull(login.ExpiresAtUtc);
+        Assert.NotNull(login.RefreshExpiresAtUtc);
         Assert.Equal(usuario.Id, login.UserId);
         Assert.Equal("LOJISTA", login.TipoUsuario);
         Assert.Equal(lojaAtiva.Id, login.LojaId);
@@ -152,6 +203,10 @@ public class AuthServiceTests
         _senhas.Setup(s => s.HashPassword(senha)).Returns("hash-novo");
         _tokens.Setup(s => s.GenerateToken(It.Is<Usuario>(u => u.TipoUsuario == TipoUsuario.MOTOCICLISTA), null))
             .Returns("token-motociclista");
+        _tokens.Setup(s => s.GenerateRefreshToken(It.Is<Usuario>(u => u.TipoUsuario == TipoUsuario.MOTOCICLISTA)))
+            .Returns("refresh-motociclista");
+        _tokens.Setup(s => s.GetAccessTokenExpirationUtc()).Returns(DateTime.UtcNow.AddHours(24));
+        _tokens.Setup(s => s.GetRefreshTokenExpirationUtc()).Returns(DateTime.UtcNow.AddDays(30));
 
         var resultado = await CriarServico(banco).RegisterMotociclistaAsync(new RegisterMotociclistaRequest
         {
@@ -169,6 +224,7 @@ public class AuthServiceTests
         var login = Assert.IsType<LoginResponse>(resultado.Data);
         Assert.Equal(usuario.Id, login.UserId);
         Assert.Equal("token-motociclista", login.Token);
+        Assert.Equal("refresh-motociclista", login.RefreshToken);
     }
 
     [Fact]
@@ -218,6 +274,16 @@ public class AuthServiceTests
         Assert.Equal(NomeOriginal, salvo.Nome);
         Assert.Equal(EmailOriginal, salvo.Email);
         Assert.Equal(HashOriginal, salvo.SenhaHash);
+    }
+
+    private void ConfigurarEmissaoDeTokens(Usuario usuario, Loja? loja, string accessToken, string refreshToken)
+    {
+        _tokens.Setup(s => s.GenerateToken(
+            It.Is<Usuario>(u => u.Id == usuario.Id),
+            It.Is<Loja?>(l => loja == null ? l == null : l != null && l.Id == loja.Id))).Returns(accessToken);
+        _tokens.Setup(s => s.GenerateRefreshToken(It.Is<Usuario>(u => u.Id == usuario.Id))).Returns(refreshToken);
+        _tokens.Setup(s => s.GetAccessTokenExpirationUtc()).Returns(DateTime.UtcNow.AddHours(24));
+        _tokens.Setup(s => s.GetRefreshTokenExpirationUtc()).Returns(DateTime.UtcNow.AddDays(30));
     }
 
     private AuthService CriarServico(RadarPecasDbContext banco) =>
