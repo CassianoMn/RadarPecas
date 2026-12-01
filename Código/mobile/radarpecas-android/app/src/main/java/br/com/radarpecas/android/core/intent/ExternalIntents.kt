@@ -9,23 +9,36 @@ import android.net.Uri
  */
 object ExternalIntents {
 
-    fun openWhatsApp(context: Context, phone: String, message: String) {
-        val digits = phone.filter(Char::isDigit).let { raw ->
-            if (raw.startsWith("55")) raw else "55$raw"
-        }
+    fun hasPhoneNumber(phone: String?): Boolean =
+        !phone.isNullOrBlank() && phone.count(Char::isDigit) >= 8
+
+    fun openWhatsApp(context: Context, phone: String, message: String): Boolean {
+        val rawDigits = phone.filter(Char::isDigit)
+        if (rawDigits.length < 8) return false
+
+        val digits = if (rawDigits.startsWith("55")) rawDigits else "55$rawDigits"
         val uri = Uri.parse("https://wa.me/$digits?text=${Uri.encode(message)}")
         val intent = Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(intent)
+        return runCatching {
+            context.startActivity(intent)
+            true
+        }.getOrDefault(false)
     }
 
-    fun openRoute(context: Context, latitude: Double, longitude: Double, label: String) {
+    fun openRoute(context: Context, latitude: Double, longitude: Double, label: String): Boolean {
         val geoUri = Uri.parse("geo:$latitude,$longitude?q=$latitude,$longitude(${Uri.encode(label)})")
         val geoIntent = Intent(Intent.ACTION_VIEW, geoUri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (geoIntent.resolveActivity(context.packageManager) != null) {
-            context.startActivity(geoIntent)
-        } else {
-            val webUri = Uri.parse("https://www.google.com/maps/search/?api=1&query=$latitude,$longitude")
-            context.startActivity(Intent(Intent.ACTION_VIEW, webUri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            return runCatching {
+                context.startActivity(geoIntent)
+                true
+            }.getOrDefault(false)
         }
+        val webUri = Uri.parse("https://www.google.com/maps/search/?api=1&query=$latitude,$longitude")
+        val webIntent = Intent(Intent.ACTION_VIEW, webUri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return runCatching {
+            context.startActivity(webIntent)
+            true
+        }.getOrDefault(false)
     }
 }

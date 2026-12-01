@@ -56,6 +56,48 @@ data class LoginResponse(
 )
 
 @Serializable
+data class RegisterMotociclistaRequest(
+    val nome: String,
+    val email: String,
+    val senha: String,
+)
+
+@Serializable
+data class RegisterLojistaRequest(
+    val nome: String,
+    val email: String,
+    val senha: String,
+    val nomeFantasia: String,
+    val cnpj: String? = null,
+    val enderecoCompleto: String,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val telefoneContato: String? = null,
+    val emailContato: String? = null,
+    val horariosFuncionamento: String? = null,
+    val fotoPerfilUrl: String? = null,
+)
+
+@Serializable
+data class UpdateProfileRequest(
+    val nome: String,
+    val email: String? = null,
+    val senhaAtual: String? = null,
+    val novaSenha: String? = null,
+)
+
+@Serializable
+data class UserProfileDto(
+    val id: String,
+    val nome: String,
+    val email: String,
+    val tipoUsuario: String,
+    val dataCadastro: String,
+    val lojaId: String? = null,
+    val nomeLoja: String? = null,
+)
+
+@Serializable
 data class LojaDto(
     val id: String,
     val usuarioId: String = "",
@@ -101,6 +143,7 @@ data class OfertaBuscaItemDto(
     val distanciaKm: Double? = null,
     val compativel: Boolean = false,
     val scoreRecomendacao: Double = 0.0,
+    val especificacoes: String? = null,
 )
 
 @Serializable
@@ -146,4 +189,120 @@ data class LocalizacaoSugestaoDto(
     val estado: String? = null,
     val latitude: Double = 0.0,
     val longitude: Double = 0.0,
+    val rua: String? = null,
+    val pais: String? = null,
+    val nomeFormatadoPadrao: String? = null,
+    val tipo: String? = null,
 )
+
+@Serializable
+data class PecaDto(
+    val id: Int,
+    val sku: String? = null,
+    val codigoEan: String? = null,
+    val nome: String,
+    val descricao: String? = null,
+    val categoria: String,
+    val fotoPecaUrl: String? = null,
+    val especificacoes: String? = null,
+)
+
+@Serializable
+data class OfertaDetalheDto(
+    val estoqueId: String,
+    val peca: PecaDto,
+    val loja: LojaDto,
+    val compatibilidades: List<ModeloMotoDto>,
+    val quantidadeEstoque: Int,
+    val precoVenda: Double,
+    val emPromocao: Boolean,
+    val precoPromocional: Double? = null,
+    val precoEfetivo: Double,
+    val promocaoAtiva: Boolean,
+    val dataInicioPromocao: String? = null,
+    val dataFimPromocao: String? = null,
+    val distanciaKm: Double? = null,
+    val visualizacoes: Int,
+    val cliques: Int,
+)
+
+@Serializable
+data class EstoqueItemDto(
+    val id: String,
+    val lojaId: String,
+    val nomeLoja: String,
+    val pecaId: Int,
+    val nomePeca: String,
+    val categoriaPeca: String,
+    val fotoPecaUrl: String? = null,
+    val sku: String? = null,
+    val codigoEan: String? = null,
+    val quantidadeEstoque: Int,
+    val alertaEstoqueMinimo: Int,
+    val estoqueBaixo: Boolean,
+    val precoVenda: Double,
+    val emPromocao: Boolean,
+    val precoPromocional: Double? = null,
+    val precoEfetivo: Double,
+    val dataInicioPromocao: String? = null,
+    val dataFimPromocao: String? = null,
+    val promocaoAtiva: Boolean,
+    val visualizacoes: Int,
+    val cliques: Int,
+    val descricaoCompatibilidade: String? = null,
+    val dataAtualizacao: String,
+)
+
+@Serializable
+data class AvaliacaoDto(
+    val id: String,
+    val lojaId: String,
+    val usuarioId: String,
+    val nomeUsuario: String,
+    val nota: Int,
+    val comentario: String? = null,
+    val recomenda: Boolean,
+    val dataAvaliacao: String,
+)
+
+@Serializable
+data class AvaliacoesResumoDto(
+    val lojaId: String,
+    val mediaNotas: Double,
+    val totalAvaliacoes: Int,
+    val percentualRecomendacao: Double,
+    val avaliacoes: List<AvaliacaoDto>,
+)
+
+@Serializable
+data class CriarAvaliacaoRequest(
+    val nota: Int,
+    val comentario: String? = null,
+    val recomenda: Boolean,
+)
+
+@Serializable
+data class AddGaragemMotoRequest(
+    val modeloMotoId: Int,
+    val anoFabricacao: Int,
+    val apelido: String? = null,
+    val fotoMotoUrl: String? = null,
+)
+
+@Serializable
+data class UpdateGaragemMotoRequest(
+    val anoFabricacao: Int,
+    val apelido: String? = null,
+    val fotoMotoUrl: String? = null,
+)
+
+@Serializable
+data class CreateModeloMotoRequest(
+    val marca: String,
+    val modelo: String,
+    val anoInicio: Int? = null,
+    val anoFim: Int? = null,
+)
+
+@Serializable
+data class SimpleSuccessResponse(val success: Boolean = false)
