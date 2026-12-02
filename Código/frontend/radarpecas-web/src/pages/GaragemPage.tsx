@@ -284,11 +284,11 @@ export function GaragemPage() {
                     <h3 style={{ fontSize: '1.05rem', margin: '0 0 4px' }}>
                       {moto.marca} {moto.modelo}
                     </h3>
-                    <p style={{ margin: '0 0 2px', fontSize: '0.85rem', color: '#475569' }}>
+                    <p style={{ margin: '0 0 2px', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
                       Ano: {moto.anoFabricacao}
                     </p>
                     {moto.apelido && (
-                      <p style={{ margin: '0 0 10px', fontSize: '0.85rem', fontStyle: 'italic', color: '#64748b' }}>
+                      <p style={{ margin: '0 0 10px', fontSize: '0.85rem', fontStyle: 'italic', color: 'var(--text-muted)' }}>
                         Apelido: "{moto.apelido}"
                       </p>
                     )}
@@ -314,7 +314,7 @@ export function GaragemPage() {
                         style={{
                           background: 'none',
                           border: 'none',
-                          color: '#006375',
+                          color: 'var(--primary)',
                           fontSize: '0.82rem',
                           fontWeight: 700,
                           cursor: 'pointer',
@@ -336,7 +336,7 @@ export function GaragemPage() {
                         style={{
                           background: 'none',
                           border: 'none',
-                          color: '#dc2626',
+                          color: 'var(--accent-red)',
                           cursor: 'pointer',
                           padding: 4,
                           display: 'inline-flex',
@@ -359,15 +359,15 @@ export function GaragemPage() {
               <>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <Wrench size={18} color="#006375" aria-hidden="true" />
+                    <Wrench size={18} color="var(--primary)" aria-hidden="true" />
                     <h2 style={{ fontSize: '1.15rem', margin: 0 }}>
                       Peças Recomendadas para {activeMoto.marca} {activeMoto.modelo}
                     </h2>
                   </div>
                   <span
                     style={{
-                      background: '#ddf0f5',
-                      color: '#006375',
+                      background: 'var(--primary-light)',
+                      color: 'var(--primary)',
                       fontFamily: 'var(--mono)',
                       fontSize: '0.72rem',
                       fontWeight: 700,
@@ -401,8 +401,8 @@ export function GaragemPage() {
                         cursor: 'pointer',
                         flexShrink: 0,
                         whiteSpace: 'nowrap',
-                        background: recommendedCategory === cat ? '#006375' : '#f1f5f9',
-                        color: recommendedCategory === cat ? '#ffffff' : '#475569',
+                        background: recommendedCategory === cat ? 'var(--primary)' : 'var(--surface-alt)',
+                        color: recommendedCategory === cat ? 'var(--primary-contrast)' : 'var(--text-secondary)',
                         transition: 'all 0.15s ease',
                       }}
                     >
@@ -445,16 +445,16 @@ export function GaragemPage() {
                             <h4 style={{ fontSize: '0.92rem', margin: '0 0 2px', lineHeight: 1.3 }}>
                               {item.nomePeca}
                             </h4>
-                            <small style={{ color: '#64748b' }}>{item.categoria}</small>
+                            <small style={{ color: 'var(--text-muted)' }}>{item.categoria}</small>
                           </div>
 
                           <div style={{ marginTop: 8 }}>
                             {item.precoPromocional && (
-                              <div style={{ fontSize: '0.78rem', textDecoration: 'line-through', color: '#94a3b8' }}>
+                              <div style={{ fontSize: '0.78rem', textDecoration: 'line-through', color: 'var(--text-muted)' }}>
                                 {formatMoneyBR(item.precoVenda)}
                               </div>
                             )}
-                            <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#006375' }}>
+                            <div style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--primary)' }}>
                               {formatMoneyBR(item.precoEfetivo)}
                             </div>
                           </div>
@@ -473,7 +473,7 @@ export function GaragemPage() {
                         : ''
                     }`}
                     style={{
-                      color: '#006375',
+                      color: 'var(--primary)',
                       fontWeight: 700,
                       fontSize: '0.92rem',
                       textDecoration: 'none',

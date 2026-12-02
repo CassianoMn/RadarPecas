@@ -462,8 +462,8 @@ export function BuscaPage() {
               {apenasPromocoes && (
                 <span
                   style={{
-                    background: '#fee2e2',
-                    color: '#b91c1c',
+                    background: 'var(--danger-bg)',
+                    color: 'var(--danger-text)',
                     padding: '2px 8px',
                     borderRadius: 'var(--radius-pill)',
                     fontSize: '0.75rem',
@@ -533,15 +533,15 @@ export function BuscaPage() {
                   style={{
                     textAlign: 'center',
                     padding: '48px 24px',
-                    background: '#ffffff',
+                    background: 'var(--surface)',
                     borderRadius: 'var(--radius-lg)',
                     border: '1px solid var(--border)',
                   }}
                 >
-                  <div style={{ display: 'inline-flex', marginBottom: 12, color: '#64748b' }}>
+                  <div style={{ display: 'inline-flex', marginBottom: 12, color: 'var(--text-muted)' }}>
                     <Search size={44} aria-hidden="true" />
                   </div>
-                  <h3 style={{ fontSize: '1.15rem', color: '#0f172a', marginBottom: 8 }}>
+                  <h3 style={{ fontSize: '1.15rem', color: 'var(--text)', marginBottom: 8 }}>
                     Nenhuma peça encontrada com os filtros selecionados
                   </h3>
                   <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', maxWidth: 480, margin: '0 auto 20px', lineHeight: 1.5 }}>
@@ -631,8 +631,8 @@ export function BuscaPage() {
                           </div>
 
                           {/* Loja & Distância calculada real */}
-                          <p style={{ fontSize: '0.82rem', color: '#475569', margin: '0 0 14px', display: 'flex', alignItems: 'center', gap: 5 }}>
-                            <MapPin size={14} color="#006375" style={{ flexShrink: 0 }} aria-hidden="true" />
+                          <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: '0 0 14px', display: 'flex', alignItems: 'center', gap: 5 }}>
+                            <MapPin size={14} color="var(--primary)" style={{ flexShrink: 0 }} aria-hidden="true" />
                             <span>
                               {item.nomeLoja}
                               {item.distanciaKm != null ? ` (${item.distanciaKm.toFixed(1)} km)` : ''}
@@ -673,8 +673,8 @@ export function BuscaPage() {
                     disabled={loadingMore}
                     onClick={carregarProximaPagina}
                     style={{
-                      background: '#e2e8f0',
-                      color: '#334155',
+                      background: 'var(--border)',
+                      color: 'var(--text-secondary)',
                       border: 'none',
                       borderRadius: 'var(--radius-pill)',
                       padding: '10px 24px',

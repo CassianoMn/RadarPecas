@@ -75,7 +75,7 @@ export function AvaliarLojaPage() {
     <section className="rate-store-container">
       {/* Título & Subtítulo */}
       <h1 style={{ fontSize: '1.8rem', marginBottom: 4 }}>Avaliar Loja</h1>
-      <p style={{ fontSize: '0.92rem', color: '#64748b', marginBottom: 20 }}>
+      <p style={{ fontSize: '0.92rem', color: 'var(--text-muted)', marginBottom: 20 }}>
         Sua opinião ajuda outros motociclistas a encontrarem as melhores lojas e serviços.
       </p>
 
@@ -84,7 +84,7 @@ export function AvaliarLojaPage() {
         {/* Banner com foto e nome da loja */}
         <div
           style={{
-            background: '#f8fafc',
+            background: 'var(--bg)',
             border: '1px solid var(--border)',
             borderRadius: 'var(--radius)',
             padding: 14,
@@ -114,11 +114,11 @@ export function AvaliarLojaPage() {
                 width: 60,
                 height: 60,
                 borderRadius: 'var(--radius-sm)',
-                background: '#e2e8f0',
+                background: 'var(--border)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#475569',
+                color: 'var(--text-secondary)',
               }}
             >
               <Store size={28} aria-hidden="true" />
@@ -127,7 +127,7 @@ export function AvaliarLojaPage() {
 
           <div>
             <h2 style={{ fontSize: '1.15rem', margin: '0 0 2px' }}>{loja.nomeFantasia}</h2>
-            <p style={{ margin: 0, fontSize: '0.85rem', color: '#64748b' }}>
+            <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)' }}>
               {loja.enderecoCompleto}
             </p>
           </div>
@@ -207,9 +207,9 @@ export function AvaliarLojaPage() {
             <div
               role="status"
               style={{
-                background: '#ecfdf5',
-                border: '1px solid #a7f3d0',
-                color: '#065f46',
+                background: 'var(--success-bg)',
+                border: '1px solid var(--success-border)',
+                color: 'var(--success-text)',
                 borderRadius: 'var(--radius-sm)',
                 padding: '12px 14px',
                 fontSize: '0.9rem',

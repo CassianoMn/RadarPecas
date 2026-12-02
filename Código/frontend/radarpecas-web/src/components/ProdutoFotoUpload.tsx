@@ -129,8 +129,8 @@ export function ProdutoFotoUpload({
           className={`lojista-upload-box lojista-upload-box--interactive${dragging ? ' lojista-upload-box--dragging' : ''}`}
           style={{ padding: compact ? '22px 14px' : undefined }}
         >
-          <ImagePlus size={30} color="#64748b" aria-hidden="true" />
-          <div style={{ fontWeight: 600, fontSize: '0.85rem', color: '#334155' }}>
+          <ImagePlus size={30} color="var(--text-muted)" aria-hidden="true" />
+          <div style={{ fontWeight: 600, fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
             {processing ? 'Processando imagem...' : 'Clique para fazer upload ou arraste a imagem'}
           </div>
           <small className="lojista-mono" style={{ fontSize: '0.75rem' }}>
@@ -156,8 +156,8 @@ export function ProdutoFotoUpload({
               gap: 6,
               fontSize: '0.72rem',
               fontWeight: 700,
-              color: '#006375',
-              background: '#e6f4f7',
+              color: 'var(--primary)',
+              background: 'var(--primary-light)',
               padding: '3px 9px',
               borderRadius: 999,
               marginBottom: 6,
@@ -183,9 +183,9 @@ export function ProdutoFotoUpload({
           style={{
             fontSize: '0.8rem',
             fontWeight: 600,
-            color: '#b91c1c',
-            background: '#fef2f2',
-            border: '1px solid #fecaca',
+            color: 'var(--danger-text)',
+            background: 'var(--danger-bg)',
+            border: '1px solid var(--danger-border)',
             borderRadius: 8,
             padding: '8px 12px',
           }}

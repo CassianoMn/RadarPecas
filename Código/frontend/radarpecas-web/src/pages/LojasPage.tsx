@@ -110,9 +110,9 @@ export function LojasPage() {
           type="button"
           onClick={() => setFiltroAtivo('proximas')}
           style={{
-            background: filtroAtivo === 'proximas' ? '#006375' : '#ffffff',
-            color: filtroAtivo === 'proximas' ? '#ffffff' : '#334155',
-            border: '1px solid ' + (filtroAtivo === 'proximas' ? '#006375' : 'var(--border-strong)'),
+            background: filtroAtivo === 'proximas' ? 'var(--primary)' : 'var(--surface)',
+            color: filtroAtivo === 'proximas' ? 'var(--primary-contrast)' : 'var(--text-secondary)',
+            border: '1px solid ' + (filtroAtivo === 'proximas' ? 'var(--primary)' : 'var(--border-strong)'),
             borderRadius: 'var(--radius-pill)',
             padding: '7px 16px',
             fontFamily: 'var(--mono)',
@@ -132,9 +132,9 @@ export function LojasPage() {
           type="button"
           onClick={() => setFiltroAtivo('avaliacao')}
           style={{
-            background: filtroAtivo === 'avaliacao' ? '#006375' : '#ffffff',
-            color: filtroAtivo === 'avaliacao' ? '#ffffff' : '#334155',
-            border: '1px solid ' + (filtroAtivo === 'avaliacao' ? '#006375' : 'var(--border-strong)'),
+            background: filtroAtivo === 'avaliacao' ? 'var(--primary)' : 'var(--surface)',
+            color: filtroAtivo === 'avaliacao' ? 'var(--primary-contrast)' : 'var(--text-secondary)',
+            border: '1px solid ' + (filtroAtivo === 'avaliacao' ? 'var(--primary)' : 'var(--border-strong)'),
             borderRadius: 'var(--radius-pill)',
             padding: '7px 16px',
             fontFamily: 'var(--mono)',
@@ -184,7 +184,7 @@ export function LojasPage() {
                   <div className="badge-photo-topright">
                     <div
                       style={{
-                        background: 'rgba(255, 255, 255, 0.92)',
+                        background: 'var(--surface-overlay)',
                         backdropFilter: 'blur(4px)',
                         padding: '3px 8px',
                         borderRadius: 'var(--radius-sm)',
@@ -194,7 +194,7 @@ export function LojasPage() {
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: 4,
-                        color: isNew ? '#006375' : '#0f172a',
+                        color: isNew ? 'var(--primary)' : 'var(--text)',
                       }}
                     >
                       {isNew ? (
@@ -219,8 +219,8 @@ export function LojasPage() {
                     <div style={{ marginBottom: 10 }}>
                       <span
                         style={{
-                          background: '#ddf0f5',
-                          color: '#006375',
+                          background: 'var(--primary-light)',
+                          color: 'var(--primary)',
                           fontFamily: 'var(--mono)',
                           fontSize: '0.72rem',
                           fontWeight: 700,
@@ -238,7 +238,7 @@ export function LojasPage() {
 
                   {/* Endereço real da loja */}
                   <p style={{ margin: '0 0 16px', fontSize: '0.82rem', color: 'var(--text-muted)', lineHeight: 1.4, display: 'flex', alignItems: 'flex-start', gap: 5 }}>
-                    <MapPin size={14} color="#006375" style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
+                    <MapPin size={14} color="var(--primary)" style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
                     <span>{loja.enderecoCompleto}</span>
                   </p>
 
@@ -271,8 +271,8 @@ export function LojasPage() {
             disabled={loadingMore}
             onClick={() => void carregarPagina(page + 1, true)}
             style={{
-              background: '#ffffff',
-              color: '#006375',
+              background: 'var(--surface)',
+              color: 'var(--primary)',
               border: '1px solid var(--border-strong)',
               borderRadius: 'var(--radius-pill)',
               padding: '10px 24px',

@@ -92,10 +92,10 @@ export function LojistaGaleriaModal({
           }}
         >
           <div style={{ minWidth: 0 }}>
-            <h3 id={titleId} style={{ margin: 0, fontSize: '1.12rem', color: '#0f172a' }}>
+            <h3 id={titleId} style={{ margin: 0, fontSize: '1.12rem', color: 'var(--text)' }}>
               Adicionar Foto à Galeria
             </h3>
-            <div style={{ fontSize: '0.84rem', color: '#64748b', marginTop: 4, lineHeight: 1.45 }}>
+            <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)', marginTop: 4, lineHeight: 1.45 }}>
               Envie uma imagem do dispositivo (PNG, JPG ou WEBP até 5MB) ou informe uma URL pública.
             </div>
           </div>
@@ -130,9 +130,9 @@ export function LojistaGaleriaModal({
               style={{
                 fontSize: '0.82rem',
                 fontWeight: 600,
-                color: '#b91c1c',
-                background: '#fef2f2',
-                border: '1px solid #fecaca',
+                color: 'var(--danger-text)',
+                background: 'var(--danger-bg)',
+                border: '1px solid var(--danger-border)',
                 borderRadius: 8,
                 padding: '8px 12px',
               }}

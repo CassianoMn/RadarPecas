@@ -12,6 +12,7 @@ import { useAuth } from '../auth/useAuth';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { prefetchRoute } from '../lib/routePrefetch';
 import { MobileTabBar } from './MobileTabBar';
+import { ThemeSelector } from './ThemeSelector';
 import { ArrowLeftIcon, RadarLogo, SearchIcon } from './ui';
 
 export function Layout() {
@@ -237,6 +238,8 @@ export function Layout() {
               Ver site
             </Link>
           )}
+
+          <ThemeSelector />
 
           {user ? (
             <div ref={userDropdownRef} style={{ position: 'relative' }}>

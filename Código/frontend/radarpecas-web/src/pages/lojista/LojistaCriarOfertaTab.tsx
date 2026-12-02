@@ -79,13 +79,13 @@ export function LojistaCriarOfertaTab({
           {/* Passos 1, 2 e 3 */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
             <div className="card lojista-card lojista-section-card">
-              <h3 style={{ marginTop: 0, marginBottom: 14, fontSize: '1.05rem', color: '#0f172a' }}>
+              <h3 style={{ marginTop: 0, marginBottom: 14, fontSize: '1.05rem', color: 'var(--text)' }}>
                 1. Selecionar Produto do Estoque
               </h3>
               <div style={{ position: 'relative', marginBottom: 12 }}>
                 <Search
                   size={16}
-                  color="#64748b"
+                  color="var(--text-muted)"
                   style={{
                     position: 'absolute',
                     left: 12,
@@ -150,14 +150,14 @@ export function LojistaCriarOfertaTab({
                         />
                       </div>
                     ) : (
-                      <div className="lojista-icon-box" style={{ width: 44, height: 44, color: '#006375' }}>
+                      <div className="lojista-icon-box" style={{ width: 44, height: 44, color: 'var(--primary)' }}>
                         {renderCategoryIcon(getCategoriaEstoque(itemSelecionadoOferta), 20)}
                       </div>
                     )}
                     <div style={{ minWidth: 0 }}>
                       <strong
                         style={{
-                          color: '#0f172a',
+                          color: 'var(--text)',
                           display: 'block',
                           overflowWrap: 'anywhere',
                         }}
@@ -166,7 +166,7 @@ export function LojistaCriarOfertaTab({
                       </strong>
                       <div
                         className="lojista-mono"
-                        style={{ fontSize: '0.78rem', color: '#64748b', marginTop: 2 }}
+                        style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: 2 }}
                       >
                         SKU: {itemSelecionadoOferta.sku || `SKU-${itemSelecionadoOferta.pecaId}`} •
                         Estoque: {itemSelecionadoOferta.quantidadeEstoque} un. • Preço Atual:{' '}
@@ -180,16 +180,16 @@ export function LojistaCriarOfertaTab({
                       onClick={() => onEditFoto(itemSelecionadoOferta)}
                       className="lojista-upload-mini-btn"
                       style={{
-                        background: '#ffffff',
-                        color: '#006375',
-                        border: '1px solid #cbd5e1',
+                        background: 'var(--surface)',
+                        color: 'var(--primary)',
+                        border: '1px solid var(--border-strong)',
                         padding: '6px 10px',
                       }}
                     >
                       <Camera size={13} aria-hidden="true" />
                       <span>Alterar foto</span>
                     </button>
-                    <span style={{ color: '#006375', fontWeight: 700, fontSize: '0.82rem' }}>
+                    <span style={{ color: 'var(--primary)', fontWeight: 700, fontSize: '0.82rem' }}>
                       Selecionado
                     </span>
                   </div>
@@ -199,7 +199,7 @@ export function LojistaCriarOfertaTab({
 
             {/* Passo 2 */}
             <div className="card lojista-card lojista-section-card">
-              <h3 style={{ marginTop: 0, marginBottom: 16, fontSize: '1.05rem', color: '#0f172a' }}>
+              <h3 style={{ marginTop: 0, marginBottom: 16, fontSize: '1.05rem', color: 'var(--text)' }}>
                 2. Configurar Desconto e Preço
               </h3>
               <div className="lojista-form-grid-3">
@@ -229,7 +229,7 @@ export function LojistaCriarOfertaTab({
                     required
                     value={ofertaPrecoPromo}
                     onChange={(e) => onPrecoChange(e.target.value)}
-                    style={{ borderColor: '#006375', fontWeight: 800, color: '#006375' }}
+                    style={{ borderColor: 'var(--primary)', fontWeight: 800, color: 'var(--primary)' }}
                   />
                 </Field>
               </div>
@@ -240,8 +240,8 @@ export function LojistaCriarOfertaTab({
                     marginTop: 14,
                     padding: '10px 14px',
                     borderRadius: 8,
-                    background: '#f1f5f9',
-                    color: '#006375',
+                    background: 'var(--surface-alt)',
+                    color: 'var(--primary)',
                     fontSize: '0.84rem',
                     fontWeight: 600,
                     display: 'flex',
@@ -249,7 +249,7 @@ export function LojistaCriarOfertaTab({
                     gap: 8,
                   }}
                 >
-                  <CheckCircle2 size={16} color="#006375" />
+                  <CheckCircle2 size={16} color="var(--primary)" />
                   <span>
                     O cliente economizará{' '}
                     <strong>
@@ -265,7 +265,7 @@ export function LojistaCriarOfertaTab({
 
             {/* Passo 3 */}
             <div className="card lojista-card lojista-section-card">
-              <h3 style={{ marginTop: 0, marginBottom: 16, fontSize: '1.05rem', color: '#0f172a' }}>
+              <h3 style={{ marginTop: 0, marginBottom: 16, fontSize: '1.05rem', color: 'var(--text)' }}>
                 3. Duração e Visibilidade
               </h3>
               <div className="lojista-form-grid-2" style={{ marginBottom: 16 }}>
@@ -273,7 +273,7 @@ export function LojistaCriarOfertaTab({
                   <div style={{ position: 'relative' }}>
                     <Calendar
                       size={15}
-                      color="#64748b"
+                      color="var(--text-muted)"
                       style={{
                         position: 'absolute',
                         left: 12,
@@ -294,7 +294,7 @@ export function LojistaCriarOfertaTab({
                   <div style={{ position: 'relative' }}>
                     <Calendar
                       size={15}
-                      color="#64748b"
+                      color="var(--text-muted)"
                       style={{
                         position: 'absolute',
                         left: 12,
@@ -315,10 +315,10 @@ export function LojistaCriarOfertaTab({
 
               <label className="lojista-toggle-row">
                 <div>
-                  <strong style={{ display: 'block', fontSize: '0.88rem', color: '#0f172a' }}>
+                  <strong style={{ display: 'block', fontSize: '0.88rem', color: 'var(--text)' }}>
                     Destaque Especial no Mapa
                   </strong>
-                  <small style={{ color: '#64748b' }}>
+                  <small style={{ color: 'var(--text-muted)' }}>
                     Exibir pino promocional da loja para buscas compatíveis num raio de 15km
                   </small>
                 </div>
@@ -326,7 +326,7 @@ export function LojistaCriarOfertaTab({
                   type="checkbox"
                   checked={ofertaDestaqueMapa}
                   onChange={(e) => setOfertaDestaqueMapa(e.target.checked)}
-                  style={{ width: 18, height: 18, accentColor: '#006375', flexShrink: 0 }}
+                  style={{ width: 18, height: 18, accentColor: 'var(--primary)', flexShrink: 0 }}
                 />
               </label>
             </div>
@@ -340,7 +340,7 @@ export function LojistaCriarOfertaTab({
                 fontSize: '0.72rem',
                 fontWeight: 700,
                 letterSpacing: '0.08em',
-                color: '#64748b',
+                color: 'var(--text-muted)',
                 textTransform: 'uppercase',
                 marginBottom: 12,
               }}
@@ -350,10 +350,10 @@ export function LojistaCriarOfertaTab({
 
             <div
               style={{
-                border: '1px solid #e2e8f0',
+                border: '1px solid var(--border)',
                 borderRadius: 12,
                 overflow: 'hidden',
-                background: '#ffffff',
+                background: 'var(--surface)',
               }}
             >
               <div className="lojista-product-banner" style={{ height: 155 }}>
@@ -371,8 +371,8 @@ export function LojistaCriarOfertaTab({
                   <span
                     className="lojista-mono"
                     style={{
-                      background: '#b91c1c',
-                      color: '#ffffff',
+                      background: 'var(--accent-red)',
+                      color: 'var(--danger-contrast)',
                       fontSize: '0.75rem',
                       fontWeight: 800,
                       padding: '3px 8px',
@@ -399,17 +399,17 @@ export function LojistaCriarOfertaTab({
                   className="lojista-mono"
                   style={{
                     fontSize: '0.75rem',
-                    color: '#64748b',
+                    color: 'var(--text-muted)',
                     display: 'flex',
                     alignItems: 'center',
                     gap: 5,
                   }}
                 >
-                  <Store size={13} color="#006375" />
+                  <Store size={13} color="var(--primary)" />
                   <span>{loja?.nomeFantasia || 'Sua Loja'} • a 2.4 km</span>
                 </div>
                 <strong
-                  style={{ display: 'block', marginTop: 6, fontSize: '0.96rem', color: '#0f172a' }}
+                  style={{ display: 'block', marginTop: 6, fontSize: '0.96rem', color: 'var(--text)' }}
                 >
                   {itemSelecionadoOferta?.nomePeca || 'Produto Selecionado'}
                 </strong>
@@ -418,7 +418,7 @@ export function LojistaCriarOfertaTab({
                     className="lojista-mono"
                     style={{
                       fontSize: '0.75rem',
-                      color: '#94a3b8',
+                      color: 'var(--text-muted)',
                       textDecoration: 'line-through',
                     }}
                   >
@@ -432,15 +432,15 @@ export function LojistaCriarOfertaTab({
                       marginTop: 2,
                     }}
                   >
-                    <span style={{ fontSize: '1.3rem', fontWeight: 800, color: '#006375' }}>
+                    <span style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--primary)' }}>
                       {formatMoneyBR(Number(ofertaPrecoPromo || 119.9))}
                     </span>
                     <span
                       style={{
                         padding: '5px 10px',
                         borderRadius: 6,
-                        background: '#c8e6f0',
-                        color: '#006375',
+                        background: 'var(--primary-light)',
+                        color: 'var(--primary)',
                         fontSize: '0.74rem',
                         fontWeight: 700,
                       }}
@@ -457,16 +457,16 @@ export function LojistaCriarOfertaTab({
                 marginTop: 14,
                 padding: 12,
                 borderRadius: 8,
-                background: '#f8fafc',
-                border: '1px solid #e2e8f0',
+                background: 'var(--bg)',
+                border: '1px solid var(--border)',
                 fontSize: '0.78rem',
-                color: '#64748b',
+                color: 'var(--text-muted)',
                 display: 'flex',
                 alignItems: 'flex-start',
                 gap: 8,
               }}
             >
-              <Info size={16} color="#006375" style={{ flexShrink: 0, marginTop: 2 }} />
+              <Info size={16} color="var(--primary)" style={{ flexShrink: 0, marginTop: 2 }} />
               <span>
                 Produtos com descontos a partir de <strong>15%</strong> recebem até{' '}
                 <strong>3x mais cliques</strong> na busca regional.

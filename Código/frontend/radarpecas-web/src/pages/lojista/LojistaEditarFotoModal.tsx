@@ -91,14 +91,14 @@ export function LojistaEditarFotoModal({
           }}
         >
           <div style={{ minWidth: 0 }}>
-            <h3 id={titleId} style={{ margin: 0, fontSize: '1.12rem', color: '#0f172a' }}>
+            <h3 id={titleId} style={{ margin: 0, fontSize: '1.12rem', color: 'var(--text)' }}>
               Editar Foto da Peça
             </h3>
-            <div style={{ fontWeight: 600, fontSize: '0.9rem', color: '#334155', marginTop: 4 }}>
+            <div style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--text-secondary)', marginTop: 4 }}>
               {item.nomePeca}
             </div>
             {item.sku && (
-              <div className="lojista-mono" style={{ fontSize: '0.75rem', color: '#64748b', marginTop: 2 }}>
+              <div className="lojista-mono" style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: 2 }}>
                 SKU: {item.sku}
               </div>
             )}
@@ -133,9 +133,9 @@ export function LojistaEditarFotoModal({
               style={{
                 fontSize: '0.82rem',
                 fontWeight: 600,
-                color: '#b91c1c',
-                background: '#fef2f2',
-                border: '1px solid #fecaca',
+                color: 'var(--danger-text)',
+                background: 'var(--danger-bg)',
+                border: '1px solid var(--danger-border)',
                 borderRadius: 8,
                 padding: '8px 12px',
               }}

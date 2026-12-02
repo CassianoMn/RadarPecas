@@ -123,9 +123,9 @@ export default function MapaExplorar({
       className: 'leaflet-custom-marker-user',
       html: `
         <div style="position: relative; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;">
-          <div style="position: absolute; width: 32px; height: 32px; border-radius: 50%; background: rgba(0, 99, 117, 0.25); animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;"></div>
-          <div style="position: absolute; width: 20px; height: 20px; border-radius: 50%; background: #ffffff; border: 3px solid #006375; box-shadow: 0 2px 5px rgba(0,0,0,0.3);"></div>
-          <div style="position: absolute; width: 8px; height: 8px; border-radius: 50%; background: #006375;"></div>
+          <div style="position: absolute; width: 32px; height: 32px; border-radius: 50%; background: color-mix(in srgb, var(--primary) 25%, transparent); animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;"></div>
+          <div style="position: absolute; width: 20px; height: 20px; border-radius: 50%; background: var(--surface); border: 3px solid var(--primary); box-shadow: 0 2px 5px rgba(0,0,0,0.3);"></div>
+          <div style="position: absolute; width: 8px; height: 8px; border-radius: 50%; background: var(--primary);"></div>
         </div>
       `,
       iconSize: [32, 32],
@@ -190,7 +190,7 @@ export default function MapaExplorar({
         html: showLabel
           ? `
             <div style="position: relative; width: 120px; height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; cursor: pointer; pointer-events: auto;">
-              <div style="background: #ffffff; padding: 2px 8px; border-radius: 9999px; font-size: 11px; font-weight: 700; color: #006375; box-shadow: 0 2px 6px rgba(0,0,0,0.18); border: 1px solid #cbd5e1; margin-bottom: 2px; white-space: nowrap; max-width: 116px; overflow: hidden; text-overflow: ellipsis; line-height: 16px; text-align: center;">
+              <div style="background: var(--surface); padding: 2px 8px; border-radius: 9999px; font-size: 11px; font-weight: 700; color: var(--primary); box-shadow: 0 2px 6px rgba(0,0,0,0.18); border: 1px solid var(--border-strong); margin-bottom: 2px; white-space: nowrap; max-width: 116px; overflow: hidden; text-overflow: ellipsis; line-height: 16px; text-align: center;">
                 ${escapeHtml(loja.nomeFantasia.split(' - ')[0].split(' / ')[0])}
               </div>
               <svg width="30" height="42" viewBox="0 0 30 42" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter: drop-shadow(0 3px 6px rgba(0,0,0,0.32));">
@@ -216,14 +216,14 @@ export default function MapaExplorar({
       const marker = L.marker([lat, lng], { icon: storePinIcon });
       marker.bindPopup(`
         <div style="font-family: var(--sans); padding: 4px;">
-          <strong style="font-size: 14px; color: #006375; display: block;">${escapeHtml(loja.nomeFantasia)}</strong>
-          <p style="margin: 4px 0; font-size: 12px; color: #64748b;">${escapeHtml(loja.enderecoCompleto)}</p>
+          <strong style="font-size: 14px; color: var(--primary); display: block;">${escapeHtml(loja.nomeFantasia)}</strong>
+          <p style="margin: 4px 0; font-size: 12px; color: var(--text-muted);">${escapeHtml(loja.enderecoCompleto)}</p>
           <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px;">
-            <span style="color: #f59e0b; font-weight: bold; font-size: 12px; display: inline-flex; align-items: center; gap: 3px;">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="#f59e0b" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+            <span style="color: var(--accent-gold); font-weight: bold; font-size: 12px; display: inline-flex; align-items: center; gap: 3px;">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="var(--accent-gold)" stroke="var(--accent-gold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
               ${loja.mediaAvaliacao.toFixed(1)}
             </span>
-            <a href="/lojas/${loja.id}" style="background: #006375; color: #ffffff; padding: 4px 10px; border-radius: 6px; font-size: 11px; text-decoration: none;">Ver Loja</a>
+            <a href="/lojas/${loja.id}" style="background: var(--primary); color: var(--primary-contrast); padding: 4px 10px; border-radius: 6px; font-size: 11px; text-decoration: none;">Ver Loja</a>
           </div>
         </div>
       `);
@@ -339,9 +339,9 @@ export default function MapaExplorar({
           html: `
             <div class="map-search-pin-wrapper">
               <svg width="28" height="38" viewBox="0 0 28 38" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter: drop-shadow(0 3px 6px rgba(0,0,0,0.35));">
-                <path d="M14 0C6.27 0 0 6.27 0 14C0 24.5 14 38 14 38C14 38 28 24.5 28 14C28 6.27 21.73 0 14 0Z" fill="#006375"/>
-                <circle cx="14" cy="13" r="5.5" fill="#ffffff"/>
-                <circle cx="14" cy="13" r="2.5" fill="#006375"/>
+                <path d="M14 0C6.27 0 0 6.27 0 14C0 24.5 14 38 14 38C14 38 28 24.5 28 14C28 6.27 21.73 0 14 0Z" fill="var(--primary)"/>
+                <circle cx="14" cy="13" r="5.5" fill="var(--primary-contrast)"/>
+                <circle cx="14" cy="13" r="2.5" fill="var(--primary)"/>
               </svg>
             </div>
           `,

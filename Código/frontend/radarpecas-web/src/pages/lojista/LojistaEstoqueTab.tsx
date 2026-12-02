@@ -84,8 +84,8 @@ export function LojistaEstoqueTab({
               display: 'inline-flex',
               alignItems: 'center',
               gap: 8,
-              background: '#ffffff',
-              border: '1px solid #cbd5e1',
+              background: 'var(--surface)',
+              border: '1px solid var(--border-strong)',
             }}
           >
             <Download size={15} />
@@ -107,7 +107,7 @@ export function LojistaEstoqueTab({
         <div className="lojista-filter-search">
           <Search
             size={16}
-            color="#64748b"
+            color="var(--text-muted)"
             style={{
               position: 'absolute',
               left: 12,
@@ -120,14 +120,14 @@ export function LojistaEstoqueTab({
             placeholder="Buscar por nome, código SKU ou moto compatível..."
             value={buscaEstoque}
             onChange={(e) => setBuscaEstoque(e.target.value)}
-            style={{ paddingLeft: 38, background: '#ffffff' }}
+            style={{ paddingLeft: 38, background: 'var(--surface)' }}
           />
         </div>
         <select
           className="input lojista-filter-select"
           value={filtroCategoriaEstoque}
           onChange={(e) => setFiltroCategoriaEstoque(e.target.value)}
-          style={{ background: '#ffffff' }}
+          style={{ background: 'var(--surface)' }}
         >
           <option value="">Todas Categorias</option>
           {categoriasDisponiveis.map((c) => (
@@ -140,7 +140,7 @@ export function LojistaEstoqueTab({
           className="input lojista-filter-select"
           value={filtroStatusEstoque}
           onChange={(e) => setFiltroStatusEstoque(e.target.value as FiltroStatusEstoque)}
-          style={{ background: '#ffffff' }}
+          style={{ background: 'var(--surface)' }}
         >
           <option value="todos">Status: Todos</option>
           <option value="alto">Estoque Alto (&gt;10)</option>
@@ -175,15 +175,15 @@ export function LojistaEstoqueTab({
               {estoquePaginado.map((item) => {
                 const statusBadge =
                   item.quantidadeEstoque === 0
-                    ? { text: 'Zerado', bg: '#e2e8f0', color: '#475569' }
+                    ? { text: 'Zerado', bg: 'var(--border)', color: 'var(--text-secondary)' }
                     : item.quantidadeEstoque <= 3
-                      ? { text: 'Baixo', bg: '#fee2e2', color: '#b91c1c' }
+                      ? { text: 'Baixo', bg: 'var(--danger-bg)', color: 'var(--danger-text)' }
                       : item.quantidadeEstoque > 10
-                        ? { text: 'Alto', bg: '#c8e6f0', color: '#006375' }
-                        : { text: 'Ok', bg: '#c8e6f0', color: '#006375' };
+                        ? { text: 'Alto', bg: 'var(--primary-light)', color: 'var(--primary)' }
+                        : { text: 'Ok', bg: 'var(--primary-light)', color: 'var(--primary)' };
 
                 return (
-                  <tr key={item.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                  <tr key={item.id} style={{ borderBottom: '1px solid var(--surface-alt)' }}>
                     <td style={{ padding: '16px 22px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
                         <button
@@ -206,8 +206,8 @@ export function LojistaEstoqueTab({
                           )}
                         </button>
                         <div>
-                          <div style={{ fontWeight: 700, color: '#0f172a' }}>{item.nomePeca}</div>
-                          <div style={{ fontSize: '0.76rem', color: '#64748b', marginTop: 2 }}>
+                          <div style={{ fontWeight: 700, color: 'var(--text)' }}>{item.nomePeca}</div>
+                          <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: 2 }}>
                             {item.descricaoCompatibilidade || 'Universal'}
                           </div>
                         </div>
@@ -215,7 +215,7 @@ export function LojistaEstoqueTab({
                     </td>
                     <td
                       className="lojista-mono"
-                      style={{ padding: '16px 12px', color: '#475569', fontSize: '0.82rem' }}
+                      style={{ padding: '16px 12px', color: 'var(--text-secondary)', fontSize: '0.82rem' }}
                     >
                       {item.sku || `SKU-${item.pecaId}`}
                     </td>
@@ -286,12 +286,12 @@ export function LojistaEstoqueTab({
                         {item.emPromocao && item.precoPromocional ? (
                           <span
                             className="lojista-mono"
-                            style={{ fontWeight: 800, color: '#006375' }}
+                            style={{ fontWeight: 800, color: 'var(--primary)' }}
                           >
                             {item.precoPromocional.toFixed(2).replace('.', ',')}
                           </span>
                         ) : (
-                          <span className="lojista-mono" style={{ color: '#94a3b8' }}>
+                          <span className="lojista-mono" style={{ color: 'var(--text-muted)' }}>
                             --
                           </span>
                         )}
@@ -327,12 +327,12 @@ export function LojistaEstoqueTab({
           {estoquePaginado.map((item) => {
             const statusBadge =
               item.quantidadeEstoque === 0
-                ? { text: 'Zerado', bg: '#e2e8f0', color: '#475569' }
+                ? { text: 'Zerado', bg: 'var(--border)', color: 'var(--text-secondary)' }
                 : item.quantidadeEstoque <= 3
-                  ? { text: 'Baixo', bg: '#fee2e2', color: '#b91c1c' }
+                  ? { text: 'Baixo', bg: 'var(--danger-bg)', color: 'var(--danger-text)' }
                   : item.quantidadeEstoque > 10
-                    ? { text: 'Alto', bg: '#c8e6f0', color: '#006375' }
-                    : { text: 'Ok', bg: '#c8e6f0', color: '#006375' };
+                    ? { text: 'Alto', bg: 'var(--primary-light)', color: 'var(--primary)' }
+                    : { text: 'Ok', bg: 'var(--primary-light)', color: 'var(--primary)' };
 
             return (
               <div key={item.id} className="lojista-mobile-item-card">
@@ -357,10 +357,10 @@ export function LojistaEstoqueTab({
                     )}
                   </button>
                   <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ fontWeight: 700, color: '#0f172a', fontSize: '0.94rem' }}>
+                    <div style={{ fontWeight: 700, color: 'var(--text)', fontSize: '0.94rem' }}>
                       {item.nomePeca}
                     </div>
-                    <div className="lojista-mono" style={{ fontSize: '0.73rem', color: '#64748b', marginTop: 2 }}>
+                    <div className="lojista-mono" style={{ fontSize: '0.73rem', color: 'var(--text-muted)', marginTop: 2 }}>
                       {item.sku || `SKU-${item.pecaId}`} • {item.descricaoCompatibilidade || 'Universal'}
                     </div>
                   </div>
@@ -434,9 +434,9 @@ export function LojistaEstoqueTab({
                 </div>
 
                 <div className="lojista-mobile-item-actions">
-                  <div className="lojista-mono" style={{ fontSize: '0.78rem', color: '#475569' }}>
+                  <div className="lojista-mono" style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
                     {item.emPromocao && item.precoPromocional ? (
-                      <strong style={{ color: '#006375' }}>
+                      <strong style={{ color: 'var(--primary)' }}>
                         Promo: R$ {item.precoPromocional.toFixed(2).replace('.', ',')}
                       </strong>
                     ) : (
