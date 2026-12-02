@@ -1,7 +1,9 @@
 package br.com.radarpecas.android.core.util
 
 import br.com.radarpecas.android.core.network.NetworkModule
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -10,6 +12,7 @@ import java.text.NumberFormat
 import java.text.ParseException
 import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import kotlin.math.roundToInt
@@ -146,4 +149,287 @@ fun buildWhatsAppOfertaMessage(
     if (!motoDescricao.isNullOrBlank()) {
         append(" Ela é compatível com minha ${motoDescricao.trim()}?")
     }
+}
+
+@Serializable
+data class HorarioDia(
+    val dia: String,
+    val abre: String,
+    val fecha: String,
+    val fechado: Boolean,
+)
+
+val DEFAULT_HORARIOS_LOJA: List<HorarioDia> = listOf(
+    HorarioDia(dia = "Segunda", abre = "08:00", fecha = "18:00", fechado = false),
+    HorarioDia(dia = "Terça", abre = "08:00", fecha = "18:00", fechado = false),
+    HorarioDia(dia = "Quarta", abre = "08:00", fecha = "18:00", fechado = false),
+    HorarioDia(dia = "Quinta", abre = "08:00", fecha = "18:00", fechado = false),
+    HorarioDia(dia = "Sexta", abre = "08:00", fecha = "18:00", fechado = false),
+    HorarioDia(dia = "Sábado", abre = "08:00", fecha = "13:00", fechado = false),
+    HorarioDia(dia = "Domingo", abre = "00:00", fecha = "00:00", fechado = true),
+)
+
+private val horarioIntervaloSeparator = Regex("""\s*(?:-|–|às|as)\s*""", RegexOption.IGNORE_CASE)
+private val horaFormatoRegex = Regex("""([01]\d|2[0-3]):[0-5]\d""")
+
+fun parseHorariosEditor(rawJson: String?): List<HorarioDia> {
+    val text = rawJson?.trim().orEmpty()
+    if (text.isEmpty()) return DEFAULT_HORARIOS_LOJA
+
+    val parsed = if (text.first() in charArrayOf('{', '[', '"')) {
+        try {
+            NetworkModule.json.parseToJsonElement(text)
+        } catch (_: SerializationException) {
+            null
+        }
+    } else {
+        null
+    }
+
+    if (parsed is JsonArray) {
+        val entries = parsed.mapNotNull { element ->
+            val obj = element as? JsonObject ?: return@mapNotNull null
+            val dia = (obj["dia"] as? JsonPrimitive).scheduleText()
+                ?: (obj["label"] as? JsonPrimitive).scheduleText()
+                ?: return@mapNotNull null
+            val abre = (obj["abre"] as? JsonPrimitive).scheduleText()
+            val fecha = (obj["fecha"] as? JsonPrimitive).scheduleText()
+            val fechado = (obj["fechado"] as? JsonPrimitive)?.booleanOrNull
+                ?: (obj["closed"] as? JsonPrimitive)?.booleanOrNull
+                ?: false
+            dia to Triple(abre, fecha, fechado)
+        }
+        if (entries.isNotEmpty()) {
+            return DEFAULT_HORARIOS_LOJA.map { def ->
+                val found = entries.firstOrNull { (dia, _) ->
+                    normalizarDiaChave(dia) == normalizarDiaChave(def.dia)
+                }?.second
+                if (found != null) {
+                    val (abre, fecha, fechado) = found
+                    def.copy(
+                        abre = abre?.takeIf(horaFormatoRegex::matches) ?: def.abre,
+                        fecha = fecha?.takeIf(horaFormatoRegex::matches) ?: def.fecha,
+                        fechado = fechado,
+                    )
+                } else {
+                    def
+                }
+            }
+        }
+    }
+
+    if (parsed is JsonObject) {
+        val porChave = parsed.entries.associate { (k, v) ->
+            normalizarDiaChave(k) to (v as? JsonPrimitive).scheduleText()
+        }
+        val resumo = summaryKeys.firstNotNullOfOrNull { porChave[it] }
+        if (!resumo.isNullOrBlank() && porChave.size == 1) {
+            return parseHorariosEditorFromItems(parseScheduleText(resumo))
+        }
+        val segSexRaw = porChave["seg_sex"] ?: porChave["seg_a_sex"]
+        val sabRaw = porChave["sab"] ?: porChave["sabado"]
+        val domRaw = porChave["dom"] ?: porChave["domingo"]
+
+        val temIndividuais = listOf("seg", "segunda", "ter", "terca", "qua", "quarta", "qui", "quinta", "sex", "sexta")
+            .any { it in porChave }
+
+        if (temIndividuais || segSexRaw != null || sabRaw != null || domRaw != null) {
+            return DEFAULT_HORARIOS_LOJA.map { def ->
+                val rawDia = when (normalizarDiaChave(def.dia)) {
+                    "segunda" -> porChave["segunda"] ?: porChave["seg"] ?: segSexRaw
+                    "terca" -> porChave["terca"] ?: porChave["ter"] ?: segSexRaw
+                    "quarta" -> porChave["quarta"] ?: porChave["qua"] ?: segSexRaw
+                    "quinta" -> porChave["quinta"] ?: porChave["qui"] ?: segSexRaw
+                    "sexta" -> porChave["sexta"] ?: porChave["sex"] ?: segSexRaw
+                    "sabado" -> porChave["sabado"] ?: porChave["sab"] ?: porChave["seg_sab"] ?: porChave["seg_a_sab"]
+                    "domingo" -> domRaw
+                    else -> null
+                }
+                if (rawDia == null && normalizarDiaChave(def.dia) == "domingo") {
+                    def.copy(fechado = true)
+                } else if (rawDia != null) {
+                    extrairHorarioDia(def, rawDia)
+                } else {
+                    def
+                }
+            }
+        }
+    }
+
+    val freeItems = when (parsed) {
+        is JsonPrimitive -> parseScheduleText(parsed.scheduleText().orEmpty())
+        else -> parseScheduleText(text)
+    }
+    return parseHorariosEditorFromItems(freeItems)
+}
+
+private fun parseHorariosEditorFromItems(items: List<Pair<String, String>>): List<HorarioDia> {
+    if (items.isEmpty()) return DEFAULT_HORARIOS_LOJA
+    val mapa = items.associate { (label, valor) -> normalizarDiaChave(label) to valor }
+    val segSex = mapa["segunda_a_sexta"] ?: mapa["seg_a_sex"] ?: mapa["seg_sex"]
+    val sab = mapa["sabado"] ?: mapa["sab"]
+    val dom = mapa["domingo"] ?: mapa["dom"]
+    val temAlgum = segSex != null || sab != null || dom != null ||
+        listOf("segunda", "terca", "quarta", "quinta", "sexta").any { it in mapa }
+    if (!temAlgum) return DEFAULT_HORARIOS_LOJA
+
+    return DEFAULT_HORARIOS_LOJA.map { def ->
+        val key = normalizarDiaChave(def.dia)
+        val raw = when (key) {
+            "segunda", "terca", "quarta", "quinta", "sexta" -> mapa[key] ?: segSex
+            "sabado" -> sab
+            "domingo" -> dom
+            else -> null
+        }
+        if (raw != null) extrairHorarioDia(def, raw) else def
+    }
+}
+
+private fun extrairHorarioDia(default: HorarioDia, valor: String): HorarioDia {
+    val clean = valor.trim()
+    if (clean.contains("fechado", ignoreCase = true)) {
+        return default.copy(fechado = true)
+    }
+    val parts = clean.split(horarioIntervaloSeparator).map { it.trim() }.filter(String::isNotBlank)
+    val horarios = parts.mapNotNull { part -> horaFormatoRegex.find(part)?.value }
+    return if (horarios.size >= 2) {
+        default.copy(abre = horarios[0], fecha = horarios[1], fechado = false)
+    } else {
+        default
+    }
+}
+
+private fun normalizarDiaChave(dia: String): String = dia.trim()
+    .lowercase(ptBr)
+    .replace('á', 'a')
+    .replace('à', 'a')
+    .replace('ã', 'a')
+    .replace('ç', 'c')
+    .replace('é', 'e')
+    .replace('ê', 'e')
+    .replace('í', 'i')
+    .replace('ó', 'o')
+    .replace('ô', 'o')
+    .replace('ú', 'u')
+    .replace('-', '_')
+    .replace(' ', '_')
+
+fun serializeHorariosEditor(horarios: List<HorarioDia>): String =
+    NetworkModule.json.encodeToString(ListSerializer(HorarioDia.serializer()), horarios)
+
+fun parseDecimalInput(raw: String): Double? {
+    val cleaned = raw.trim()
+        .replace("R$", "", ignoreCase = true)
+        .replace(" ", "")
+    if (cleaned.isEmpty()) return null
+
+    val hasComma = ',' in cleaned
+    val hasDot = '.' in cleaned
+    val normalized = when {
+        hasComma && hasDot -> {
+            if (cleaned.lastIndexOf(',') > cleaned.lastIndexOf('.')) {
+                cleaned.replace(".", "").replace(',', '.')
+            } else {
+                cleaned.replace(",", "")
+            }
+        }
+        hasComma -> cleaned.replace(',', '.')
+        else -> cleaned
+    }
+    return normalized.toDoubleOrNull()?.takeIf { it.isFinite() }
+}
+
+fun formatDecimalInput(value: Double): String {
+    if (!value.isFinite()) return ""
+    return String.format(ptBr, "%.2f", value)
+}
+
+fun todayIsoUtc(nowMillis: Long = System.currentTimeMillis()): String =
+    SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply { timeZone = utc }.format(Date(nowMillis))
+
+fun addDaysIsoUtc(days: Int, baseIso: String? = null): String {
+    val cal = Calendar.getInstance(utc, Locale.ROOT)
+    val baseMillis = isoDateToEpochMillis(baseIso)
+    if (baseMillis != null) {
+        cal.timeInMillis = baseMillis
+    } else {
+        cal.timeInMillis = isoDateToEpochMillis(todayIsoUtc()) ?: System.currentTimeMillis()
+    }
+    cal.add(Calendar.DAY_OF_YEAR, days)
+    return epochMillisToIsoDate(cal.timeInMillis)
+}
+
+fun epochMillisToIsoDate(millis: Long): String =
+    SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply { timeZone = utc }.format(Date(millis))
+
+fun isoDateToEpochMillis(isoDate: String?): Long? {
+    val datePart = isoDate?.trim()?.let(isoDatePattern::matchEntire)?.groupValues?.get(1) ?: return null
+    val parser = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply {
+        isLenient = false
+        timeZone = utc
+    }
+    return try {
+        parser.parse(datePart)?.time
+    } catch (_: ParseException) {
+        null
+    }
+}
+
+fun isOfertaExpirandoEmBreve(
+    dataFimPromocao: String?,
+    hojeIso: String = todayIsoUtc(),
+    maxDias: Int = 3,
+): Boolean {
+    val fimMillis = isoDateToEpochMillis(dataFimPromocao) ?: return false
+    val hojeMillis = isoDateToEpochMillis(hojeIso) ?: return false
+    val diffDays = (fimMillis - hojeMillis) / 86_400_000L
+    return diffDays in 0L..maxDias.toLong()
+}
+
+fun calcularDescontoPercentual(precoVenda: Double, precoPromocional: Double): Int {
+    if (!precoVenda.isFinite() || !precoPromocional.isFinite()) return 0
+    if (precoVenda <= 0.0 || precoPromocional <= 0.0 || precoPromocional >= precoVenda) return 0
+    return (((precoVenda - precoPromocional) / precoVenda) * 100.0).roundToInt().coerceIn(1, 99)
+}
+
+fun calcularPrecoComDesconto(precoVenda: Double, descontoPct: Int): Double {
+    if (!precoVenda.isFinite() || precoVenda <= 0.0 || descontoPct !in 1..99) return 0.0
+    val raw = precoVenda * (1.0 - descontoPct / 100.0)
+    return (raw * 100.0).roundToInt() / 100.0
+}
+
+/**
+ * Garante um JSON objeto válido para `pecas.especificacoes` (coluna `JSONB` no PostgreSQL):
+ * - vazio/branco -> `null`
+ * - JSON objeto válido -> preservado
+ * - linhas `chave: valor` -> `{ "chave": "valor", ... }`
+ * - texto livre -> `{ "detalhes": "<texto>" }`
+ */
+fun serializeEspecificacoesJson(raw: String?): String? {
+    val trimmed = raw?.trim()?.takeIf(String::isNotBlank) ?: return null
+
+    if (trimmed.startsWith("{")) {
+        runCatching {
+            val parsed = NetworkModule.json.parseToJsonElement(trimmed)
+            if (parsed is JsonObject) {
+                return NetworkModule.json.encodeToString(JsonObject.serializer(), parsed)
+            }
+        }
+    }
+
+    val lines = trimmed.lines().map(String::trim).filter(String::isNotBlank)
+    val pairs = lines.mapNotNull { line ->
+        val idx = line.indexOf(':')
+        if (idx <= 0 || idx >= line.lastIndex) return@mapNotNull null
+        val key = line.substring(0, idx).trim()
+        val value = line.substring(idx + 1).trim()
+        if (key.isBlank() || value.isBlank()) null else key to value
+    }
+
+    val jsonObject = if (pairs.size == lines.size && pairs.isNotEmpty()) {
+        JsonObject(pairs.associate { (k, v) -> k to JsonPrimitive(v) })
+    } else {
+        JsonObject(mapOf("detalhes" to JsonPrimitive(trimmed)))
+    }
+    return NetworkModule.json.encodeToString(JsonObject.serializer(), jsonObject)
 }

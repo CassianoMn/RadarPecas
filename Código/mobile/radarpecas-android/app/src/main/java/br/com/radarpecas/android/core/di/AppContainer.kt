@@ -5,6 +5,7 @@ import br.com.radarpecas.android.core.auth.SecureSessionStore
 import br.com.radarpecas.android.core.data.AuthRepository
 import br.com.radarpecas.android.core.data.GaragemRepository
 import br.com.radarpecas.android.core.data.LojaRepository
+import br.com.radarpecas.android.core.data.LojistaRepository
 import br.com.radarpecas.android.core.data.OfertaRepository
 import br.com.radarpecas.android.core.location.LocationProvider
 import br.com.radarpecas.android.core.location.LocationStateHolder
@@ -39,6 +40,7 @@ class AppContainer(context: Context) {
     }
 
     val lojaRepository: LojaRepository = LojaRepository(api)
+    val lojistaRepository: LojistaRepository = LojistaRepository(api)
     val ofertaRepository: OfertaRepository = OfertaRepository(api)
     val garagemRepository: GaragemRepository = GaragemRepository(api)
 }
