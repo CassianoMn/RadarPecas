@@ -222,7 +222,6 @@ export function Layout() {
         )}
 
         <div className="userbox">
-          <ThemeSelector />
           {!isAuthPage && !isLojistaUser && (
             <Link
               className="btn-garage-top"
@@ -239,6 +238,8 @@ export function Layout() {
               Ver site
             </Link>
           )}
+
+          <ThemeSelector />
 
           {user ? (
             <div ref={userDropdownRef} style={{ position: 'relative' }}>

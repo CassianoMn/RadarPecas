@@ -57,7 +57,10 @@ export function ThemeSelector() {
 
   return (
     <label className="theme-selector">
-      <SunMoon size={16} aria-hidden="true" />
+      <SunMoon size={17} aria-hidden="true" />
+      <span className="theme-selector-label" aria-hidden="true">
+        Tema
+      </span>
       <select
         aria-label="Tema"
         title="Tema"

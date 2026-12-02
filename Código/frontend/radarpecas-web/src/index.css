@@ -310,6 +310,10 @@ a {
   pointer-events: none;
 }
 
+.theme-selector-label {
+  display: none;
+}
+
 .theme-selector select {
   min-height: 36px;
   padding: 6px 8px 6px 30px;
@@ -3347,15 +3351,6 @@ iframe,
     text-overflow: ellipsis;
   }
 
-  .theme-selector svg {
-    inset-inline-start: 6px;
-    width: 14px;
-  }
-
-  .theme-selector select {
-    padding-inline: 23px 4px;
-  }
-
   .topbar .nav,
   .topbar .btn-garage-top,
   .topbar .topbar-search-form {
@@ -3372,6 +3367,46 @@ iframe,
     padding: 6px 12px;
     min-height: 36px !important;
     font-size: 0.8rem;
+  }
+
+  .theme-selector {
+    justify-content: center;
+    gap: 5px;
+    min-width: 44px;
+    min-height: 44px;
+    padding-inline: 10px;
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius-pill);
+    color: var(--primary);
+    background: var(--surface);
+  }
+
+  .theme-selector:hover {
+    background: var(--surface-alt);
+  }
+
+  .theme-selector:has(select:focus-visible) {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  .theme-selector svg {
+    position: static;
+  }
+
+  .theme-selector-label {
+    display: inline;
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+
+  /* Keep the native picker tappable over the compact mobile label. */
+  .theme-selector select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
   }
 
   main.has-mobile-tab-bar {
@@ -3819,6 +3854,34 @@ iframe,
 @media (max-width: 380px) {
   .lojista-gallery-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 400px) {
+  .lojista-badge-btn span {
+    display: none;
+  }
+
+  .lojista-badge-btn {
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+  }
+}
+
+@media (max-width: 360px) {
+  .topbar {
+    gap: 4px;
+    padding-inline: 8px;
+  }
+
+  .theme-selector-label {
+    display: none;
+  }
+
+  .topbar-login-btn {
+    padding-inline: 8px;
   }
 }
 
