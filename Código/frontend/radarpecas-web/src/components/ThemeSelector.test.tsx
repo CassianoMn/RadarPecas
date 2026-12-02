@@ -27,45 +27,66 @@ function updateSystemPreference(dark: boolean) {
 describe('ThemeSelector', () => {
   it('tracks system changes and persists explicit choices', () => {
     render(<ThemeSelector />);
-    const select = screen.getByRole('combobox', { name: 'Tema' });
+    const trigger = screen.getByRole('button', { name: /Tema:/i });
 
-    expect(select).toHaveValue('system');
+    expect(trigger).toHaveAttribute('aria-label', 'Tema: Sistema');
     expect(document.documentElement).toHaveAttribute('data-theme', 'light');
     updateSystemPreference(true);
     expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
 
-    fireEvent.change(select, { target: { value: 'light' } });
+    fireEvent.click(trigger);
+    expect(screen.getByRole('listbox', { name: 'Opções de tema' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('option', { name: /Modo claro/i }));
+
     expect(localStorage.getItem('radarpecas:theme')).toBe('light');
+    expect(trigger).toHaveAttribute('aria-label', 'Tema: Claro');
     updateSystemPreference(false);
     updateSystemPreference(true);
     expect(document.documentElement).toHaveAttribute('data-theme', 'light');
 
-    fireEvent.change(select, { target: { value: 'system' } });
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole('option', { name: /Modo escuro/i }));
+    expect(localStorage.getItem('radarpecas:theme')).toBe('dark');
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
+
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole('option', { name: /Automático \(Sistema\)/i }));
     expect(localStorage.getItem('radarpecas:theme')).toBe('system');
     expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
   });
 
-  it('initializes from the preference applied before React loads', () => {
+  it('initializes from the preference applied before React loads and closes on Escape', () => {
     document.documentElement.dataset.themePreference = 'dark';
 
     render(<ThemeSelector />);
 
-    expect(screen.getByRole('combobox', { name: 'Tema' })).toHaveValue('dark');
+    const trigger = screen.getByRole('button', { name: 'Tema: Escuro' });
     expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
+
+    fireEvent.click(trigger);
+    expect(screen.getByRole('option', { name: /Modo escuro/i })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('listbox', { name: 'Opções de tema' })).not.toBeInTheDocument();
   });
 
   it('updates when the saved preference changes in another tab', () => {
     render(<ThemeSelector />);
 
     act(() => {
-      window.dispatchEvent(new StorageEvent('storage', {
-        key: 'radarpecas:theme',
-        newValue: 'dark',
-        storageArea: localStorage,
-      }));
+      window.dispatchEvent(
+        new StorageEvent('storage', {
+          key: 'radarpecas:theme',
+          newValue: 'dark',
+          storageArea: localStorage,
+        }),
+      );
     });
 
-    expect(screen.getByRole('combobox', { name: 'Tema' })).toHaveValue('dark');
+    expect(screen.getByRole('button', { name: 'Tema: Escuro' })).toBeInTheDocument();
     expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
   });
 });
