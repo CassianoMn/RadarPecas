@@ -1,18 +1,34 @@
 :root {
+  color-scheme: light;
   --bg: #f8fafc;
   --surface: #ffffff;
   --surface-alt: #f1f5f9;
+  --surface-overlay: rgba(255, 255, 255, 0.95);
   --text: #0f172a;
-  --text-muted: #64748b;
+  --text-secondary: #334155;
+  --text-muted: #56657a;
   --border: #e2e8f0;
   --border-strong: #cbd5e1;
+  --control-border: #758397;
   --primary: #006375;
   --primary-hover: #004f5e;
   --primary-dark: #003844;
   --primary-light: #e6f4f7;
+  --primary-border: #b2e2eb;
   --primary-contrast: #ffffff;
+  --avatar-bg: #1e293b;
   --accent-red: #dc2626;
-  --accent-gold: #f59e0b;
+  --danger-text: #b91c1c;
+  --danger-bg: #fef2f2;
+  --danger-border: #fca5a5;
+  --danger-contrast: #ffffff;
+  --accent-gold: #995600;
+  --warning-bg: #fef3c7;
+  --warning-text: #78350f;
+  --warning-border: #fde68a;
+  --success-text: #065f46;
+  --success-bg: #ecfdf5;
+  --success-border: #a7f3d0;
   --chip-bg: #e5f3f6;
   --chip-text: #006375;
   --radius-sm: 6px;
@@ -25,6 +41,44 @@
 
   --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --mono: ui-monospace, 'Space Mono', 'Cascadia Mono', 'Roboto Mono', Menlo, Consolas, monospace;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #09111d;
+  --surface: #111b2b;
+  --surface-alt: #1a273b;
+  --surface-overlay: rgba(17, 27, 43, 0.95);
+  --text: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --border: #2b3a51;
+  --border-strong: #6e7f96;
+  --control-border: #6e7f96;
+  --primary: #4dd0e1;
+  --primary-hover: #82e3ee;
+  --primary-dark: #b2ebf2;
+  --primary-light: #0b3c49;
+  --primary-border: #216170;
+  --primary-contrast: #00323b;
+  --avatar-bg: #0b3c49;
+  --accent-red: #f87171;
+  --danger-text: #f87171;
+  --danger-bg: #3b1c25;
+  --danger-border: #883a43;
+  --danger-contrast: #310708;
+  --accent-gold: #fbbf24;
+  --warning-bg: #382b10;
+  --warning-text: #fbbf24;
+  --warning-border: #705320;
+  --success-text: #4ade80;
+  --success-bg: #143426;
+  --success-border: #286348;
+  --chip-bg: #0b3c49;
+  --chip-text: #b2ebf2;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 10px 25px -5px rgba(0, 0, 0, 0.45);
 }
 
 * {
@@ -60,7 +114,7 @@ a, button, .btn, input, select, textarea {
   left: 12px;
   z-index: 3000;
   background: var(--primary);
-  color: #ffffff;
+  color: var(--primary-contrast);
   padding: 10px 16px;
   border-radius: var(--radius);
   font-weight: 700;
@@ -199,7 +253,8 @@ a {
 .topbar-search-input {
   width: 100%;
   padding: 8px 16px 8px 38px;
-  background: #eef2f5;
+  background: var(--surface-alt);
+  color: var(--text);
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
   font-size: 0.88rem;
@@ -208,9 +263,15 @@ a {
 }
 
 .topbar-search-input:focus {
-  background: #ffffff;
+  background: var(--surface);
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(0, 99, 117, 0.12);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 12%, transparent);
+}
+
+.topbar-search-input::placeholder,
+.map-floating-search input::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
 }
 
 .topbar-search-icon {
@@ -236,9 +297,37 @@ a {
   margin-left: 0;
 }
 
+.theme-selector {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-secondary);
+}
+
+.theme-selector svg {
+  position: absolute;
+  inset-inline-start: 9px;
+  pointer-events: none;
+}
+
+.theme-selector select {
+  min-height: 36px;
+  padding: 6px 8px 6px 30px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: inherit;
+  font: 600 0.82rem var(--sans);
+  cursor: pointer;
+}
+
+.theme-selector select:hover {
+  background: var(--surface-alt);
+}
+
 .btn-garage-top {
   background: var(--primary);
-  color: #ffffff !important;
+  color: var(--primary-contrast) !important;
   font-family: var(--mono);
   font-size: 0.8rem;
   font-weight: 600;
@@ -263,7 +352,7 @@ a {
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: #1e293b;
+  background: var(--avatar-bg);
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -273,14 +362,14 @@ a {
   overflow: hidden;
   box-shadow: var(--shadow-sm);
   cursor: pointer;
-  border: 2px solid #e2e8f0;
+  border: 2px solid var(--border);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .avatar-badge:hover,
 .avatar-badge.open {
   border-color: var(--primary);
-  box-shadow: 0 0 0 2px rgba(0, 99, 117, 0.2);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 20%, transparent);
 }
 
 .avatar-badge img {
@@ -296,7 +385,7 @@ a {
   padding: 6px 12px;
   border-radius: 999px;
   border: 1px solid var(--border);
-  background: #ffffff;
+  background: var(--surface);
   color: var(--primary);
   font-weight: 600;
   font-size: 0.84rem;
@@ -308,7 +397,7 @@ a {
 .lojista-badge-btn.open {
   border-color: var(--primary);
   background: var(--surface-alt);
-  box-shadow: 0 0 0 2px rgba(0, 99, 117, 0.15);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 15%, transparent);
 }
 
 /* ========================================================
@@ -444,7 +533,7 @@ a {
   border-radius: var(--radius);
   border: 1px solid var(--primary);
   background: var(--primary);
-  color: #ffffff;
+  color: var(--primary-contrast);
   font-family: var(--mono);
   font-size: 0.82rem;
   font-weight: 600;
@@ -465,7 +554,7 @@ a {
 }
 
 .btn-outline {
-  background: #ffffff;
+  background: var(--surface);
   color: var(--primary);
   border: 1px solid var(--primary);
 }
@@ -494,13 +583,13 @@ a {
 }
 
 .btn-danger {
-  background: #ffffff;
+  background: var(--surface);
   color: var(--accent-red);
   border: 1px solid var(--accent-red);
 }
 
 .btn-danger:hover {
-  background: #fef2f2;
+  background: var(--danger-bg);
 }
 
 /* ========================================================
@@ -524,7 +613,7 @@ a {
   font-weight: 700;
   letter-spacing: 0.04em;
   line-height: 1.3;
-  color: #334155;
+  color: var(--text-secondary);
 }
 
 .input {
@@ -543,8 +632,9 @@ a {
 
 .input:focus {
   border-color: var(--primary);
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(0, 99, 117, 0.12);
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 12%, transparent);
 }
 
 .input::placeholder {
@@ -564,7 +654,7 @@ a {
 .input-icon-left {
   position: absolute;
   left: 14px;
-  color: #64748b;
+  color: var(--text-muted);
   display: flex;
   align-items: center;
   pointer-events: none;
@@ -576,7 +666,7 @@ a {
   background: none;
   border: none;
   cursor: pointer;
-  color: #64748b;
+  color: var(--text-muted);
   display: flex;
   align-items: center;
   padding: 4px;
@@ -595,7 +685,7 @@ a {
 /* Segmented Control (ex: Sou Motociclista | Tenho uma Loja) */
 .segmented-control {
   display: flex;
-  background: #f1f5f9;
+  background: var(--surface-alt);
   padding: 4px;
   border-radius: var(--radius);
   gap: 4px;
@@ -623,8 +713,8 @@ a {
 
 /* Dropzone de upload da moto */
 .photo-dropzone {
-  border: 2px dashed #cbd5e1;
-  background: #f8fafc;
+  border: 2px dashed var(--border-strong);
+  background: var(--bg);
   border-radius: var(--radius-lg);
   padding: 28px 16px;
   text-align: center;
@@ -645,7 +735,7 @@ a {
 .photo-dropzone-icon {
   width: 48px;
   height: 48px;
-  color: #64748b;
+  color: var(--text-muted);
   margin-bottom: 10px;
 }
 
@@ -691,13 +781,13 @@ a {
 }
 
 .chip-muted {
-  background: #f1f5f9;
-  color: #475569;
+  background: var(--surface-alt);
+  color: var(--text-secondary);
 }
 
 .chip-promo {
   background: var(--accent-red);
-  color: #ffffff;
+  color: var(--danger-contrast);
 }
 
 /* Badges sobrepostos em fotos */
@@ -717,7 +807,7 @@ a {
 
 .badge-active-moto {
   background: var(--primary);
-  color: #ffffff;
+  color: var(--primary-contrast);
   padding: 4px 12px;
   border-radius: var(--radius-pill);
   font-family: var(--mono);
@@ -727,8 +817,8 @@ a {
 }
 
 .badge-compativel {
-  background: rgba(0, 99, 117, 0.92);
-  color: #ffffff;
+  background: color-mix(in srgb, var(--primary) 92%, transparent);
+  color: var(--primary-contrast);
   padding: 4px 10px;
   border-radius: var(--radius-pill);
   font-family: var(--mono);
@@ -742,7 +832,7 @@ a {
 
 .badge-promo-tag {
   background: var(--accent-red);
-  color: #ffffff;
+  color: var(--danger-contrast);
   padding: 3px 8px;
   border-radius: var(--radius-sm);
   font-family: var(--mono);
@@ -828,11 +918,11 @@ a {
   top: 16px;
   left: 16px;
   z-index: 500;
-  background: rgba(255, 255, 255, 0.96);
+  background: var(--surface-overlay);
   backdrop-filter: blur(10px);
   padding: 8px 14px;
   border-radius: var(--radius-lg);
-  border: 1px solid rgba(0, 0, 0, 0.08);
+  border: 1px solid var(--border);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
   display: flex;
   align-items: center;
@@ -873,14 +963,14 @@ a {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  color: #006375;
+  color: var(--primary);
   line-height: 1.2;
 }
 
 .map-badge-title {
   font-size: 0.85rem;
   font-weight: 600;
-  color: #1e293b;
+  color: var(--text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -903,8 +993,8 @@ a {
 }
 
 .map-badge-close:hover {
-  background: #f1f5f9;
-  color: #475569;
+  background: var(--surface-alt);
+  color: var(--text-secondary);
 }
 
 /* Marcador Leaflet: SÓ O PIN no lugar escolhido */
@@ -946,11 +1036,11 @@ a {
 
 .map-floating-search {
   width: 100%;
-  background: rgba(255, 255, 255, 0.95);
+  background: var(--surface-overlay);
   backdrop-filter: blur(8px);
   padding: 8px 16px;
   border-radius: var(--radius-pill);
-  border: 1px solid rgba(0, 0, 0, 0.1);
+  border: 1px solid var(--border);
   box-shadow: var(--shadow);
   display: flex;
   align-items: center;
@@ -959,14 +1049,15 @@ a {
 }
 
 .map-floating-search:focus-within {
-  border-color: #006375;
-  box-shadow: 0 4px 14px rgba(0, 99, 117, 0.18);
-  background: #ffffff;
+  border-color: var(--primary);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--primary) 18%, transparent);
+  background: var(--surface);
 }
 
 .map-floating-search input {
   border: none;
   background: transparent;
+  color: var(--text);
   outline: none;
   font-size: 0.9rem;
   flex: 1;
@@ -978,7 +1069,7 @@ a {
   top: calc(100% + 8px);
   left: 0;
   right: 0;
-  background: #ffffff;
+  background: var(--surface);
   border-radius: var(--radius-lg);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-lg);
@@ -995,12 +1086,12 @@ a {
 }
 
 .map-location-suggestions::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: var(--surface-alt);
   border-radius: 4px;
 }
 
 .map-location-suggestions::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: var(--border-strong);
   border-radius: 4px;
 }
 
@@ -1014,7 +1105,7 @@ a {
   gap: 12px;
   padding: 10px 16px;
   cursor: pointer;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--surface-alt);
   transition: background 0.15s ease;
   user-select: none;
   min-height: 54px;
@@ -1027,11 +1118,11 @@ a {
 
 .map-suggestion-item:hover,
 .map-suggestion-item.is-active {
-  background: #f0fdfa;
+  background: var(--primary-light);
 }
 
 .map-suggestion-item.is-active .map-suggestion-title {
-  color: #006375;
+  color: var(--primary);
 }
 
 .map-suggestion-icon {
@@ -1041,16 +1132,16 @@ a {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: #e2e8f0;
-  color: #475569;
+  background: var(--border);
+  color: var(--text-secondary);
   flex-shrink: 0;
   font-size: 13px;
 }
 
 .map-suggestion-item.is-active .map-suggestion-icon,
 .map-suggestion-item:hover .map-suggestion-icon {
-  background: #ccfbf1;
-  color: #0f766e;
+  background: var(--primary-light);
+  color: var(--primary);
 }
 
 .map-suggestion-content {
@@ -1063,7 +1154,7 @@ a {
 .map-suggestion-title {
   font-size: 0.88rem;
   font-weight: 600;
-  color: #1e293b;
+  color: var(--text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1071,7 +1162,7 @@ a {
 
 .map-suggestion-subtitle {
   font-size: 0.76rem;
-  color: #64748b;
+  color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1091,7 +1182,7 @@ a {
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: #ffffff;
+  background: var(--surface);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-sm);
   display: flex;
@@ -1137,14 +1228,14 @@ a {
 
 .moto-card-item.active {
   border: 2px solid var(--primary);
-  box-shadow: 0 0 0 2px rgba(0, 99, 117, 0.15);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 15%, transparent);
 }
 
 .moto-card-img-wrap {
   position: relative;
   width: 100%;
   height: 140px;
-  background: #e2e8f0;
+  background: var(--border);
 }
 
 .moto-card-img-wrap img {
@@ -1178,7 +1269,7 @@ a {
   padding: 12px;
   display: flex;
   gap: 12px;
-  background: #ffffff;
+  background: var(--surface);
   transition: transform 0.15s, box-shadow 0.15s;
 }
 
@@ -1192,7 +1283,7 @@ a {
   height: 80px;
   object-fit: contain;
   border-radius: var(--radius-sm);
-  background: #f8fafc;
+  background: var(--bg);
 }
 
 /* ========================================================
@@ -1237,7 +1328,7 @@ a {
   position: relative;
   width: 100%;
   height: 180px;
-  background: #f8fafc;
+  background: var(--bg);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1270,7 +1361,7 @@ a {
   position: relative;
   width: 100%;
   height: 380px;
-  background: #ffffff;
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   display: flex;
@@ -1299,7 +1390,7 @@ a {
   border: 2px solid transparent;
   cursor: pointer;
   overflow: hidden;
-  background: #ffffff;
+  background: var(--surface);
 }
 
 .gallery-thumb.active {
@@ -1343,7 +1434,7 @@ a {
   position: relative;
   width: 100%;
   height: 160px;
-  background: #e2e8f0;
+  background: var(--border);
 }
 
 .store-catalog-img-wrap img {
@@ -1381,7 +1472,7 @@ a {
   font-size: 2.5rem;
   cursor: pointer;
   transition: transform 0.1s;
-  color: #cbd5e1;
+  color: var(--control-border);
   padding: 0;
   display: inline-flex;
   align-items: center;
@@ -1415,7 +1506,7 @@ a {
   padding: 12px;
   border-radius: var(--radius);
   border: 1px solid var(--border-strong);
-  background: #ffffff;
+  background: var(--surface);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -1428,7 +1519,7 @@ a {
 
 .recommend-btn.selected {
   background: var(--primary);
-  color: #ffffff;
+  color: var(--primary-contrast);
   border-color: var(--primary);
 }
 
@@ -1492,7 +1583,8 @@ a {
   padding: 10px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);
-  background: #ffffff;
+  background: var(--surface);
+  color: var(--text);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1578,7 +1670,7 @@ a {
   align-items: center;
   gap: 8px;
   max-width: min(330px, calc(100vw - 32px));
-  background: #ffffff;
+  background: var(--surface);
   border: 1px solid var(--border);
   border-left: 4px solid var(--primary);
   border-radius: var(--radius);
@@ -1679,8 +1771,8 @@ a {
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%);
+  color: var(--primary-contrast);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1728,9 +1820,9 @@ a {
 }
 
 .perfil-alert-success {
-  background: #ecfdf5;
-  border: 1px solid #a7f3d0;
-  color: #065f46;
+  background: var(--success-bg);
+  border: 1px solid var(--success-border);
+  color: var(--success-text);
   padding: 14px 18px;
   border-radius: var(--radius);
   display: flex;
@@ -1742,8 +1834,8 @@ a {
 }
 
 .perfil-alert-error {
-  background: #fef2f2;
-  border: 1px solid #fecaca;
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
   color: var(--accent-red);
   padding: 14px 18px;
   border-radius: var(--radius);
@@ -1889,7 +1981,7 @@ a {
 
 .perfil-active-moto-box {
   background: var(--primary-light);
-  border: 1px solid #b2e2eb;
+  border: 1px solid var(--primary-border);
   border-radius: var(--radius);
   padding: 12px 14px;
   margin-top: 12px;
@@ -1919,8 +2011,8 @@ a {
 }
 
 .perfil-danger-zone {
-  border-color: #fecaca;
-  background: #fffafa;
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
 }
 
 /* ========================================================
@@ -1934,7 +2026,7 @@ a {
   min-height: calc(100dvh - 64px);
   width: 100%;
   max-width: 100%;
-  background: #f8fafc;
+  background: var(--bg);
 }
 
 .lojista-shell > * {
@@ -1943,8 +2035,8 @@ a {
 }
 
 .lojista-sidebar {
-  background: #f1f5f9;
-  border-right: 1px solid #e2e8f0;
+  background: var(--surface-alt);
+  border-right: 1px solid var(--border);
   padding: 28px 16px;
   display: flex;
   flex-direction: column;
@@ -1991,7 +2083,7 @@ a {
 
 .lojista-header-select {
   width: 150px;
-  background: #ffffff;
+  background: var(--surface);
 }
 
 .lojista-section-card {
@@ -2113,7 +2205,7 @@ a {
 
 .lojista-ranking-row {
   padding: 14px 20px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--surface-alt);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -2140,14 +2232,14 @@ a {
   align-items: center;
   justify-content: center;
   gap: 10px;
-  color: #64748b;
+  color: var(--text-muted);
 }
 
 .lojista-sidebar-kicker {
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.1em;
-  color: #64748b;
+  color: var(--text-muted);
   padding: 0 12px 10px;
   text-transform: uppercase;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -2159,15 +2251,15 @@ a {
   gap: 10px;
   padding: 8px 12px 14px;
   margin-bottom: 8px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--border);
 }
 
 .lojista-sidebar-logo {
   width: 38px;
   height: 38px;
   border-radius: 8px;
-  background: #f1f5f9;
-  border: 1px solid #cbd5e1;
+  background: var(--surface-alt);
+  border: 1px solid var(--border-strong);
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -2178,7 +2270,7 @@ a {
 .lojista-sidebar-name {
   font-size: 0.84rem;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2192,7 +2284,7 @@ a {
   border-radius: 8px;
   border: none;
   background: transparent;
-  color: #475569;
+  color: var(--text-secondary);
   font-weight: 500;
   font-size: 0.88rem;
   cursor: pointer;
@@ -2201,8 +2293,8 @@ a {
 }
 
 .lojista-nav-btn--active {
-  background: #c8e6f0;
-  color: #006375;
+  background: var(--primary-light);
+  color: var(--primary);
   font-weight: 700;
 }
 
@@ -2210,9 +2302,9 @@ a {
   margin-bottom: 16px;
   padding: 12px 16px;
   border-radius: 8px;
-  background: #ecfdf5;
-  border: 1px solid #a7f3d0;
-  color: #065f46;
+  background: var(--success-bg);
+  border: 1px solid var(--success-border);
+  color: var(--success-text);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -2223,24 +2315,24 @@ a {
 .lojista-title {
   font-size: 1.85rem;
   margin: 0;
-  color: #0f172a;
+  color: var(--text);
   letter-spacing: -0.02em;
 }
 
 .lojista-subtitle {
   margin: 6px 0 0;
-  color: #64748b;
+  color: var(--text-muted);
   font-size: 0.92rem;
 }
 
 .lojista-card {
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border);
   box-shadow: none;
 }
 
 .lojista-kpi-card {
   padding: 20px 22px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border);
   box-shadow: none;
 }
 
@@ -2250,7 +2342,7 @@ a {
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  color: #64748b;
+  color: var(--text-muted);
   font-size: 0.76rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
@@ -2280,13 +2372,13 @@ a {
   font-size: 2.1rem;
   font-weight: 800;
   margin-top: 10px;
-  color: #0f172a;
+  color: var(--text);
   line-height: 1;
 }
 
 .lojista-card-head {
   padding: 18px 22px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--border);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -2301,7 +2393,7 @@ a {
 .lojista-link-btn {
   background: none;
   border: none;
-  color: #006375;
+  color: var(--primary);
   font-weight: 700;
   cursor: pointer;
   font-size: 0.76rem;
@@ -2311,7 +2403,7 @@ a {
 .lojista-muted-mono-btn {
   background: none;
   border: none;
-  color: #64748b;
+  color: var(--text-muted);
   font-size: 0.82rem;
   cursor: pointer;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -2320,7 +2412,7 @@ a {
 .lojista-back-btn {
   background: none;
   border: none;
-  color: #64748b;
+  color: var(--text-muted);
   cursor: pointer;
   font-size: 0.84rem;
   padding: 0;
@@ -2337,9 +2429,9 @@ a {
 }
 
 .lojista-table-head {
-  background: #f1f5f9;
+  background: var(--surface-alt);
   text-align: left;
-  color: #475569;
+  color: var(--text-secondary);
   font-size: 0.75rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
@@ -2348,8 +2440,8 @@ a {
   width: 40px;
   height: 40px;
   border-radius: 8px;
-  background: #e2e8f0;
-  color: #334155;
+  background: var(--border);
+  color: var(--text-secondary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2360,27 +2452,28 @@ a {
   width: 66px;
   padding: 7px 8px;
   border-radius: 6px;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  color: #0f172a;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
   font-weight: 700;
   text-align: center;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 .lojista-qty-input--low {
-  border-color: #fca5a5;
-  background: #fee2e2;
-  color: #b91c1c;
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+  color: var(--danger-text);
 }
 
 .lojista-price-input {
   width: 96px;
   padding: 7px 10px;
   border-radius: 6px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
   font-weight: 600;
-  color: #0f172a;
+  color: var(--text);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
@@ -2391,7 +2484,7 @@ a {
   gap: 10px;
   padding: 10px 12px;
   border-radius: 8px;
-  background: #f1f5f9;
+  background: var(--surface-alt);
 }
 
 .lojista-compat-tag {
@@ -2400,11 +2493,11 @@ a {
   gap: 8px;
   padding: 6px 12px;
   border-radius: 6px;
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
   font-size: 0.82rem;
   font-weight: 600;
-  color: #334155;
+  color: var(--text-secondary);
   max-width: 100%;
   overflow-wrap: anywhere;
 }
@@ -2413,17 +2506,17 @@ a {
   border: none;
   background: none;
   cursor: pointer;
-  color: #64748b;
+  color: var(--text-muted);
   font-weight: 800;
 }
 
 .lojista-upload-box {
-  border: 2px dashed #cbd5e1;
+  border: 2px dashed var(--border-strong);
   border-radius: 10px;
   padding: 32px 16px;
   text-align: center;
-  background: #f8fafc;
-  color: #64748b;
+  background: var(--bg);
+  color: var(--text-muted);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2433,7 +2526,7 @@ a {
 .lojista-form-footer {
   margin-top: 24px;
   padding-top: 18px;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--border);
   display: flex;
   justify-content: flex-end;
   gap: 12px;
@@ -2442,16 +2535,16 @@ a {
 .lojista-filter-surface {
   padding: 14px 18px;
   margin-bottom: 20px;
-  background: #f1f5f9;
+  background: var(--surface-alt);
 }
 
 .lojista-square-icon-btn {
   width: 42px;
   height: 40px;
   border-radius: 8px;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  color: #475569;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-secondary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2467,45 +2560,45 @@ a {
 }
 
 .lojista-pill-badge--teal {
-  background: #c8e6f0;
-  color: #006375;
+  background: var(--primary-light);
+  color: var(--primary);
 }
 
 .lojista-pill-badge--danger {
-  background: #fee2e2;
-  color: #b91c1c;
+  background: var(--danger-bg);
+  color: var(--danger-text);
 }
 
 .lojista-promo-cfg-btn {
-  background: #f8fafc;
-  border: 1px solid #cbd5e1;
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
   border-radius: 6px;
   padding: 6px 8px;
   cursor: pointer;
-  color: #334155;
+  color: var(--text-secondary);
   display: inline-flex;
   align-items: center;
 }
 
 .lojista-pagination-bar {
   padding: 14px 22px;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--border);
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
   font-size: 0.8rem;
-  color: #64748b;
+  color: var(--text-muted);
 }
 
 .lojista-page-btn {
   width: 28px;
   height: 28px;
   border-radius: 6px;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  color: #475569;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-secondary);
   font-weight: 700;
   display: inline-flex;
   align-items: center;
@@ -2520,8 +2613,8 @@ a {
 
 .lojista-page-btn--active {
   border: none;
-  background: #006375;
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--primary-contrast);
 }
 
 .lojista-ofertas-filterbar {
@@ -2532,7 +2625,7 @@ a {
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
-  background: #f1f5f9;
+  background: var(--surface-alt);
 }
 
 .lojista-seg-tab {
@@ -2540,15 +2633,15 @@ a {
   border-radius: 6px;
   border: none;
   background: transparent;
-  color: #64748b;
+  color: var(--text-muted);
   font-weight: 500;
   font-size: 0.84rem;
   cursor: pointer;
 }
 
 .lojista-seg-tab--active {
-  background: #ffffff;
-  color: #0f172a;
+  background: var(--surface);
+  color: var(--text);
   font-weight: 700;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
 }
@@ -2557,8 +2650,8 @@ a {
   position: absolute;
   top: 12px;
   right: 12px;
-  background: #b91c1c;
-  color: #ffffff;
+  background: var(--accent-red);
+  color: var(--danger-contrast);
   padding: 4px 10px;
   border-radius: 6px;
   font-weight: 800;
@@ -2568,7 +2661,7 @@ a {
 .lojista-icon-ghost-btn {
   background: none;
   border: none;
-  color: #64748b;
+  color: var(--text-muted);
   cursor: pointer;
   padding: 4px;
 }
@@ -2577,8 +2670,8 @@ a {
   margin-top: 14px;
   padding: 14px 16px;
   border-radius: 10px;
-  background: #f8fafc;
-  border: 1.5px solid #006375;
+  background: var(--bg);
+  border: 1.5px solid var(--primary);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -2593,8 +2686,8 @@ a {
   gap: 12px;
   padding: 12px 14px;
   border-radius: 8px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--bg);
+  border: 1px solid var(--border);
   cursor: pointer;
 }
 
@@ -2602,9 +2695,9 @@ a {
   width: 96px;
   height: 96px;
   border-radius: 14px;
-  background: #f1f5f9;
-  border: 1px solid #cbd5e1;
-  color: #006375;
+  background: var(--surface-alt);
+  border: 1px solid var(--border-strong);
+  color: var(--primary);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2618,8 +2711,8 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  background: #006375;
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--primary-contrast);
   border-radius: 6px;
   padding: 4px 8px;
   font-size: 0.72rem;
@@ -2631,9 +2724,9 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  background: #fee2e2;
-  color: #b91c1c;
-  border: 1px solid #fca5a5;
+  background: var(--danger-bg);
+  color: var(--danger-text);
+  border: 1px solid var(--danger-border);
   border-radius: 6px;
   padding: 4px 8px;
   font-size: 0.72rem;
@@ -2645,18 +2738,18 @@ a {
   padding: 3px 6px;
   font-size: 0.8rem;
   border-radius: 6px;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  color: #0f172a;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
 }
 
 .lojista-gallery-empty {
   padding: 16px;
   margin-bottom: 14px;
   border-radius: 10px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  color: #475569;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
   font-size: 0.86rem;
   line-height: 1.5;
 }
@@ -2666,8 +2759,8 @@ a {
   height: 168px;
   border-radius: 12px;
   overflow: hidden;
-  border: 1px solid #e2e8f0;
-  background: #f8fafc;
+  border: 1px solid var(--border);
+  background: var(--bg);
 }
 
 .lojista-gallery-img-btn {
@@ -2724,9 +2817,9 @@ a {
 .lojista-gallery-add-card {
   height: 168px;
   border-radius: 12px;
-  border: 1.5px dashed #cbd5e1;
-  background: #f1f5f9;
-  color: #64748b;
+  border: 1.5px dashed var(--border-strong);
+  background: var(--surface-alt);
+  color: var(--text-muted);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2737,9 +2830,9 @@ a {
 }
 
 .lojista-gallery-add-card:hover:not(:disabled) {
-  border-color: #006375;
-  background: #e6f4f7;
-  color: #006375;
+  border-color: var(--primary);
+  background: var(--primary-light);
+  color: var(--primary);
 }
 
 .lojista-gallery-lightbox-card {
@@ -2770,9 +2863,9 @@ a {
   gap: 5px;
   padding: 6px 10px;
   border-radius: 999px;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  color: #006375;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--primary);
   font-family: var(--mono);
   font-size: 0.72rem;
   font-weight: 700;
@@ -2782,8 +2875,8 @@ a {
 
 .lojista-product-banner {
   position: relative;
-  background: #f8fafc;
-  border-bottom: 1px solid #e2e8f0;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2821,7 +2914,7 @@ a {
   padding: 4px 10px;
   border-radius: 999px;
   background: rgba(15, 23, 42, 0.86);
-  color: #f8fafc;
+  color: #ffffff;
   font-size: 0.72rem;
   font-weight: 700;
   backdrop-filter: blur(4px);
@@ -2841,9 +2934,9 @@ a {
   gap: 5px;
   padding: 5px 10px;
   border-radius: 6px;
-  border: 1px solid #cbd5e1;
-  background: rgba(255, 255, 255, 0.95);
-  color: #0f172a;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-overlay);
+  color: var(--text);
   font-size: 0.72rem;
   font-weight: 700;
   cursor: pointer;
@@ -2851,8 +2944,8 @@ a {
 }
 
 .lojista-banner-photo-btn:hover {
-  border-color: #006375;
-  color: #006375;
+  border-color: var(--primary);
+  color: var(--primary);
 }
 
 .lojista-product-thumb-btn {
@@ -2860,9 +2953,9 @@ a {
   height: 42px;
   padding: 3px;
   border-radius: 8px;
-  background: #f8fafc;
-  border: 1px solid #cbd5e1;
-  color: #334155;
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  color: var(--text-secondary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2873,8 +2966,8 @@ a {
 }
 
 .lojista-product-thumb-btn:hover {
-  border-color: #006375;
-  box-shadow: 0 0 0 2px rgba(0, 99, 117, 0.15);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 15%, transparent);
 }
 
 .lojista-product-thumb-frame {
@@ -2882,8 +2975,8 @@ a {
   height: 44px;
   padding: 3px;
   border-radius: 8px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--bg);
+  border: 1px solid var(--border);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2899,25 +2992,25 @@ a {
 
 .lojista-upload-box--interactive:hover,
 .lojista-upload-box--dragging {
-  border-color: #006375;
-  background: #e6f4f7;
+  border-color: var(--primary);
+  background: var(--primary-light);
 }
 
 .lojista-photo-preview-card {
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border);
   border-radius: 10px;
   overflow: hidden;
-  background: #ffffff;
+  background: var(--surface);
 }
 
 .lojista-photo-preview-frame {
   width: 100%;
-  background: #f8fafc;
+  background: var(--bg);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 12px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--border);
 }
 
 .lojista-photo-preview-actions {
@@ -2955,9 +3048,9 @@ a {
 }
 
 .lojista-mobile-item-card {
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border);
   border-radius: 10px;
-  background: #ffffff;
+  background: var(--surface);
   padding: 12px;
   display: flex;
   flex-direction: column;
@@ -2982,7 +3075,7 @@ a {
   flex-direction: column;
   gap: 4px;
   font-size: 0.72rem;
-  color: #64748b;
+  color: var(--text-muted);
   font-weight: 700;
 }
 
@@ -2993,7 +3086,7 @@ a {
   gap: 8px;
   flex-wrap: wrap;
   padding-top: 8px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--surface-alt);
 }
 
 @media (max-width: 1140px) {
@@ -3035,7 +3128,7 @@ a {
     min-width: 0;
     overflow: hidden;
     border-right: none;
-    border-bottom: 1px solid #e2e8f0;
+    border-bottom: 1px solid var(--border);
     padding: 14px 16px;
   }
 
@@ -3082,6 +3175,31 @@ video,
 iframe,
 .leaflet-container {
   max-width: 100%;
+}
+
+[data-theme='dark'] .leaflet-container {
+  background: var(--surface-alt);
+  color: var(--text);
+}
+
+[data-theme='dark'] .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.94) saturate(0.75);
+}
+
+[data-theme='dark'] .leaflet-popup-content-wrapper,
+[data-theme='dark'] .leaflet-popup-tip,
+[data-theme='dark'] .leaflet-container .leaflet-control-attribution,
+[data-theme='dark'] .leaflet-bar a {
+  background: var(--surface);
+  color: var(--text);
+}
+
+[data-theme='dark'] .leaflet-control-attribution a {
+  color: var(--primary);
+}
+
+[data-theme='dark'] .leaflet-container a.leaflet-popup-close-button {
+  color: var(--text-muted);
 }
 
 .field,
@@ -3210,8 +3328,32 @@ iframe,
 @media (max-width: 768px) {
   .topbar {
     padding: 8px 12px;
-    gap: 10px;
+    gap: 6px;
+    flex-wrap: nowrap;
     min-height: 56px;
+  }
+
+  .topbar-back-btn {
+    padding-inline: 3px;
+  }
+
+  .topbar .brand-wrapper,
+  .topbar .userbox {
+    gap: 6px;
+  }
+
+  .brand-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .theme-selector svg {
+    inset-inline-start: 6px;
+    width: 14px;
+  }
+
+  .theme-selector select {
+    padding-inline: 23px 4px;
   }
 
   .topbar .nav,
@@ -3555,7 +3697,7 @@ iframe,
   }
 
   .lojista-badge-btn span {
-    max-width: 90px;
+    max-width: 60px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -3803,7 +3945,7 @@ iframe,
   padding: 0 5px;
   border-radius: 9999px;
   background: var(--primary);
-  color: #ffffff;
+  color: var(--primary-contrast);
   font-size: 0.7rem;
 }
 
@@ -4017,7 +4159,7 @@ iframe,
 }
 
 .skeleton-shimmer {
-  background: linear-gradient(90deg, var(--surface-alt) 25%, #e2e8f0 37%, var(--surface-alt) 63%);
+  background: linear-gradient(90deg, var(--surface-alt) 25%, var(--border) 37%, var(--surface-alt) 63%);
   background-size: 400% 100%;
   animation: shimmer 1.4s ease infinite;
 }
@@ -4026,7 +4168,7 @@ iframe,
   width: 100%;
   height: 100%;
   min-height: 300px;
-  background: linear-gradient(90deg, var(--surface-alt) 25%, #e2e8f0 37%, var(--surface-alt) 63%);
+  background: linear-gradient(90deg, var(--surface-alt) 25%, var(--border) 37%, var(--surface-alt) 63%);
   background-size: 400% 100%;
   animation: shimmer 1.4s ease infinite;
 }
@@ -4045,9 +4187,9 @@ iframe,
   gap: 12px;
   flex-wrap: wrap;
   padding: 8px 20px;
-  background: #fef3c7;
-  color: #78350f;
-  border-bottom: 1px solid #fde68a;
+  background: var(--warning-bg);
+  color: var(--warning-text);
+  border-bottom: 1px solid var(--warning-border);
   font-size: 0.84rem;
   font-weight: 600;
 }
@@ -4055,7 +4197,7 @@ iframe,
 .offline-retry-btn,
 .sw-update-btn {
   background: var(--primary);
-  color: #ffffff;
+  color: var(--primary-contrast);
   border: none;
   border-radius: var(--radius-pill);
   padding: 5px 14px;

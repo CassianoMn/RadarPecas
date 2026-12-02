@@ -56,7 +56,7 @@ export function FiltrosOfertas({
       {variant === 'sidebar' && <h2 style={{ fontSize: '1.25rem', margin: 0 }}>Filtros</h2>}
 
       {/* Promoções / Ofertas Especiais */}
-      <div style={{ background: '#f8fafc', padding: 12, borderRadius: 'var(--radius-md)', border: '1px solid var(--border)' }}>
+      <div style={{ background: 'var(--bg)', padding: 12, borderRadius: 'var(--radius-md)', border: '1px solid var(--border)' }}>
         <span className="field-label-mono" style={{ display: 'block', marginBottom: 6 }}>
           Ofertas Especiais
         </span>
@@ -67,7 +67,7 @@ export function FiltrosOfertas({
             gap: 8,
             cursor: 'pointer',
             fontSize: '0.88rem',
-            color: '#0f172a',
+            color: 'var(--text)',
             fontWeight: 600,
             minHeight: 32,
           }}
@@ -76,9 +76,9 @@ export function FiltrosOfertas({
             type="checkbox"
             checked={apenasPromocoes}
             onChange={(e) => onChangePromocoes(e.target.checked)}
-            style={{ accentColor: '#006375', width: 18, height: 18 }}
+            style={{ accentColor: 'var(--primary)', width: 18, height: 18 }}
           />
-          <Flame size={15} color="#ea580c" aria-hidden="true" />
+          <Flame size={15} color="var(--accent-gold)" aria-hidden="true" />
           Apenas Promoções
         </label>
       </div>
@@ -120,7 +120,7 @@ export function FiltrosOfertas({
                   gap: 8,
                   cursor: 'pointer',
                   fontSize: '0.9rem',
-                  color: '#334155',
+                  color: 'var(--text-secondary)',
                   minHeight: 30,
                 }}
               >
@@ -128,7 +128,7 @@ export function FiltrosOfertas({
                   type="checkbox"
                   checked={checked}
                   onChange={() => onToggleMarca(marca)}
-                  style={{ accentColor: '#006375', width: 18, height: 18 }}
+                  style={{ accentColor: 'var(--primary)', width: 18, height: 18 }}
                 />
                 {marca}
               </label>
@@ -150,11 +150,11 @@ export function FiltrosOfertas({
           step="10"
           value={precoMaximo}
           onChange={(e) => onChangePrecoMaximo(Number(e.target.value))}
-          style={{ width: '100%', accentColor: '#006375' }}
+          style={{ width: '100%', accentColor: 'var(--primary)' }}
         />
         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
           <span>R$ 50</span>
-          <span style={{ fontWeight: 700, color: '#006375' }}>Até {formatMoneyBR(precoMaximo)}</span>
+          <span style={{ fontWeight: 700, color: 'var(--primary)' }}>Até {formatMoneyBR(precoMaximo)}</span>
         </div>
       </div>
 
@@ -165,7 +165,7 @@ export function FiltrosOfertas({
             Distância
           </span>
           {userCoords ? (
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: '0.72rem', color: '#16a34a', fontWeight: 700 }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: '0.72rem', color: 'var(--success-text)', fontWeight: 700 }}>
               <MapPin size={13} aria-hidden="true" />
               GPS Ativo
             </span>
@@ -180,7 +180,7 @@ export function FiltrosOfertas({
                 gap: 4,
                 background: 'none',
                 border: 'none',
-                color: '#006375',
+                color: 'var(--primary)',
                 fontSize: '0.72rem',
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -210,8 +210,8 @@ export function FiltrosOfertas({
                 fontSize: '0.78rem',
                 fontWeight: 700,
                 cursor: 'pointer',
-                background: distanciaPill === dist ? '#006375' : '#ffffff',
-                color: distanciaPill === dist ? '#ffffff' : '#334155',
+                background: distanciaPill === dist ? 'var(--primary)' : 'var(--surface)',
+                color: distanciaPill === dist ? 'var(--primary-contrast)' : 'var(--text-secondary)',
                 transition: 'all 0.15s ease',
               }}
             >
@@ -232,8 +232,8 @@ export function FiltrosOfertas({
         onClick={onLimparFiltros}
         className="btn"
         style={{
-          background: '#ddf0f5',
-          color: '#006375',
+          background: 'var(--primary-light)',
+          color: 'var(--primary)',
           border: 'none',
           borderRadius: 'var(--radius-pill)',
           padding: '10px 16px',
@@ -250,21 +250,21 @@ export function FiltrosOfertas({
       <div
         style={{
           border: '1px solid var(--border)',
-          background: '#ffffff',
+          background: 'var(--surface)',
           borderRadius: 'var(--radius-lg)',
           padding: 14,
           boxShadow: 'var(--shadow-sm)',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-          <Bike size={20} color="#006375" aria-hidden="true" />
-          <span style={{ fontFamily: 'var(--mono)', fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', color: '#006375' }}>
+          <Bike size={20} color="var(--primary)" aria-hidden="true" />
+          <span style={{ fontFamily: 'var(--mono)', fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', color: 'var(--primary)' }}>
             Garagem Virtual Ativa
           </span>
         </div>
         <p style={{ margin: '4px 0 10px', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
           Filtrando para:{' '}
-          <strong style={{ color: '#0f172a' }}>
+          <strong style={{ color: 'var(--text)' }}>
             {activeMoto ? `${activeMoto.marca} ${activeMoto.modelo} ${activeMoto.anoFabricacao}` : 'Nenhuma moto selecionada'}
           </strong>
         </p>

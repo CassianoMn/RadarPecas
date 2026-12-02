@@ -164,11 +164,11 @@ export function AdicionarMotoPage() {
   return (
     <section>
       {/* Breadcrumb */}
-      <div style={{ fontFamily: 'var(--mono)', fontSize: '0.8rem', color: '#64748b', marginBottom: 12 }}>
-        <Link to="/garagem" style={{ color: '#64748b', textDecoration: 'none' }}>
+      <div style={{ fontFamily: 'var(--mono)', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: 12 }}>
+        <Link to="/garagem" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>
           Minha Garagem Virtual
         </Link>{' '}
-        / <span style={{ color: '#0f172a', fontWeight: 700 }}>Adicionar Nova Moto</span>
+        / <span style={{ color: 'var(--text)', fontWeight: 700 }}>Adicionar Nova Moto</span>
       </div>
 
       {/* Título & Subtítulo */}
@@ -228,10 +228,10 @@ export function AdicionarMotoPage() {
                   <div className="photo-dropzone-icon">
                     <CameraPlusIcon size={44} />
                   </div>
-                  <span style={{ fontSize: '0.88rem', color: '#475569', fontWeight: 600 }}>
+                  <span style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
                     Clique para fazer upload
                   </span>
-                  <span style={{ fontSize: '0.8rem', color: '#94a3b8', marginTop: 4 }}>
+                  <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: 4 }}>
                     ou arraste a imagem
                   </span>
                 </label>

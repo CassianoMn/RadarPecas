@@ -72,7 +72,7 @@ export function LojistaResumoTab({
         <div className="card lojista-kpi-card">
           <div className="lojista-kpi-header">
             <span>Total Produtos</span>
-            <PackageCheck size={16} color="#94a3b8" />
+            <PackageCheck size={16} color="var(--text-muted)" />
           </div>
           <div className="lojista-kpi-value">
             {dashboard?.totalProdutosCadastrados ?? dashboard?.totalPecasDistintas ?? estoque.length}
@@ -82,9 +82,9 @@ export function LojistaResumoTab({
         <div className="card lojista-kpi-card">
           <div className="lojista-kpi-header">
             <span>Itens Baixo Estoque</span>
-            <AlertTriangle size={16} color="#dc2626" />
+            <AlertTriangle size={16} color="var(--accent-red)" />
           </div>
-          <div className="lojista-kpi-value" style={{ color: '#b91c1c' }}>
+          <div className="lojista-kpi-value" style={{ color: 'var(--danger-text)' }}>
             {dashboard?.totalItensEstoqueBaixo ??
               dashboard?.itensEstoqueBaixo ??
               estoque.filter((i) => i.quantidadeEstoque <= 3).length}
@@ -94,9 +94,9 @@ export function LojistaResumoTab({
         <div className="card lojista-kpi-card">
           <div className="lojista-kpi-header">
             <span>Buscas no Radar (24h)</span>
-            <Radar size={16} color="#006375" />
+            <Radar size={16} color="var(--primary)" />
           </div>
-          <div className="lojista-kpi-value" style={{ color: '#006375' }}>
+          <div className="lojista-kpi-value" style={{ color: 'var(--primary)' }}>
             {dashboard?.buscasRadar24h ??
               (dashboard?.totalVisualizacoesOfertas ?? 0) + (dashboard?.totalCliquesOfertas ?? 0)}
           </div>
@@ -123,7 +123,7 @@ export function LojistaResumoTab({
       <div className="lojista-split-grid">
         <div className="card lojista-card" style={{ padding: 0, overflow: 'hidden', minWidth: 0 }}>
           <div className="lojista-card-head">
-            <strong style={{ fontSize: '1.05rem', color: '#0f172a' }}>Gestão Rápida</strong>
+            <strong style={{ fontSize: '1.05rem', color: 'var(--text)' }}>Gestão Rápida</strong>
             <div style={{ display: 'flex', gap: 16 }}>
               <button
                 type="button"
@@ -139,7 +139,7 @@ export function LojistaResumoTab({
           </div>
 
           {estoque.length === 0 ? (
-            <div style={{ padding: 36, textAlign: 'center', color: '#64748b' }}>
+            <div style={{ padding: 36, textAlign: 'center', color: 'var(--text-muted)' }}>
               Nenhum produto cadastrado ainda. Clique em <strong>+ Novo Produto</strong> para
               começar!
             </div>
@@ -159,7 +159,7 @@ export function LojistaResumoTab({
                     {estoque.slice(0, 5).map((item) => {
                       const isLowStock = item.quantidadeEstoque <= 3;
                       return (
-                        <tr key={item.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                        <tr key={item.id} style={{ borderBottom: '1px solid var(--surface-alt)' }}>
                           <td style={{ padding: '14px 22px' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                               <button
@@ -182,12 +182,12 @@ export function LojistaResumoTab({
                                 )}
                               </button>
                               <div>
-                                <div style={{ fontWeight: 700, color: '#0f172a' }}>
+                                <div style={{ fontWeight: 700, color: 'var(--text)' }}>
                                   {item.nomePeca}
                                 </div>
                                 <div
                                   className="lojista-mono"
-                                  style={{ fontSize: '0.75rem', color: '#64748b', marginTop: 2 }}
+                                  style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: 2 }}
                                 >
                                   SKU: {item.sku || `SKU-${item.pecaId}`} •{' '}
                                   {item.descricaoCompatibilidade || 'Universal'}
@@ -270,7 +270,7 @@ export function LojistaResumoTab({
                                 height: 22,
                                 borderRadius: 999,
                                 border: 'none',
-                                background: item.emPromocao ? '#006375' : '#cbd5e1',
+                                background: item.emPromocao ? 'var(--primary)' : 'var(--border-strong)',
                                 position: 'relative',
                                 cursor: 'pointer',
                                 transition: 'background 0.2s',
@@ -284,7 +284,7 @@ export function LojistaResumoTab({
                                   width: 16,
                                   height: 16,
                                   borderRadius: '50%',
-                                  background: '#ffffff',
+                                  background: 'var(--surface)',
                                   transition: 'left 0.2s',
                                 }}
                               />
@@ -323,10 +323,10 @@ export function LojistaResumoTab({
                           )}
                         </button>
                         <div style={{ minWidth: 0, flex: 1 }}>
-                          <div style={{ fontWeight: 700, color: '#0f172a', fontSize: '0.94rem' }}>
+                          <div style={{ fontWeight: 700, color: 'var(--text)', fontSize: '0.94rem' }}>
                             {item.nomePeca}
                           </div>
-                          <div className="lojista-mono" style={{ fontSize: '0.73rem', color: '#64748b', marginTop: 2 }}>
+                          <div className="lojista-mono" style={{ fontSize: '0.73rem', color: 'var(--text-muted)', marginTop: 2 }}>
                             SKU: {item.sku || `SKU-${item.pecaId}`}
                           </div>
                         </div>
@@ -403,7 +403,7 @@ export function LojistaResumoTab({
                           <span>Foto</span>
                         </button>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <span className="lojista-mono" style={{ fontSize: '0.75rem', color: '#475569' }}>
+                          <span className="lojista-mono" style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
                             Promo
                           </span>
                           <button
@@ -425,7 +425,7 @@ export function LojistaResumoTab({
                               height: 22,
                               borderRadius: 999,
                               border: 'none',
-                              background: item.emPromocao ? '#006375' : '#cbd5e1',
+                              background: item.emPromocao ? 'var(--primary)' : 'var(--border-strong)',
                               position: 'relative',
                               cursor: 'pointer',
                               transition: 'background 0.2s',
@@ -439,7 +439,7 @@ export function LojistaResumoTab({
                                 width: 16,
                                 height: 16,
                                 borderRadius: '50%',
-                                background: '#ffffff',
+                                background: 'var(--surface)',
                                 transition: 'left 0.2s',
                               }}
                             />
@@ -457,8 +457,8 @@ export function LojistaResumoTab({
             style={{
               padding: '14px 22px',
               textAlign: 'center',
-              borderTop: '1px solid #e2e8f0',
-              background: '#ffffff',
+              borderTop: '1px solid var(--border)',
+              background: 'var(--surface)',
             }}
           >
             <button
@@ -475,14 +475,14 @@ export function LojistaResumoTab({
         {/* Card Em Alta no Radar (Sua Região) */}
         <div className="card lojista-card lojista-section-card">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <TrendingUp size={18} color="#006375" />
-            <strong style={{ fontSize: '0.98rem', color: '#0f172a' }}>
+            <TrendingUp size={18} color="var(--primary)" />
+            <strong style={{ fontSize: '0.98rem', color: 'var(--text)' }}>
               Em Alta no Radar (Sua Região)
             </strong>
           </div>
           <p
             className="lojista-mono"
-            style={{ fontSize: '0.78rem', color: '#64748b', margin: '6px 0 16px' }}
+            style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '6px 0 16px' }}
           >
             Itens mais buscados num raio de 15km
           </p>
@@ -497,8 +497,8 @@ export function LojistaResumoTab({
                       width: 24,
                       height: 24,
                       borderRadius: '50%',
-                      background: rank.posicao === 1 ? '#006375' : '#e2e8f0',
-                      color: rank.posicao === 1 ? '#ffffff' : '#475569',
+                      background: rank.posicao === 1 ? 'var(--primary)' : 'var(--border)',
+                      color: rank.posicao === 1 ? 'var(--primary-contrast)' : 'var(--text-secondary)',
                       display: 'inline-flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -513,7 +513,7 @@ export function LojistaResumoTab({
                     style={{
                       fontSize: '0.84rem',
                       fontWeight: 600,
-                      color: '#0f172a',
+                      color: 'var(--text)',
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
                       whiteSpace: 'nowrap',
@@ -524,7 +524,7 @@ export function LojistaResumoTab({
                 </div>
                 <span
                   className="lojista-mono"
-                  style={{ fontSize: '0.75rem', fontWeight: 700, color: '#006375', flexShrink: 0 }}
+                  style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--primary)', flexShrink: 0 }}
                 >
                   {rank.buscasUltimos7Dias} buscas
                 </span>

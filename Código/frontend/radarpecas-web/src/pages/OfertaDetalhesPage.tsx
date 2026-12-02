@@ -132,7 +132,7 @@ export function OfertaDetalhesPage() {
               return (
                 <div style={{ marginTop: 24 }}>
                   <Card title="Especificações Técnicas">
-                    <p style={{ margin: 0, fontSize: '0.92rem', lineHeight: 1.6, color: '#334155' }}>
+                    <p style={{ margin: 0, fontSize: '0.92rem', lineHeight: 1.6, color: 'var(--text-secondary)' }}>
                       {oferta.peca.especificacoes}
                     </p>
                   </Card>
@@ -162,10 +162,10 @@ export function OfertaDetalhesPage() {
                             fontSize: '0.82rem',
                             fontWeight: 700,
                             fontFamily: 'var(--mono)',
-                            color: '#475569',
+                            color: 'var(--text-secondary)',
                             textTransform: 'uppercase',
                             letterSpacing: '0.02em',
-                            background: idx % 2 === 0 ? '#f8fafc' : '#ffffff',
+                            background: idx % 2 === 0 ? 'var(--bg)' : 'var(--surface)',
                             borderBottom: '1px solid var(--border)',
                           }}
                         >
@@ -175,9 +175,9 @@ export function OfertaDetalhesPage() {
                           style={{
                             padding: '10px 14px',
                             fontSize: '0.9rem',
-                            color: '#0f172a',
+                            color: 'var(--text)',
                             fontWeight: 600,
-                            background: idx % 2 === 0 ? '#f8fafc' : '#ffffff',
+                            background: idx % 2 === 0 ? 'var(--bg)' : 'var(--surface)',
                             borderBottom: '1px solid var(--border)',
                           }}
                         >
@@ -197,7 +197,7 @@ export function OfertaDetalhesPage() {
           {/* Card de Dados do Produto e Compra */}
           <Card>
             {oferta.peca.sku && (
-              <span style={{ fontFamily: 'var(--mono)', fontSize: '0.8rem', color: '#64748b' }}>
+              <span style={{ fontFamily: 'var(--mono)', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
                 Cód: {oferta.peca.sku}
               </span>
             )}
@@ -209,10 +209,10 @@ export function OfertaDetalhesPage() {
             {/* Avaliação em estrelas se houver */}
             {oferta.loja.totalAvaliacoes > 0 && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 16 }}>
-                <div style={{ display: 'flex', color: '#f59e0b' }}>
+                <div style={{ display: 'flex', color: 'var(--accent-gold)' }}>
                   <StarIcon size={16} />
                 </div>
-                <span style={{ fontSize: '0.85rem', color: '#64748b' }}>
+                <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
                   {oferta.loja.mediaAvaliacao.toFixed(1)} ({oferta.loja.totalAvaliacoes} {oferta.loja.totalAvaliacoes === 1 ? 'avaliação' : 'avaliações'})
                 </span>
               </div>
@@ -220,10 +220,10 @@ export function OfertaDetalhesPage() {
 
             {/* Preço e Parcelamento */}
             <div style={{ margin: '14px 0 20px' }}>
-              <div style={{ fontSize: '2.1rem', fontWeight: 800, color: '#006375' }}>
+              <div style={{ fontSize: '2.1rem', fontWeight: 800, color: 'var(--primary)' }}>
                 {formatMoneyBR(oferta.precoEfetivo)}
               </div>
-              <p style={{ margin: '2px 0 0', fontSize: '0.88rem', color: '#64748b' }}>
+              <p style={{ margin: '2px 0 0', fontSize: '0.88rem', color: 'var(--text-muted)' }}>
                 em até 10x de {formatMoneyBR(precoParcelado)} sem juros
               </p>
             </div>
@@ -242,7 +242,7 @@ export function OfertaDetalhesPage() {
             </div>
 
             {reservado && (
-              <p style={{ color: '#006375', fontSize: '0.82rem', textAlign: 'center', marginTop: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
+              <p style={{ color: 'var(--primary)', fontSize: '0.82rem', textAlign: 'center', marginTop: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
                 <Check size={14} aria-hidden="true" />
                 Abrindo contato direto com o lojista via WhatsApp...
               </p>
@@ -258,8 +258,8 @@ export function OfertaDetalhesPage() {
                   width: 44,
                   height: 44,
                   borderRadius: 'var(--radius-sm)',
-                  background: '#ddf0f5',
-                  color: '#006375',
+                  background: 'var(--primary-light)',
+                  color: 'var(--primary)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -275,13 +275,13 @@ export function OfertaDetalhesPage() {
                 <span
                   style={{
                     fontSize: '0.78rem',
-                    color: '#64748b',
+                    color: 'var(--text-muted)',
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: 4,
                   }}
                 >
-                  <BadgeCheck size={14} color="#006375" aria-hidden="true" />
+                  <BadgeCheck size={14} color="var(--primary)" aria-hidden="true" />
                   Vendedor Verificado
                 </span>
               </div>
@@ -295,12 +295,12 @@ export function OfertaDetalhesPage() {
                     width: '100%',
                     height: 170,
                     borderRadius: 'var(--radius)',
-                    background: '#e2e8f0',
+                    background: 'var(--border)',
                     marginBottom: 14,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    color: '#475569',
+                    color: 'var(--text-secondary)',
                     fontSize: '0.82rem',
                   }}
                 >
@@ -317,8 +317,8 @@ export function OfertaDetalhesPage() {
             </Suspense>
 
             {/* Endereço */}
-            <p style={{ fontSize: '0.85rem', color: '#475569', margin: '0 0 16px', display: 'flex', alignItems: 'flex-start', gap: 6 }}>
-              <MapPin size={16} color="#006375" style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
+            <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: '0 0 16px', display: 'flex', alignItems: 'flex-start', gap: 6 }}>
+              <MapPin size={16} color="var(--primary)" style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
               <span>{oferta.loja.enderecoCompleto}</span>
             </p>
 
@@ -331,8 +331,8 @@ export function OfertaDetalhesPage() {
                 padding: '10px 14px',
                 borderRadius: 'var(--radius)',
                 border: '1px solid var(--border-strong)',
-                background: '#f8fafc',
-                color: '#334155',
+                background: 'var(--bg)',
+                color: 'var(--text-secondary)',
                 fontFamily: 'var(--mono)',
                 fontSize: '0.82rem',
                 fontWeight: 700,
@@ -355,7 +355,7 @@ export function OfertaDetalhesPage() {
           <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', display: 'block' }}>
             Preço à vista
           </span>
-          <strong style={{ fontSize: '1.25rem', fontWeight: 800, color: '#006375', lineHeight: 1.1 }}>
+          <strong style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--primary)', lineHeight: 1.1 }}>
             {formatMoneyBR(oferta.precoEfetivo)}
           </strong>
         </div>

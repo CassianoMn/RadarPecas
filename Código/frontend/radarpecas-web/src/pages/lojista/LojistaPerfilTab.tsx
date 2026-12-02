@@ -135,7 +135,7 @@ export function LojistaPerfilTab({
               alignItems: 'center',
               flexWrap: 'wrap',
               paddingBottom: 24,
-              borderBottom: '1px solid #e2e8f0',
+              borderBottom: '1px solid var(--border)',
             }}
           >
             {/* Foto de Perfil */}
@@ -166,7 +166,7 @@ export function LojistaPerfilTab({
                         fontSize: '0.62rem',
                         fontWeight: 800,
                         letterSpacing: '0.06em',
-                        color: '#475569',
+                        color: 'var(--text-secondary)',
                       }}
                     >
                       OFICIAL
@@ -204,12 +204,12 @@ export function LojistaPerfilTab({
             </div>
 
             <div style={{ minWidth: 0, flex: 1 }}>
-              <h2 style={{ margin: 0, fontSize: '1.5rem', color: '#0f172a', overflowWrap: 'anywhere' }}>
+              <h2 style={{ margin: 0, fontSize: '1.5rem', color: 'var(--text)', overflowWrap: 'anywhere' }}>
                 {loja?.nomeFantasia || user?.nome}
               </h2>
               <div
                 className="lojista-mono"
-                style={{ color: '#64748b', fontSize: '0.84rem', marginTop: 4, overflowWrap: 'anywhere' }}
+                style={{ color: 'var(--text-muted)', fontSize: '0.84rem', marginTop: 4, overflowWrap: 'anywhere' }}
               >
                 CNPJ: {loja?.cnpj || '12.345.678/0001-90'}
               </div>
@@ -230,8 +230,8 @@ export function LojistaPerfilTab({
                   className="lojista-pill-badge lojista-mono"
                   style={{
                     padding: '4px 10px',
-                    background: '#f1f5f9',
-                    color: '#475569',
+                    background: 'var(--surface-alt)',
+                    color: 'var(--text-secondary)',
                     fontSize: '0.75rem',
                     fontWeight: 600,
                   }}
@@ -264,8 +264,8 @@ export function LojistaPerfilTab({
                       width: 'fit-content',
                       fontSize: '0.72rem',
                       fontWeight: 700,
-                      color: '#006375',
-                      background: '#e6f4f7',
+                      color: 'var(--primary)',
+                      background: 'var(--primary-light)',
                       padding: '3px 9px',
                       borderRadius: 999,
                     }}
@@ -323,18 +323,18 @@ export function LojistaPerfilTab({
               <div>
                 <div
                   className="lojista-mono"
-                  style={{ fontSize: '0.75rem', color: '#64748b', marginBottom: 8 }}
+                  style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: 8 }}
                 >
                   Endereço Principal
                 </div>
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-                  <MapPin size={18} color="#006375" style={{ flexShrink: 0, marginTop: 2 }} />
+                  <MapPin size={18} color="var(--primary)" style={{ flexShrink: 0, marginTop: 2 }} />
                   <div
                     style={{
                       fontWeight: 500,
                       fontSize: '0.92rem',
                       lineHeight: 1.55,
-                      color: '#1e293b',
+                      color: 'var(--text)',
                       minWidth: 0,
                       overflowWrap: 'anywhere',
                     }}
@@ -347,7 +347,7 @@ export function LojistaPerfilTab({
               <div>
                 <div
                   className="lojista-mono"
-                  style={{ fontSize: '0.75rem', color: '#64748b', marginBottom: 8 }}
+                  style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: 8 }}
                 >
                   Contato
                 </div>
@@ -357,17 +357,17 @@ export function LojistaPerfilTab({
                     flexDirection: 'column',
                     gap: 10,
                     fontSize: '0.92rem',
-                    color: '#1e293b',
+                    color: 'var(--text)',
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <Phone size={16} color="#006375" style={{ flexShrink: 0 }} />
+                    <Phone size={16} color="var(--primary)" style={{ flexShrink: 0 }} />
                     <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
                       {loja?.telefoneContato || '(11) 98765-4321'} (WhatsApp)
                     </span>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <Mail size={16} color="#006375" style={{ flexShrink: 0 }} />
+                    <Mail size={16} color="var(--primary)" style={{ flexShrink: 0 }} />
                     <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
                       {loja?.emailContato || user?.email || 'contato@motopecas.com.br'}
                     </span>
@@ -388,22 +388,22 @@ export function LojistaPerfilTab({
               marginBottom: 18,
             }}
           >
-            <strong style={{ fontSize: '1.05rem', color: '#0f172a' }}>Horário</strong>
-            <Clock size={18} color="#64748b" />
+            <strong style={{ fontSize: '1.05rem', color: 'var(--text)' }}>Horário</strong>
+            <Clock size={18} color="var(--text-muted)" />
           </div>
 
           {editandoPerfil && (
-            <div style={{ marginBottom: 14, paddingBottom: 10, borderBottom: '1px solid #e2e8f0' }}>
+            <div style={{ marginBottom: 14, paddingBottom: 10, borderBottom: '1px solid var(--border)' }}>
               <button
                 type="button"
                 onClick={() => setPfHorarios(DEFAULT_HORARIOS_LOJA)}
                 style={{
-                  background: '#f1f5f9',
-                  border: '1px solid #cbd5e1',
+                  background: 'var(--surface-alt)',
+                  border: '1px solid var(--border-strong)',
                   borderRadius: 6,
                   padding: '6px 10px',
                   fontSize: '0.72rem',
-                  color: '#006375',
+                  color: 'var(--primary)',
                   fontWeight: 700,
                   cursor: 'pointer',
                   maxWidth: '100%',
@@ -429,7 +429,7 @@ export function LojistaPerfilTab({
                   gap: 8,
                 }}
               >
-                <span style={{ color: '#475569', minWidth: 65, fontWeight: 500 }}>{h.dia}</span>
+                <span style={{ color: 'var(--text-secondary)', minWidth: 65, fontWeight: 500 }}>{h.dia}</span>
                 {editandoPerfil ? (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                     <label
@@ -450,7 +450,7 @@ export function LojistaPerfilTab({
                           setPfHorarios(next);
                         }}
                       />
-                      <span style={{ color: h.fechado ? '#94a3b8' : '#006375', fontWeight: 600 }}>
+                      <span style={{ color: h.fechado ? 'var(--text-muted)' : 'var(--primary)', fontWeight: 600 }}>
                         {h.fechado ? 'Fechado' : 'Aberto'}
                       </span>
                     </label>
@@ -467,7 +467,7 @@ export function LojistaPerfilTab({
                           }}
                           className="lojista-time-input lojista-mono"
                         />
-                        <span style={{ color: '#64748b', fontSize: '0.75rem' }}>às</span>
+                        <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>às</span>
                         <input
                           type="time"
                           value={h.fecha}
@@ -482,11 +482,11 @@ export function LojistaPerfilTab({
                     )}
                   </div>
                 ) : h.fechado ? (
-                  <strong className="lojista-mono" style={{ color: '#b91c1c' }}>
+                  <strong className="lojista-mono" style={{ color: 'var(--danger-text)' }}>
                     Fechado
                   </strong>
                 ) : (
-                  <strong className="lojista-mono" style={{ color: '#0f172a' }}>
+                  <strong className="lojista-mono" style={{ color: 'var(--text)' }}>
                     {h.abre} - {h.fecha}
                   </strong>
                 )}
@@ -498,7 +498,7 @@ export function LojistaPerfilTab({
             style={{
               marginTop: 20,
               paddingTop: 16,
-              borderTop: '1px solid #e2e8f0',
+              borderTop: '1px solid var(--border)',
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
@@ -506,7 +506,7 @@ export function LojistaPerfilTab({
               gap: 8,
             }}
           >
-            <span className="lojista-mono" style={{ fontSize: '0.8rem', color: '#64748b' }}>
+            <span className="lojista-mono" style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
               Status Atual:
             </span>
             <span
@@ -525,7 +525,7 @@ export function LojistaPerfilTab({
                   width: 7,
                   height: 7,
                   borderRadius: '50%',
-                  background: statusLojaAtual.aberto ? '#006375' : '#dc2626',
+                  background: statusLojaAtual.aberto ? 'var(--primary)' : 'var(--danger-text)',
                 }}
               />
               {statusLojaAtual.label}
@@ -548,15 +548,15 @@ export function LojistaPerfilTab({
         >
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <strong style={{ fontSize: '1.08rem', color: '#0f172a' }}>Galeria da Loja</strong>
+              <strong style={{ fontSize: '1.08rem', color: 'var(--text)' }}>Galeria da Loja</strong>
               <span
                 className="lojista-mono"
-                style={{ fontSize: '0.76rem', fontWeight: 700, color: '#64748b' }}
+                style={{ fontSize: '0.76rem', fontWeight: 700, color: 'var(--text-muted)' }}
               >
                 ({pfFotos.length}/{GALERIA_LOJA_MAX_FOTOS} fotos)
               </span>
             </div>
-            <div style={{ fontSize: '0.82rem', color: '#64748b', marginTop: 2 }}>
+            <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: 2 }}>
               Fotos visíveis na página pública da sua loja.
             </div>
           </div>
@@ -636,7 +636,7 @@ export function LojistaPerfilTab({
               onClick={() => setModalGaleriaOpen(true)}
               className="lojista-gallery-add-card"
             >
-              <PlusCircle size={26} color="#64748b" aria-hidden="true" />
+              <PlusCircle size={26} color="var(--text-muted)" aria-hidden="true" />
               <span className="lojista-mono" style={{ fontSize: '0.8rem', fontWeight: 600 }}>
                 {galeriaSaving ? 'Salvando...' : 'Nova Foto'}
               </span>
@@ -673,7 +673,7 @@ export function LojistaPerfilTab({
                 marginBottom: 12,
               }}
             >
-              <strong id={lightboxTitleId} style={{ fontSize: '1.05rem', color: '#0f172a' }}>
+              <strong id={lightboxTitleId} style={{ fontSize: '1.05rem', color: 'var(--text)' }}>
                 Foto {fotoAmpliadaIdx + 1} de {pfFotos.length}
               </strong>
               <button
@@ -705,7 +705,7 @@ export function LojistaPerfilTab({
                   setFotoAmpliadaIdx(null);
                   await onRemoverFotoGaleria(idx);
                 }}
-                style={{ color: '#b91c1c', borderColor: '#fca5a5' }}
+                style={{ color: 'var(--danger-text)', borderColor: 'var(--danger-border)' }}
               >
                 Remover foto
               </Button>

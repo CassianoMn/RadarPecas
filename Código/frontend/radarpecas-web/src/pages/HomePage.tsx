@@ -131,7 +131,7 @@ export function HomePage() {
       <aside className="explore-sidebar">
         {/* Barra de busca */}
         <form onSubmit={handleSearchSubmit} style={{ position: 'relative' }}>
-          <span style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: '#64748b' }}>
+          <span style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }}>
             <SearchIcon size={18} />
           </span>
           <input
@@ -147,7 +147,7 @@ export function HomePage() {
               border: '1px solid var(--border-strong)',
               fontSize: '1rem',
               outline: 'none',
-              background: '#ffffff',
+              background: 'var(--surface)',
             }}
           />
           <button
@@ -159,7 +159,7 @@ export function HomePage() {
               transform: 'translateY(-50%)',
               background: 'none',
               border: 'none',
-              color: '#64748b',
+              color: 'var(--text-muted)',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
@@ -179,8 +179,8 @@ export function HomePage() {
             style={{
               cursor: 'pointer',
               border: 'none',
-              background: '#ddf0f5',
-              color: '#006375',
+              background: 'var(--primary-light)',
+              color: 'var(--primary)',
               padding: '6px 12px',
               flexShrink: 0,
             }}
@@ -196,8 +196,8 @@ export function HomePage() {
               style={{
                 cursor: 'pointer',
                 border: '1px solid var(--border)',
-                background: selectedCategory === cat ? '#006375' : '#ffffff',
-                color: selectedCategory === cat ? '#ffffff' : '#334155',
+                background: selectedCategory === cat ? 'var(--primary)' : 'var(--surface)',
+                color: selectedCategory === cat ? 'var(--primary-contrast)' : 'var(--text-secondary)',
                 padding: '6px 12px',
                 flexShrink: 0,
               }}
@@ -217,7 +217,7 @@ export function HomePage() {
               fontWeight: 700,
               textTransform: 'uppercase',
               letterSpacing: '0.06em',
-              color: '#64748b',
+              color: 'var(--text-muted)',
             }}
           >
             LOJAS PRÓXIMAS EM DESTAQUE
@@ -230,7 +230,7 @@ export function HomePage() {
               <div
                 key={i}
                 style={{
-                  background: '#ffffff',
+                  background: 'var(--surface)',
                   border: '1px solid var(--border)',
                   borderRadius: 'var(--radius-lg)',
                   padding: 14,
@@ -259,8 +259,8 @@ export function HomePage() {
                   key={loja.id}
                   onClick={() => handleCardClick(loja)}
                   style={{
-                    background: '#ffffff',
-                    border: isSelected ? '2px solid #006375' : '1px solid var(--border)',
+                    background: 'var(--surface)',
+                    border: isSelected ? '2px solid var(--primary)' : '1px solid var(--border)',
                     borderRadius: 'var(--radius-lg)',
                     padding: 14,
                     boxShadow: isSelected ? 'var(--shadow)' : 'var(--shadow-sm)',
@@ -275,7 +275,7 @@ export function HomePage() {
                         display: 'flex',
                         alignItems: 'center',
                         gap: 2,
-                        background: '#f8fafc',
+                        background: 'var(--bg)',
                         padding: '2px 6px',
                         borderRadius: 4,
                         fontSize: '0.78rem',
@@ -290,7 +290,7 @@ export function HomePage() {
                   <h3 style={{ fontSize: '1rem', margin: '0 0 4px', paddingRight: 60 }}>{loja.nomeFantasia}</h3>
 
                   <p style={{ margin: '0 0 8px', fontSize: '0.82rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'flex-start', gap: 5 }}>
-                    <MapPin size={14} color="#006375" style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
+                    <MapPin size={14} color="var(--primary)" style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
                     <span>
                       {loja.distanciaKm != null
                         ? `${loja.distanciaKm.toFixed(1)} km • ${loja.enderecoCompleto}`
@@ -313,9 +313,9 @@ export function HomePage() {
                 type="button"
                 onClick={() => navigate('/lojas')}
                 style={{
-                  background: '#ffffff',
-                  border: '1px solid #006375',
-                  color: '#006375',
+                  background: 'var(--surface)',
+                  border: '1px solid var(--primary)',
+                  color: 'var(--primary)',
                   borderRadius: 'var(--radius-lg)',
                   padding: '10px 14px',
                   fontWeight: 700,

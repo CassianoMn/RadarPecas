@@ -95,7 +95,7 @@ export function LojistaNovoProdutoTab({
         <div className="lojista-split-grid">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
             <div className="card lojista-card lojista-section-card">
-              <h3 style={{ marginTop: 0, marginBottom: 18, fontSize: '1.05rem', color: '#0f172a' }}>
+              <h3 style={{ marginTop: 0, marginBottom: 18, fontSize: '1.05rem', color: 'var(--text)' }}>
                 Informações Básicas
               </h3>
 
@@ -176,13 +176,13 @@ export function LojistaNovoProdutoTab({
                   marginBottom: 14,
                 }}
               >
-                <h3 style={{ margin: 0, fontSize: '1.05rem', color: '#0f172a' }}>
+                <h3 style={{ margin: 0, fontSize: '1.05rem', color: 'var(--text)' }}>
                   Compatibilidade de Motos
                 </h3>
                 <span
                   style={{
                     fontSize: '0.8rem',
-                    color: '#006375',
+                    color: 'var(--primary)',
                     fontWeight: 700,
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -241,7 +241,7 @@ export function LojistaNovoProdutoTab({
           {/* Coluna Direita: Imagem + Estoque e Preço */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
             <div className="card lojista-card lojista-section-card">
-              <h3 style={{ marginTop: 0, marginBottom: 14, fontSize: '1rem', color: '#0f172a' }}>
+              <h3 style={{ marginTop: 0, marginBottom: 14, fontSize: '1rem', color: 'var(--text)' }}>
                 Imagem do Produto
               </h3>
               <ProdutoFotoUpload
@@ -253,7 +253,7 @@ export function LojistaNovoProdutoTab({
             </div>
 
             <div className="card lojista-card lojista-section-card">
-              <h3 style={{ marginTop: 0, marginBottom: 14, fontSize: '1rem', color: '#0f172a' }}>
+              <h3 style={{ marginTop: 0, marginBottom: 14, fontSize: '1rem', color: 'var(--text)' }}>
                 Estoque e Preço
               </h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -291,23 +291,23 @@ export function LojistaNovoProdutoTab({
                 <div
                   style={{
                     paddingTop: 12,
-                    borderTop: '1px solid #e2e8f0',
+                    borderTop: '1px solid var(--border)',
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',
                   }}
                 >
                   <div>
-                    <strong style={{ display: 'block', fontSize: '0.88rem', color: '#0f172a' }}>
+                    <strong style={{ display: 'block', fontSize: '0.88rem', color: 'var(--text)' }}>
                       Em Promoção
                     </strong>
-                    <small style={{ color: '#64748b' }}>Destacar oferta no Radar</small>
+                    <small style={{ color: 'var(--text-muted)' }}>Destacar oferta no Radar</small>
                   </div>
                   <input
                     type="checkbox"
                     checked={npEmPromocao}
                     onChange={(e) => setNpEmPromocao(e.target.checked)}
-                    style={{ width: 18, height: 18, accentColor: '#006375' }}
+                    style={{ width: 18, height: 18, accentColor: 'var(--primary)' }}
                   />
                 </div>
 

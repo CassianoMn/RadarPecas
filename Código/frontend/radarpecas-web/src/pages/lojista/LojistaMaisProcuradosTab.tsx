@@ -98,10 +98,10 @@ export function LojistaMaisProcuradosTab({
         <div className="card lojista-kpi-card">
           <div className="lojista-kpi-header">
             <span>Total de Buscas na Região</span>
-            <Search size={15} color="#006375" />
+            <Search size={15} color="var(--primary)" />
           </div>
           <div className="lojista-kpi-metric-row">
-            <span className="lojista-kpi-number" style={{ color: '#0f172a' }}>
+            <span className="lojista-kpi-number" style={{ color: 'var(--text)' }}>
               {totalBuscasRegiao.toLocaleString('pt-BR')}
             </span>
             {crescimentoMedioRegiao > 0 && (
@@ -115,13 +115,13 @@ export function LojistaMaisProcuradosTab({
         <div className="card lojista-kpi-card">
           <div className="lojista-kpi-header">
             <span>Motos Mais Buscadas</span>
-            <TrendingUp size={15} color="#64748b" />
+            <TrendingUp size={15} color="var(--text-muted)" />
           </div>
           <div className="lojista-kpi-metric-row">
             <span
               className="lojista-kpi-number--compact"
               style={{
-                color: '#006375',
+                color: 'var(--primary)',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
                 whiteSpace: 'nowrap',
@@ -132,7 +132,7 @@ export function LojistaMaisProcuradosTab({
               {motoMaisProcurada.nome}
             </span>
             {motoMaisProcurada.percentual > 0 && (
-              <span className="lojista-pill-badge lojista-mono" style={{ background: '#e2e8f0', color: '#475569', borderRadius: 6, flexShrink: 0 }}>
+              <span className="lojista-pill-badge lojista-mono" style={{ background: 'var(--border)', color: 'var(--text-secondary)', borderRadius: 6, flexShrink: 0 }}>
                 {motoMaisProcurada.percentual}%
               </span>
             )}
@@ -142,13 +142,13 @@ export function LojistaMaisProcuradosTab({
         <div className="card lojista-kpi-card">
           <div className="lojista-kpi-header">
             <span>Horário de Pico</span>
-            <Clock size={15} color="#64748b" />
+            <Clock size={15} color="var(--text-muted)" />
           </div>
           <div className="lojista-kpi-metric-row">
-            <span className="lojista-kpi-number--compact" style={{ color: '#0f172a' }}>
+            <span className="lojista-kpi-number--compact" style={{ color: 'var(--text)' }}>
               {horarioPicoCalculado.faixa}
             </span>
-            <span className="lojista-pill-badge" style={{ background: '#e2e8f0', color: '#475569', borderRadius: 6, fontWeight: 600 }}>
+            <span className="lojista-pill-badge" style={{ background: 'var(--border)', color: 'var(--text-secondary)', borderRadius: 6, fontWeight: 600 }}>
               {horarioPicoCalculado.dias}
             </span>
           </div>
@@ -157,10 +157,10 @@ export function LojistaMaisProcuradosTab({
         <div className="card lojista-kpi-card">
           <div className="lojista-kpi-header">
             <span>Oportunidades Perdidas</span>
-            <AlertTriangle size={15} color="#dc2626" />
+            <AlertTriangle size={15} color="var(--accent-red)" />
           </div>
           <div className="lojista-kpi-metric-row">
-            <span className="lojista-kpi-number--compact" style={{ color: '#b91c1c' }}>
+            <span className="lojista-kpi-number--compact" style={{ color: 'var(--danger-text)' }}>
               {maisProcuradosNormalizados.filter((i) => i.quantidadeMeuEstoque === 0).length} Peças
             </span>
             <span className="lojista-pill-badge lojista-pill-badge--danger" style={{ borderRadius: 6 }}>
@@ -194,7 +194,7 @@ export function LojistaMaisProcuradosTab({
           <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
             <Search
               size={15}
-              color="#64748b"
+              color="var(--text-muted)"
               style={{
                 position: 'absolute',
                 left: 12,
@@ -207,7 +207,7 @@ export function LojistaMaisProcuradosTab({
               placeholder="Filtrar peça ou moto..."
               value={buscaProcurados}
               onChange={(e) => setBuscaProcurados(e.target.value)}
-              style={{ paddingLeft: 36, background: '#ffffff', height: 36 }}
+              style={{ paddingLeft: 36, background: 'var(--surface)', height: 36 }}
             />
           </div>
           <button
@@ -234,7 +234,7 @@ export function LojistaMaisProcuradosTab({
               style={{
                 padding: 0,
                 overflow: 'hidden',
-                borderColor: semEstoque ? '#fca5a5' : '#e2e8f0',
+                borderColor: semEstoque ? 'var(--danger-border)' : 'var(--border)',
                 borderWidth: semEstoque ? '1.5px' : '1px',
                 display: 'flex',
                 flexDirection: 'column',
@@ -257,8 +257,8 @@ export function LojistaMaisProcuradosTab({
                     width: 34,
                     height: 34,
                     borderRadius: 8,
-                    background: item.posicao === 1 ? '#006375' : '#0f172a',
-                    color: '#ffffff',
+                    background: item.posicao === 1 ? 'var(--primary)' : 'var(--text)',
+                    color: 'var(--primary-contrast)',
                     display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -291,7 +291,7 @@ export function LojistaMaisProcuradosTab({
                     style={{
                       fontSize: '0.7rem',
                       fontWeight: 700,
-                      color: '#64748b',
+                      color: 'var(--text-muted)',
                       textTransform: 'uppercase',
                       letterSpacing: '0.06em',
                     }}
@@ -302,8 +302,8 @@ export function LojistaMaisProcuradosTab({
                     className="lojista-mono"
                     style={{
                       fontSize: '0.7rem',
-                      background: '#f1f5f9',
-                      color: '#475569',
+                      background: 'var(--surface-alt)',
+                      color: 'var(--text-secondary)',
                       padding: '2px 8px',
                       borderRadius: 4,
                       fontWeight: 600,
@@ -320,7 +320,7 @@ export function LojistaMaisProcuradosTab({
                 <strong
                   style={{
                     fontSize: '1.02rem',
-                    color: '#0f172a',
+                    color: 'var(--text)',
                     lineHeight: 1.35,
                     marginBottom: 14,
                   }}
@@ -328,7 +328,7 @@ export function LojistaMaisProcuradosTab({
                   {item.nomePeca}
                 </strong>
 
-                <div style={{ marginTop: 'auto', paddingTop: 12, borderTop: '1px solid #f1f5f9' }}>
+                <div style={{ marginTop: 'auto', paddingTop: 12, borderTop: '1px solid var(--surface-alt)' }}>
                   <div
                     style={{
                       display: 'flex',
@@ -337,12 +337,12 @@ export function LojistaMaisProcuradosTab({
                       marginBottom: 12,
                     }}
                   >
-                    <span className="lojista-mono" style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                    <span className="lojista-mono" style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                       Volume de Buscas (7d)
                     </span>
                     <span
                       className="lojista-mono"
-                      style={{ fontSize: '1.35rem', fontWeight: 800, color: '#006375' }}
+                      style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--primary)' }}
                     >
                       {item.buscasUltimos7Dias}
                     </span>
@@ -352,9 +352,9 @@ export function LojistaMaisProcuradosTab({
                     style={{
                       padding: '8px 12px',
                       borderRadius: 8,
-                      background: semEstoque || baixoEstoque ? '#fee2e2' : '#f1f5f9',
+                      background: semEstoque || baixoEstoque ? 'var(--danger-bg)' : 'var(--surface-alt)',
                       border:
-                        semEstoque || baixoEstoque ? '1px solid #fca5a5' : '1px solid #e2e8f0',
+                        semEstoque || baixoEstoque ? '1px solid var(--danger-border)' : '1px solid var(--border)',
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
@@ -366,7 +366,7 @@ export function LojistaMaisProcuradosTab({
                       style={{
                         fontSize: '0.75rem',
                         fontWeight: 700,
-                        color: semEstoque || baixoEstoque ? '#b91c1c' : '#006375',
+                        color: semEstoque || baixoEstoque ? 'var(--danger-text)' : 'var(--primary)',
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: 6,
@@ -377,7 +377,7 @@ export function LojistaMaisProcuradosTab({
                           width: 7,
                           height: 7,
                           borderRadius: '50%',
-                          background: semEstoque || baixoEstoque ? '#dc2626' : '#006375',
+                          background: semEstoque || baixoEstoque ? 'var(--accent-red)' : 'var(--primary)',
                         }}
                       />
                       {semEstoque
@@ -392,8 +392,8 @@ export function LojistaMaisProcuradosTab({
                         type="button"
                         onClick={() => onPrefillNovoProduto(item.nomePeca)}
                         style={{
-                          background: '#006375',
-                          color: '#ffffff',
+                          background: 'var(--primary)',
+                          color: 'var(--primary-contrast)',
                           border: 'none',
                           borderRadius: 6,
                           padding: '5px 10px',
@@ -419,7 +419,7 @@ export function LojistaMaisProcuradosTab({
                         style={{
                           background: 'none',
                           border: 'none',
-                          color: baixoEstoque ? '#b91c1c' : '#006375',
+                          color: baixoEstoque ? 'var(--danger-text)' : 'var(--primary)',
                           fontSize: '0.75rem',
                           fontWeight: 700,
                           cursor: 'pointer',
@@ -443,8 +443,8 @@ export function LojistaMaisProcuradosTab({
       {/* Demais Itens no Ranking da Região */}
       {maisProcuradosFiltrados.length > 3 && (
         <div className="card lojista-card" style={{ padding: 0, overflow: 'hidden' }}>
-          <div style={{ padding: '14px 20px', background: '#f1f5f9', borderBottom: '1px solid #e2e8f0' }}>
-            <strong className="lojista-mono" style={{ fontSize: '0.88rem', color: '#334155' }}>
+          <div style={{ padding: '14px 20px', background: 'var(--surface-alt)', borderBottom: '1px solid var(--border)' }}>
+            <strong className="lojista-mono" style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
               DEMAIS ITENS NO RANKING REGIONAL
             </strong>
           </div>
@@ -460,8 +460,8 @@ export function LojistaMaisProcuradosTab({
                         width: 28,
                         height: 28,
                         borderRadius: 6,
-                        background: '#e2e8f0',
-                        color: '#334155',
+                        background: 'var(--border)',
+                        color: 'var(--text-secondary)',
                         display: 'inline-flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -486,7 +486,7 @@ export function LojistaMaisProcuradosTab({
                         style={{
                           display: 'block',
                           fontSize: '0.92rem',
-                          color: '#0f172a',
+                          color: 'var(--text)',
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
                           whiteSpace: 'nowrap',
@@ -497,7 +497,7 @@ export function LojistaMaisProcuradosTab({
                       <div
                         style={{
                           fontSize: '0.78rem',
-                          color: '#64748b',
+                          color: 'var(--text-muted)',
                           marginTop: 2,
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
@@ -512,12 +512,12 @@ export function LojistaMaisProcuradosTab({
 
                   <div className="lojista-ranking-right">
                     <div className="lojista-ranking-stats">
-                      <strong className="lojista-mono" style={{ color: '#006375', fontSize: '0.95rem' }}>
+                      <strong className="lojista-mono" style={{ color: 'var(--primary)', fontSize: '0.95rem' }}>
                         {item.buscasUltimos7Dias} buscas
                       </strong>
                       <div
                         className="lojista-mono"
-                        style={{ fontSize: '0.73rem', color: '#006375', fontWeight: 700 }}
+                        style={{ fontSize: '0.73rem', color: 'var(--primary)', fontWeight: 700 }}
                       >
                         +{item.crescimentoPercentual}% (7d)
                       </div>

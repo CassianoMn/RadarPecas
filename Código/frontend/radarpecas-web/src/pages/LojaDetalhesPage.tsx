@@ -150,10 +150,10 @@ export function LojaDetalhesPage() {
     <section>
       {/* Breadcrumb */}
       <nav className="breadcrumb" aria-label="Navegação estrutural">
-        <Link to="/" style={{ color: 'var(--muted)', textDecoration: 'none' }}>
+        <Link to="/" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>
           Explorar
         </Link>{' '}
-        / <Link to="/lojas" style={{ color: 'var(--muted)', textDecoration: 'none' }}>Lojas</Link>{' '}
+        / <Link to="/lojas" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>Lojas</Link>{' '}
         / <span style={{ color: 'var(--text)' }}>{loja.nomeFantasia}</span>
       </nav>
 
@@ -236,19 +236,19 @@ export function LojaDetalhesPage() {
         >
           {loja.telefoneContato && (
             <div>
-              <span style={{ color: 'var(--muted)', display: 'block' }}>Telefone / WhatsApp</span>
+              <span style={{ color: 'var(--text-muted)', display: 'block' }}>Telefone / WhatsApp</span>
               <strong>{loja.telefoneContato}</strong>
             </div>
           )}
           {loja.emailContato && (
             <div>
-              <span style={{ color: 'var(--muted)', display: 'block' }}>E-mail</span>
+              <span style={{ color: 'var(--text-muted)', display: 'block' }}>E-mail</span>
               <strong>{loja.emailContato}</strong>
             </div>
           )}
           {loja.horariosFuncionamento && (
             <div>
-              <span style={{ color: 'var(--muted)', display: 'block', marginBottom: 4 }}>Horário de Funcionamento</span>
+              <span style={{ color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>Horário de Funcionamento</span>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 {parseHorariosFuncionamento(loja.horariosFuncionamento).map((item, idx) => (
                   <strong key={idx} style={{ fontSize: '0.92rem' }}>
@@ -263,7 +263,7 @@ export function LojaDetalhesPage() {
         {/* Galeria de Fotos */}
         {loja.galeriaFotosUrls && loja.galeriaFotosUrls.length > 0 && (
           <div>
-            <span style={{ fontSize: '0.8rem', fontFamily: 'var(--mono)', textTransform: 'uppercase', color: 'var(--muted)' }}>
+            <span style={{ fontSize: '0.8rem', fontFamily: 'var(--mono)', textTransform: 'uppercase', color: 'var(--text-muted)' }}>
               Galeria da Loja
             </span>
             <div style={{ display: 'flex', gap: 10, overflowX: 'auto', marginTop: 8, paddingBottom: 6 }}>
@@ -302,7 +302,7 @@ export function LojaDetalhesPage() {
             fontFamily: 'var(--mono)',
             fontSize: '0.9rem',
             fontWeight: 700,
-            color: tab === 'estoque' ? 'var(--primary)' : 'var(--muted)',
+            color: tab === 'estoque' ? 'var(--primary)' : 'var(--text-muted)',
             cursor: 'pointer',
           }}
         >
@@ -320,7 +320,7 @@ export function LojaDetalhesPage() {
             fontFamily: 'var(--mono)',
             fontSize: '0.9rem',
             fontWeight: 700,
-            color: tab === 'avaliacoes' ? 'var(--primary)' : 'var(--muted)',
+            color: tab === 'avaliacoes' ? 'var(--primary)' : 'var(--text-muted)',
             cursor: 'pointer',
           }}
         >
@@ -354,7 +354,7 @@ export function LojaDetalhesPage() {
                   setPageEstoque(1);
                 }}
               />
-              <Flame size={15} color="#ea580c" aria-hidden="true" />
+              <Flame size={15} color="var(--accent-gold)" aria-hidden="true" />
               Apenas promoções
             </label>
           </div>
@@ -413,14 +413,14 @@ export function LojaDetalhesPage() {
                       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, margin: '4px 0' }}>
                         <span className="price">{formatMoneyBR(item.precoEfetivo)}</span>
                         {item.promocaoAtiva && item.precoPromocional && (
-                          <span style={{ textDecoration: 'line-through', color: 'var(--muted)', fontSize: '0.85rem' }}>
+                          <span style={{ textDecoration: 'line-through', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
                             {formatMoneyBR(item.precoVenda)}
                           </span>
                         )}
                       </div>
 
                       {item.sku && (
-                        <small style={{ color: 'var(--muted)' }}>SKU: {item.sku}</small>
+                        <small style={{ color: 'var(--text-muted)' }}>SKU: {item.sku}</small>
                       )}
                     </div>
                   </div>
@@ -441,7 +441,7 @@ export function LojaDetalhesPage() {
                 <ChevronLeft size={16} aria-hidden="true" />
                 Anterior
               </Button>
-              <span style={{ fontSize: '0.85rem', color: 'var(--muted)' }}>
+              <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
                 Página {estoque.page} de {estoque.totalPages}
               </span>
               <Button
@@ -480,11 +480,11 @@ export function LojaDetalhesPage() {
                 }}
               >
                 <div>
-                  <span style={{ fontSize: '2.4rem', fontWeight: 800, color: 'var(--star)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <span style={{ fontSize: '2.4rem', fontWeight: 800, color: 'var(--accent-gold)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                     <Star size={28} fill="currentColor" aria-hidden="true" />
                     {avaliacoesResumo ? avaliacoesResumo.mediaNotas.toFixed(1) : loja.mediaAvaliacao.toFixed(1)}
                   </span>
-                  <span style={{ fontSize: '0.85rem', color: 'var(--muted)', display: 'block' }}>
+                  <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', display: 'block' }}>
                     Média Geral ({avaliacoesResumo?.totalAvaliacoes ?? loja.totalAvaliacoes} avaliações)
                   </span>
                 </div>
@@ -493,7 +493,7 @@ export function LojaDetalhesPage() {
                   <span style={{ fontSize: '2.4rem', fontWeight: 800, color: 'var(--primary)', display: 'block' }}>
                     {avaliacoesResumo ? `${Math.round(avaliacoesResumo.percentualRecomendacao)}%` : '100%'}
                   </span>
-                  <span style={{ fontSize: '0.85rem', color: 'var(--muted)' }}>
+                  <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
                     Recomendam esta loja
                   </span>
                 </div>
@@ -514,7 +514,7 @@ export function LojaDetalhesPage() {
 
               {/* Mensagem de sucesso de avaliação */}
               {sucessoAvaliacao && (
-                <div style={{ padding: '12px 16px', background: '#e6f7ed', border: '1px solid #34d399', borderRadius: 'var(--radius)', color: '#065f46', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div style={{ padding: '12px 16px', background: 'var(--success-bg)', border: '1px solid var(--success-border)', borderRadius: 'var(--radius)', color: 'var(--success-text)', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
                   <Check size={16} style={{ flexShrink: 0 }} aria-hidden="true" />
                   <span>Sua avaliação foi registrada com sucesso! Obrigado por colaborar com a comunidade.</span>
                 </div>
@@ -538,7 +538,7 @@ export function LojaDetalhesPage() {
                               background: 'none',
                               border: 'none',
                               fontSize: '2rem',
-                              color: starVal <= nota ? 'var(--star)' : '#cbd5e1',
+                              color: starVal <= nota ? 'var(--accent-gold)' : 'var(--control-border)',
                               cursor: 'pointer',
                               padding: '2px 6px',
                               display: 'inline-flex',
@@ -606,7 +606,7 @@ export function LojaDetalhesPage() {
                         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                           <strong>{av.nomeUsuario}</strong>
                           <span
-                            style={{ display: 'inline-flex', alignItems: 'center', gap: 2, color: 'var(--star)' }}
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: 2, color: 'var(--accent-gold)' }}
                             role="img"
                             aria-label={`${av.nota} de 5 estrelas`}
                           >
@@ -620,7 +620,7 @@ export function LojaDetalhesPage() {
                             ))}
                           </span>
                         </div>
-                        <small style={{ color: 'var(--muted)' }}>
+                        <small style={{ color: 'var(--text-muted)' }}>
                           {new Date(av.dataAvaliacao).toLocaleDateString('pt-BR')}
                         </small>
                       </div>
@@ -631,7 +631,7 @@ export function LojaDetalhesPage() {
                         </p>
                       )}
 
-                      <div style={{ marginTop: 6, fontSize: '0.8rem', color: av.recomenda ? 'var(--primary)' : 'var(--muted)', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                      <div style={{ marginTop: 6, fontSize: '0.8rem', color: av.recomenda ? 'var(--primary)' : 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                         {av.recomenda ? (
                           <>
                             <Check size={14} aria-hidden="true" />

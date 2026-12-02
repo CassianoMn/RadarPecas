@@ -42,14 +42,14 @@ export function LojistaSidebar({
               style={{ width: '100%', height: '100%', objectFit: 'cover' }}
             />
           ) : (
-            <Store size={18} color="#006375" />
+            <Store size={18} color="var(--primary)" />
           )}
         </div>
         <div style={{ minWidth: 0, flex: 1 }}>
           <div className="lojista-sidebar-name" title={loja?.nomeFantasia || 'Minha Loja'}>
             {loja?.nomeFantasia || 'Minha Loja'}
           </div>
-          <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Loja Oficial</div>
+          <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Loja Oficial</div>
         </div>
         <Link to="/" className="lojista-sidebar-site-link">
           <span>Ver site</span>

@@ -79,10 +79,10 @@ export function LojistaOfertasTab({
         <div className="card lojista-kpi-card">
           <div className="lojista-kpi-header">
             <span>Total em Oferta</span>
-            <Tag size={15} color="#006375" />
+            <Tag size={15} color="var(--primary)" />
           </div>
           <div className="lojista-kpi-metric-row">
-            <span className="lojista-kpi-number" style={{ color: '#0f172a' }}>
+            <span className="lojista-kpi-number" style={{ color: 'var(--text)' }}>
               {ofertasAtivasList.length}
             </span>
             <span className="lojista-pill-badge lojista-pill-badge--teal">+3 essa semana</span>
@@ -92,10 +92,10 @@ export function LojistaOfertasTab({
         <div className="card lojista-kpi-card">
           <div className="lojista-kpi-header">
             <span>Visualizações (Ofertas)</span>
-            <Eye size={15} color="#64748b" />
+            <Eye size={15} color="var(--text-muted)" />
           </div>
           <div className="lojista-kpi-metric-row">
-            <span className="lojista-kpi-number" style={{ color: '#006375' }}>
+            <span className="lojista-kpi-number" style={{ color: 'var(--primary)' }}>
               {dashboard?.totalVisualizacoesOfertas ??
                 ofertasAtivasList.reduce((acc, i) => acc + (i.visualizacoes || 0), 0)}
             </span>
@@ -106,10 +106,10 @@ export function LojistaOfertasTab({
         <div className="card lojista-kpi-card">
           <div className="lojista-kpi-header">
             <span>Cliques no WhatsApp/Rota</span>
-            <MousePointerClick size={15} color="#64748b" />
+            <MousePointerClick size={15} color="var(--text-muted)" />
           </div>
           <div className="lojista-kpi-metric-row">
-            <span className="lojista-kpi-number" style={{ color: '#0f172a' }}>
+            <span className="lojista-kpi-number" style={{ color: 'var(--text)' }}>
               {dashboard?.totalCliquesOfertas ??
                 ofertasAtivasList.reduce((acc, i) => acc + (i.cliques || 0), 0)}
             </span>
@@ -120,10 +120,10 @@ export function LojistaOfertasTab({
         <div className="card lojista-kpi-card">
           <div className="lojista-kpi-header">
             <span>Expirando em Breve</span>
-            <AlertTriangle size={15} color="#dc2626" />
+            <AlertTriangle size={15} color="var(--accent-red)" />
           </div>
           <div className="lojista-kpi-metric-row">
-            <span className="lojista-kpi-number" style={{ color: '#b91c1c' }}>
+            <span className="lojista-kpi-number" style={{ color: 'var(--danger-text)' }}>
               {ofertasExpirandoEmBreve}
             </span>
             <span className="lojista-pill-badge lojista-pill-badge--danger">&lt; 48h</span>
@@ -154,7 +154,7 @@ export function LojistaOfertasTab({
           <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
             <Search
               size={15}
-              color="#64748b"
+              color="var(--text-muted)"
               style={{
                 position: 'absolute',
                 left: 12,
@@ -167,7 +167,7 @@ export function LojistaOfertasTab({
               placeholder="Buscar oferta ativa..."
               value={buscaOfertas}
               onChange={(e) => setBuscaOfertas(e.target.value)}
-              style={{ paddingLeft: 36, background: '#ffffff', height: 36 }}
+              style={{ paddingLeft: 36, background: 'var(--surface)', height: 36 }}
             />
           </div>
           <button
@@ -184,9 +184,9 @@ export function LojistaOfertasTab({
       {/* Grid de 3 Colunas com Cards Visuais */}
       {ofertasAtivasList.length === 0 ? (
         <div className="card lojista-card" style={{ padding: 48, textAlign: 'center' }}>
-          <Tag size={32} color="#94a3b8" style={{ marginBottom: 10 }} />
+          <Tag size={32} color="var(--text-muted)" style={{ marginBottom: 10 }} />
           <h3 style={{ marginTop: 0 }}>Nenhuma oferta ativa no momento</h3>
-          <p style={{ color: '#64748b', marginBottom: 18 }}>
+          <p style={{ color: 'var(--text-muted)', marginBottom: 18 }}>
             Destaque peças do seu estoque para aparecer na aba Explorar Produtos dos motociclistas da sua
             região.
           </p>
@@ -212,7 +212,7 @@ export function LojistaOfertasTab({
                 style={{
                   padding: 0,
                   overflow: 'hidden',
-                  borderColor: vigencia.expirando ? '#fca5a5' : '#e2e8f0',
+                  borderColor: vigencia.expirando ? 'var(--danger-border)' : 'var(--border)',
                   borderWidth: vigencia.expirando ? '1.5px' : '1px',
                   display: 'flex',
                   flexDirection: 'column',
@@ -263,7 +263,7 @@ export function LojistaOfertasTab({
                       style={{
                         fontSize: '0.72rem',
                         fontWeight: 700,
-                        color: '#64748b',
+                        color: 'var(--text-muted)',
                         textTransform: 'uppercase',
                         letterSpacing: '0.06em',
                       }}
@@ -295,7 +295,7 @@ export function LojistaOfertasTab({
                         aria-label={`Encerrar oferta de ${oferta.nomePeca}`}
                         onClick={() => void onEncerrarOferta(oferta)}
                         className="lojista-icon-ghost-btn"
-                        style={{ color: '#b91c1c' }}
+                        style={{ color: 'var(--danger-text)' }}
                       >
                         <Trash2 size={14} />
                       </button>
@@ -305,7 +305,7 @@ export function LojistaOfertasTab({
                   <strong
                     style={{
                       fontSize: '1.02rem',
-                      color: '#0f172a',
+                      color: 'var(--text)',
                       lineHeight: 1.35,
                       marginBottom: 14,
                     }}
@@ -318,19 +318,19 @@ export function LojistaOfertasTab({
                       className="lojista-mono"
                       style={{
                         fontSize: '0.78rem',
-                        color: '#94a3b8',
+                        color: 'var(--text-muted)',
                         textDecoration: 'line-through',
                       }}
                     >
                       De {formatMoneyBR(oferta.precoVenda)}
                     </div>
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 2 }}>
-                      <span style={{ fontSize: '1.45rem', fontWeight: 800, color: '#006375' }}>
+                      <span style={{ fontSize: '1.45rem', fontWeight: 800, color: 'var(--primary)' }}>
                         {formatMoneyBR(precoPromo)}
                       </span>
                       <span
                         className="lojista-mono"
-                        style={{ fontSize: '0.75rem', color: '#64748b' }}
+                        style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}
                       >
                         à vista
                       </span>
@@ -341,7 +341,7 @@ export function LojistaOfertasTab({
                     style={{
                       marginTop: 16,
                       paddingTop: 14,
-                      borderTop: '1px solid #f1f5f9',
+                      borderTop: '1px solid var(--surface-alt)',
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
@@ -353,7 +353,7 @@ export function LojistaOfertasTab({
                       <div>
                         <span
                           className="lojista-mono"
-                          style={{ display: 'block', fontSize: '0.68rem', color: '#64748b' }}
+                          style={{ display: 'block', fontSize: '0.68rem', color: 'var(--text-muted)' }}
                         >
                           Visualizações
                         </span>
@@ -364,17 +364,17 @@ export function LojistaOfertasTab({
                             gap: 5,
                             fontWeight: 700,
                             fontSize: '0.84rem',
-                            color: '#0f172a',
+                            color: 'var(--text)',
                             marginTop: 2,
                           }}
                         >
-                          <Eye size={13} color="#64748b" /> {views}
+                          <Eye size={13} color="var(--text-muted)" /> {views}
                         </span>
                       </div>
                       <div>
                         <span
                           className="lojista-mono"
-                          style={{ display: 'block', fontSize: '0.68rem', color: '#64748b' }}
+                          style={{ display: 'block', fontSize: '0.68rem', color: 'var(--text-muted)' }}
                         >
                           Cliques
                         </span>
@@ -385,11 +385,11 @@ export function LojistaOfertasTab({
                             gap: 5,
                             fontWeight: 700,
                             fontSize: '0.84rem',
-                            color: '#0f172a',
+                            color: 'var(--text)',
                             marginTop: 2,
                           }}
                         >
-                          <MousePointerClick size={13} color="#64748b" /> {clicks}
+                          <MousePointerClick size={13} color="var(--text-muted)" /> {clicks}
                         </span>
                       </div>
                     </div>
@@ -399,8 +399,8 @@ export function LojistaOfertasTab({
                       style={{
                         padding: '4px 9px',
                         borderRadius: 6,
-                        background: '#c8e6f0',
-                        color: '#006375',
+                        background: 'var(--primary-light)',
+                        color: 'var(--primary)',
                         fontWeight: 800,
                         fontSize: '0.75rem',
                       }}

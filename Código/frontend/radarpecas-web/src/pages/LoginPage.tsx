@@ -110,9 +110,9 @@ export function LoginPage() {
             <div
               role="status"
               style={{
-                background: '#f0f9ff',
-                border: '1px solid #bae6fd',
-                color: '#0369a1',
+                background: 'var(--primary-light)',
+                border: '1px solid var(--primary-border)',
+                color: 'var(--primary-dark)',
                 borderRadius: 'var(--radius-sm)',
                 padding: '10px 12px',
                 fontSize: '0.82rem',

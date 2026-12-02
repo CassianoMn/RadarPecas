@@ -773,7 +773,7 @@ export function LojistaPage() {
   if (loading) {
     return (
       <div className="lojista-loading-wrap">
-        <Loader2 size={20} color="#006375" />
+        <Loader2 size={20} color="var(--primary)" />
         <span style={{ fontWeight: 600 }}>Carregando Painel de Gestão Lojista...</span>
       </div>
     );
@@ -796,7 +796,7 @@ export function LojistaPage() {
         )}
         {successMsg && (
           <div className="lojista-success-banner">
-            <CheckCircle2 size={18} color="#059669" />
+            <CheckCircle2 size={18} color="var(--success-text)" />
             <span>{successMsg}</span>
           </div>
         )}

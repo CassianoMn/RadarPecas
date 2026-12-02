@@ -317,7 +317,7 @@ export function CadastroPage() {
                     </span>
                   )}
                   {coordsSelecionadas && (
-                    <span style={{ fontSize: '0.76rem', color: '#047857', display: 'inline-flex', alignItems: 'center', gap: 4, marginTop: 4, fontWeight: 600 }}>
+                    <span style={{ fontSize: '0.76rem', color: 'var(--success-text)', display: 'inline-flex', alignItems: 'center', gap: 4, marginTop: 4, fontWeight: 600 }}>
                       <Check size={14} /> Localização confirmada no mapa
                     </span>
                   )}
@@ -330,7 +330,7 @@ export function CadastroPage() {
                         padding: 0,
                         border: '1px solid var(--border-strong)',
                         borderRadius: 'var(--radius-sm)',
-                        background: '#ffffff',
+                        background: 'var(--surface)',
                         maxHeight: 190,
                         overflowY: 'auto',
                         boxShadow: 'var(--shadow-sm)',
