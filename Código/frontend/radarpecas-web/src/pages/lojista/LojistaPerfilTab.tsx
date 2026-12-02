@@ -1,6 +1,8 @@
+import { useEffect, useId, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import {
   Clock,
+  Eye,
   ImagePlus,
   Mail,
   MapPin,
@@ -11,18 +13,15 @@ import {
   Store,
   Trash2,
   Upload,
+  X,
 } from 'lucide-react';
 import { SmartImage } from '../../components/SmartImage';
 import { Button, Field, TextInput } from '../../components/ui';
 import { DEFAULT_HORARIOS_LOJA, type HorarioDia } from '../../lib/formatters';
 import type { User } from '../../auth/AuthContext';
 import type { Loja } from '../../types';
-import { PRODUCT_BANNER_IMAGES } from './lojistaTypes';
-
-interface FotoGaleria {
-  title: string;
-  url: string;
-}
+import { LojistaGaleriaModal } from './LojistaGaleriaModal';
+import { GALERIA_LOJA_MAX_FOTOS } from './lojistaTypes';
 
 interface LojistaPerfilTabProps {
   loja: Loja | null;
@@ -41,11 +40,13 @@ interface LojistaPerfilTabProps {
   setPfEndereco: (v: string) => void;
   pfHorarios: HorarioDia[];
   setPfHorarios: React.Dispatch<React.SetStateAction<HorarioDia[]>>;
-  pfFotos: FotoGaleria[];
-  setPfFotos: React.Dispatch<React.SetStateAction<FotoGaleria[]>>;
+  pfFotos: string[];
+  galeriaSaving: boolean;
   pfSaving: boolean;
   statusLojaAtual: { aberto: boolean; label: string };
   onFotoFileChange: (e: ChangeEvent<HTMLInputElement>) => void;
+  onAdicionarFotoGaleria: (fotoUrl: string) => Promise<string | null>;
+  onRemoverFotoGaleria: (index: number) => Promise<void>;
   onSubmit: (e: FormEvent) => Promise<void>;
 }
 
@@ -67,12 +68,37 @@ export function LojistaPerfilTab({
   pfHorarios,
   setPfHorarios,
   pfFotos,
-  setPfFotos,
+  galeriaSaving,
   pfSaving,
   statusLojaAtual,
   onFotoFileChange,
+  onAdicionarFotoGaleria,
+  onRemoverFotoGaleria,
   onSubmit,
 }: LojistaPerfilTabProps) {
+  const [modalGaleriaOpen, setModalGaleriaOpen] = useState(false);
+  const [fotoAmpliadaIdx, setFotoAmpliadaIdx] = useState<number | null>(null);
+  const lightboxTitleId = useId();
+  const isPerfilDataUrl = pfFotoPerfilUrl.trim().toLowerCase().startsWith('data:');
+
+  useEffect(() => {
+    if (fotoAmpliadaIdx === null) return undefined;
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setFotoAmpliadaIdx(null);
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [fotoAmpliadaIdx]);
+
+  useEffect(() => {
+    if (fotoAmpliadaIdx !== null && !pfFotos[fotoAmpliadaIdx]) {
+      setFotoAmpliadaIdx(null);
+    }
+  }, [fotoAmpliadaIdx, pfFotos]);
   return (
     <div>
       <div className="lojista-page-header">
@@ -86,12 +112,12 @@ export function LojistaPerfilTab({
           type="button"
           variant={editandoPerfil ? 'ghost' : 'primary'}
           onClick={() => setEditandoPerfil((v) => !v)}
+          className="lojista-header-cta"
           style={{
             display: 'inline-flex',
             alignItems: 'center',
             gap: 8,
             padding: '10px 18px',
-            marginLeft: 'auto',
           }}
         >
           <Pencil size={15} />
@@ -101,7 +127,7 @@ export function LojistaPerfilTab({
 
       <div className="lojista-split-grid">
         {/* Card Principal da Loja */}
-        <div className="card lojista-card" style={{ padding: 28, minWidth: 0 }}>
+        <div className="card lojista-card lojista-section-card" style={{ minWidth: 0 }}>
           <div
             style={{
               display: 'flex',
@@ -156,7 +182,7 @@ export function LojistaPerfilTab({
                     <span>Upload</span>
                     <input
                       type="file"
-                      accept="image/*"
+                      accept="image/png,image/jpeg,image/webp"
                       onChange={onFotoFileChange}
                       style={{ display: 'none' }}
                     />
@@ -178,10 +204,13 @@ export function LojistaPerfilTab({
             </div>
 
             <div style={{ minWidth: 0, flex: 1 }}>
-              <h2 style={{ margin: 0, fontSize: '1.5rem', color: '#0f172a' }}>
+              <h2 style={{ margin: 0, fontSize: '1.5rem', color: '#0f172a', overflowWrap: 'anywhere' }}>
                 {loja?.nomeFantasia || user?.nome}
               </h2>
-              <div className="lojista-mono" style={{ color: '#64748b', fontSize: '0.84rem', marginTop: 4 }}>
+              <div
+                className="lojista-mono"
+                style={{ color: '#64748b', fontSize: '0.84rem', marginTop: 4, overflowWrap: 'anywhere' }}
+              >
                 CNPJ: {loja?.cnpj || '12.345.678/0001-90'}
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
@@ -226,10 +255,28 @@ export function LojistaPerfilTab({
                 />
               </Field>
               <Field label="URL da Foto de Perfil (ou use o botão de Upload acima)">
+                {isPerfilDataUrl && (
+                  <div
+                    className="lojista-mono"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      width: 'fit-content',
+                      fontSize: '0.72rem',
+                      fontWeight: 700,
+                      color: '#006375',
+                      background: '#e6f4f7',
+                      padding: '3px 9px',
+                      borderRadius: 999,
+                    }}
+                  >
+                    Imagem enviada do dispositivo
+                  </div>
+                )}
                 <TextInput
-                  type="url"
-                  placeholder="https://exemplo.com/foto-loja.jpg"
-                  value={pfFotoPerfilUrl}
+                  type="text"
+                  placeholder="https://exemplo.com/foto-loja.jpg ou /seed/..."
+                  value={isPerfilDataUrl ? '' : pfFotoPerfilUrl}
                   onChange={(e) => setPfFotoPerfilUrl(e.target.value)}
                 />
               </Field>
@@ -272,7 +319,7 @@ export function LojistaPerfilTab({
               </div>
             </form>
           ) : (
-            <div className="lojista-form-grid-2" style={{ gap: 28, marginTop: 24 }}>
+            <div className="lojista-info-grid-2" style={{ marginTop: 24 }}>
               <div>
                 <div
                   className="lojista-mono"
@@ -282,7 +329,16 @@ export function LojistaPerfilTab({
                 </div>
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
                   <MapPin size={18} color="#006375" style={{ flexShrink: 0, marginTop: 2 }} />
-                  <div style={{ fontWeight: 500, fontSize: '0.92rem', lineHeight: 1.55, color: '#1e293b' }}>
+                  <div
+                    style={{
+                      fontWeight: 500,
+                      fontSize: '0.92rem',
+                      lineHeight: 1.55,
+                      color: '#1e293b',
+                      minWidth: 0,
+                      overflowWrap: 'anywhere',
+                    }}
+                  >
                     {loja?.enderecoCompleto ||
                       'Av. dos Bandeirantes, 1450 - Vila Olímpia, São Paulo - SP'}
                   </div>
@@ -305,12 +361,16 @@ export function LojistaPerfilTab({
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <Phone size={16} color="#006375" />
-                    <span>{loja?.telefoneContato || '(11) 98765-4321'} (WhatsApp)</span>
+                    <Phone size={16} color="#006375" style={{ flexShrink: 0 }} />
+                    <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                      {loja?.telefoneContato || '(11) 98765-4321'} (WhatsApp)
+                    </span>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <Mail size={16} color="#006375" />
-                    <span>{loja?.emailContato || user?.email || 'contato@motopecas.com.br'}</span>
+                    <Mail size={16} color="#006375" style={{ flexShrink: 0 }} />
+                    <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                      {loja?.emailContato || user?.email || 'contato@motopecas.com.br'}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -319,7 +379,7 @@ export function LojistaPerfilTab({
         </div>
 
         {/* Card Horário de Funcionamento */}
-        <div className="card lojista-card" style={{ padding: 24, minWidth: 0 }}>
+        <div className="card lojista-card lojista-section-card" style={{ minWidth: 0 }}>
           <div
             style={{
               display: 'flex',
@@ -341,11 +401,14 @@ export function LojistaPerfilTab({
                   background: '#f1f5f9',
                   border: '1px solid #cbd5e1',
                   borderRadius: 6,
-                  padding: '4px 10px',
+                  padding: '6px 10px',
                   fontSize: '0.72rem',
                   color: '#006375',
                   fontWeight: 700,
                   cursor: 'pointer',
+                  maxWidth: '100%',
+                  textAlign: 'left',
+                  whiteSpace: 'normal',
                 }}
               >
                 Preencher Padrão Comercial (08h-18h / Sáb até 13h)
@@ -439,6 +502,8 @@ export function LojistaPerfilTab({
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 8,
             }}
           >
             <span className="lojista-mono" style={{ fontSize: '0.8rem', color: '#64748b' }}>
@@ -476,77 +541,181 @@ export function LojistaPerfilTab({
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 10,
             marginBottom: 14,
           }}
         >
-          <strong style={{ fontSize: '1.08rem', color: '#0f172a' }}>Galeria da Loja</strong>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <strong style={{ fontSize: '1.08rem', color: '#0f172a' }}>Galeria da Loja</strong>
+              <span
+                className="lojista-mono"
+                style={{ fontSize: '0.76rem', fontWeight: 700, color: '#64748b' }}
+              >
+                ({pfFotos.length}/{GALERIA_LOJA_MAX_FOTOS} fotos)
+              </span>
+            </div>
+            <div style={{ fontSize: '0.82rem', color: '#64748b', marginTop: 2 }}>
+              Fotos visíveis na página pública da sua loja.
+            </div>
+          </div>
           <button
             type="button"
-            onClick={() =>
-              setPfFotos((prev) => [
-                ...prev,
-                {
-                  title: `Ambiente da Loja #${prev.length + 1}`,
-                  url: PRODUCT_BANNER_IMAGES[prev.length % PRODUCT_BANNER_IMAGES.length],
-                },
-              ])
-            }
+            disabled={galeriaSaving || pfFotos.length >= GALERIA_LOJA_MAX_FOTOS}
+            onClick={() => setModalGaleriaOpen(true)}
             className="lojista-link-btn"
             style={{
               fontSize: '0.82rem',
               display: 'inline-flex',
               alignItems: 'center',
               gap: 6,
+              opacity: galeriaSaving || pfFotos.length >= GALERIA_LOJA_MAX_FOTOS ? 0.55 : 1,
             }}
           >
-            <ImagePlus size={15} />
+            <ImagePlus size={15} aria-hidden="true" />
             <span>+ Adicionar Foto</span>
           </button>
         </div>
 
+        {pfFotos.length === 0 && (
+          <div className="lojista-gallery-empty">
+            Sua loja ainda não possui fotos na galeria. Adicione imagens da fachada, balcão ou
+            estoque para exibir aos motociclistas.
+          </div>
+        )}
+
         <div className="lojista-gallery-grid">
-          {pfFotos.slice(0, 3).map((foto, i) => (
-            <div
-              key={i}
-              style={{
-                height: 155,
-                borderRadius: 12,
-                backgroundImage: `linear-gradient(to bottom, rgba(15,23,42,0.1), rgba(15,23,42,0.72)), url(${foto.url})`,
-                backgroundSize: 'cover',
-                backgroundPosition: 'center',
-                padding: 14,
-                display: 'flex',
-                alignItems: 'flex-end',
-                color: '#ffffff',
-                fontWeight: 700,
-                fontSize: '0.84rem',
-                border: '1px solid #e2e8f0',
-              }}
-            >
-              {foto.title}
+          {pfFotos.map((fotoUrl, i) => (
+            <div key={`${i}-${fotoUrl.slice(0, 40)}`} className="lojista-gallery-card">
+              <button
+                type="button"
+                onClick={() => setFotoAmpliadaIdx(i)}
+                aria-label={`Visualizar foto ${i + 1} da galeria em tamanho maior`}
+                className="lojista-gallery-img-btn"
+              >
+                <SmartImage
+                  src={fotoUrl}
+                  alt={`Foto ${i + 1} da galeria da loja`}
+                  width={320}
+                  height={180}
+                  className="lojista-gallery-img"
+                />
+              </button>
+              <div className="lojista-gallery-card-bar">
+                <span className="lojista-mono">Foto {i + 1}</span>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <button
+                    type="button"
+                    onClick={() => setFotoAmpliadaIdx(i)}
+                    aria-label={`Ampliar foto ${i + 1} da galeria`}
+                    title="Ampliar foto"
+                    className="lojista-gallery-icon-btn"
+                  >
+                    <Eye size={14} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={galeriaSaving}
+                    onClick={() => void onRemoverFotoGaleria(i)}
+                    aria-label={`Remover foto ${i + 1} da galeria`}
+                    title="Remover foto"
+                    className="lojista-gallery-icon-btn lojista-gallery-icon-btn--danger"
+                  >
+                    <Trash2 size={14} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
             </div>
           ))}
 
-          <button
-            type="button"
-            onClick={() =>
-              setPfFotos((prev) => [
-                ...prev,
-                {
-                  title: `Estoque Técnico #${prev.length + 1}`,
-                  url: PRODUCT_BANNER_IMAGES[prev.length % PRODUCT_BANNER_IMAGES.length],
-                },
-              ])
-            }
-            className="lojista-gallery-add-card"
-          >
-            <PlusCircle size={26} color="#64748b" />
-            <span className="lojista-mono" style={{ fontSize: '0.8rem', fontWeight: 600 }}>
-              Nova Foto
-            </span>
-          </button>
+          {pfFotos.length < GALERIA_LOJA_MAX_FOTOS && (
+            <button
+              type="button"
+              disabled={galeriaSaving}
+              onClick={() => setModalGaleriaOpen(true)}
+              className="lojista-gallery-add-card"
+            >
+              <PlusCircle size={26} color="#64748b" aria-hidden="true" />
+              <span className="lojista-mono" style={{ fontSize: '0.8rem', fontWeight: 600 }}>
+                {galeriaSaving ? 'Salvando...' : 'Nova Foto'}
+              </span>
+            </button>
+          )}
         </div>
       </div>
+
+      <LojistaGaleriaModal
+        open={modalGaleriaOpen}
+        saving={galeriaSaving}
+        onClose={() => setModalGaleriaOpen(false)}
+        onAdd={onAdicionarFotoGaleria}
+      />
+
+      {fotoAmpliadaIdx !== null && pfFotos[fotoAmpliadaIdx] && (
+        <div
+          className="lojista-modal-backdrop"
+          onClick={() => setFotoAmpliadaIdx(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={lightboxTitleId}
+            className="card lojista-modal-card lojista-gallery-lightbox-card"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 12,
+                marginBottom: 12,
+              }}
+            >
+              <strong id={lightboxTitleId} style={{ fontSize: '1.05rem', color: '#0f172a' }}>
+                Foto {fotoAmpliadaIdx + 1} de {pfFotos.length}
+              </strong>
+              <button
+                type="button"
+                onClick={() => setFotoAmpliadaIdx(null)}
+                aria-label="Fechar visualização ampliada"
+                className="lojista-icon-ghost-btn"
+                style={{ padding: 6 }}
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+            <div className="lojista-gallery-lightbox-frame">
+              <SmartImage
+                src={pfFotos[fotoAmpliadaIdx]}
+                alt={`Foto ${fotoAmpliadaIdx + 1} da galeria da loja`}
+                width={720}
+                height={420}
+                className="lojista-gallery-lightbox-img"
+              />
+            </div>
+            <div className="lojista-form-footer" style={{ marginTop: 14, paddingTop: 14 }}>
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={galeriaSaving}
+                onClick={async () => {
+                  const idx = fotoAmpliadaIdx;
+                  setFotoAmpliadaIdx(null);
+                  await onRemoverFotoGaleria(idx);
+                }}
+                style={{ color: '#b91c1c', borderColor: '#fca5a5' }}
+              >
+                Remover foto
+              </Button>
+              <Button type="button" onClick={() => setFotoAmpliadaIdx(null)}>
+                Fechar
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

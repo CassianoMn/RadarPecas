@@ -1022,6 +1022,17 @@ public static class DatabaseSeeder
             ["CORREIA-GATES-NMAX"] = "/seed/correia-cvt.webp"
         };
 
+        string[] hostsLegados =
+        [
+            "http2.mlstatic.com",
+            "karhub-images.karhub.com.br",
+            "fortnine.ca",
+            "tyre-images.pirelli.com",
+            "cdn.awsli.com.br",
+            "fortbras.vteximg.com.br",
+            "images.unsplash.com"
+        ];
+
         var pecasLegadas = await context.Pecas
             .Where(p => p.Sku != null && pecasMap.Keys.Contains(p.Sku))
             .ToListAsync();
@@ -1029,11 +1040,13 @@ public static class DatabaseSeeder
         var alterado = false;
         foreach (var p in pecasLegadas)
         {
+            var urlAtual = p.FotoPecaUrl;
+            var ehImagemLegada = !string.IsNullOrWhiteSpace(urlAtual) &&
+                hostsLegados.Any(host => urlAtual.Contains(host, StringComparison.OrdinalIgnoreCase));
+
             if (p.Sku != null && pecasMap.TryGetValue(p.Sku, out var novaUrl) &&
-                !string.Equals(p.FotoPecaUrl, novaUrl, StringComparison.OrdinalIgnoreCase) &&
-                (string.IsNullOrWhiteSpace(p.FotoPecaUrl) ||
-                 p.FotoPecaUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
-                 p.FotoPecaUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase)))
+                !string.Equals(urlAtual, novaUrl, StringComparison.OrdinalIgnoreCase) &&
+                ehImagemLegada)
             {
                 p.FotoPecaUrl = novaUrl;
                 alterado = true;

@@ -12,11 +12,14 @@ import { buildLojasApiPath, consumeWarmLojas } from '../lib/buscaWarmup';
 
 const MapaExplorar = lazy(() => import('../components/MapaExplorar'));
 
+const CATEGORIAS_FALLBACK = ['Freios', 'Lubrificantes', 'Transmissão', 'Filtros', 'Pneus', 'Elétrica'];
+
 export function HomePage() {
   const navigate = useNavigate();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [categories, setCategories] = useState<string[]>(CATEGORIAS_FALLBACK);
   const [lojas, setLojas] = useState<Loja[]>([]);
   const [selectedLojaId, setSelectedLojaId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -24,7 +27,17 @@ export function HomePage() {
 
   const lojasAbortRef = useRef<AbortController | null>(null);
 
-  const categories = ['Pneus', 'Óleos', 'Freios', 'Relação', 'Baterias', 'Filtros'];
+  useEffect(() => {
+    const controller = new AbortController();
+    api<string[]>('/pecas/categorias', { signal: controller.signal })
+      .then((cats) => {
+        if (!controller.signal.aborted && cats && cats.length > 0) {
+          setCategories(cats);
+        }
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
 
   const carregarLojasPorCoordenadas = useCallback(async (lat?: number, lon?: number) => {
     lojasAbortRef.current?.abort();

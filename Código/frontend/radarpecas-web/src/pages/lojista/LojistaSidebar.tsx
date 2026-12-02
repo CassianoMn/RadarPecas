@@ -1,4 +1,5 @@
-import { Archive, BarChart2, LayoutGrid, Store, Tag } from 'lucide-react';
+import { Archive, BarChart2, ExternalLink, LayoutGrid, Store, Tag } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { SmartImage } from '../../components/SmartImage';
 import type { Loja } from '../../types';
 import type { LojistaTab } from './lojistaTypes';
@@ -50,9 +51,13 @@ export function LojistaSidebar({
           </div>
           <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Loja Oficial</div>
         </div>
+        <Link to="/" className="lojista-sidebar-site-link">
+          <span>Ver site</span>
+          <ExternalLink size={13} aria-hidden="true" />
+        </Link>
       </div>
 
-      <div className="lojista-sidebar-nav-list">
+      <nav className="lojista-sidebar-nav-list" aria-label="Menu do painel lojista">
         {NAV_ITEMS.map((nav) => {
           const IconComponent = nav.icon;
           const isSelected =
@@ -64,6 +69,7 @@ export function LojistaSidebar({
             <button
               key={nav.id}
               type="button"
+              aria-current={isSelected ? 'page' : undefined}
               onClick={() => onSelectTab(nav.id as LojistaTab)}
               className={`lojista-nav-btn${isSelected ? ' lojista-nav-btn--active' : ''}`}
             >
@@ -72,7 +78,7 @@ export function LojistaSidebar({
             </button>
           );
         })}
-      </div>
+      </nav>
     </aside>
   );
 }

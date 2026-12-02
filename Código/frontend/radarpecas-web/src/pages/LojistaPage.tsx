@@ -4,11 +4,22 @@ import { CheckCircle2, Loader2 } from 'lucide-react';
 import { useAuth } from '../auth/useAuth';
 import { ErrorState } from '../components/ui';
 import { api, ApiError } from '../lib/api';
-import { DEFAULT_HORARIOS_LOJA, type HorarioDia, parseHorariosEditor } from '../lib/formatters';
+import {
+  DEFAULT_HORARIOS_LOJA,
+  type HorarioDia,
+  isOfertaExpirandoEmBreve,
+  parseHorariosEditor,
+} from '../lib/formatters';
+import { processarImagemUpload, validarUrlImagemInput } from '../lib/imageUpload';
 import type { Loja, ModeloMoto, Peca } from '../types';
 import { LojistaCriarOfertaTab } from './lojista/LojistaCriarOfertaTab';
+import { LojistaEditarFotoModal } from './lojista/LojistaEditarFotoModal';
 import { type FiltroStatusEstoque, LojistaEstoqueTab } from './lojista/LojistaEstoqueTab';
-import { type FiltroProcuradosTab, LojistaMaisProcuradosTab } from './lojista/LojistaMaisProcuradosTab';
+import {
+  type FiltroProcuradosTab,
+  LojistaMaisProcuradosTab,
+  type ProcuradoNormalizado,
+} from './lojista/LojistaMaisProcuradosTab';
 import { LojistaNovoProdutoTab } from './lojista/LojistaNovoProdutoTab';
 import { type FiltroOfertasTab, LojistaOfertasTab } from './lojista/LojistaOfertasTab';
 import { LojistaPerfilTab } from './lojista/LojistaPerfilTab';
@@ -18,8 +29,8 @@ import {
   CATEGORIAS_PADRAO,
   type DashboardLojistaResponse,
   type EstoqueItemExtended,
+  GALERIA_LOJA_MAX_FOTOS,
   type LojistaTab,
-  STORE_GALLERY_DEFAULT,
   getCategoriaEstoque,
 } from './lojista/lojistaTypes';
 
@@ -66,6 +77,7 @@ export function LojistaPage() {
   const [npMarca, setNpMarca] = useState('Cobreq');
   const [npCodigoSku, setNpCodigoSku] = useState('');
   const [npDescricao, setNpDescricao] = useState('');
+  const [npFotoPecaUrl, setNpFotoPecaUrl] = useState('');
   const [npModelosSelecionados, setNpModelosSelecionados] = useState<string[]>([
     'Honda CB 500F (2014-2019)',
     'Honda CB 500X (2014-2019)',
@@ -77,6 +89,10 @@ export function LojistaPage() {
   const [npEmPromocao, setNpEmPromocao] = useState(false);
   const [npPrecoPromo, setNpPrecoPromo] = useState('');
   const [npSaving, setNpSaving] = useState(false);
+
+  // Modal de Edição de Foto da Peça
+  const [editandoFotoItem, setEditandoFotoItem] = useState<EstoqueItemExtended | null>(null);
+  const [salvandoFoto, setSalvandoFoto] = useState(false);
 
   // Form Criar Nova Oferta
   const [ofertaEstoqueId, setOfertaEstoqueId] = useState<string>('');
@@ -100,22 +116,22 @@ export function LojistaPage() {
   const [pfEmailContato, setPfEmailContato] = useState('');
   const [pfEndereco, setPfEndereco] = useState('');
   const [pfHorarios, setPfHorarios] = useState<HorarioDia[]>(DEFAULT_HORARIOS_LOJA);
-  const [pfFotos, setPfFotos] = useState(STORE_GALLERY_DEFAULT);
+  const [pfFotos, setPfFotos] = useState<string[]>([]);
   const [pfSaving, setPfSaving] = useState(false);
+  const [galeriaSaving, setGaleriaSaving] = useState(false);
 
-  function handleFotoPerfilFileChange(e: ChangeEvent<HTMLInputElement>) {
+  async function handleFotoPerfilFileChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
-      setError('A foto de perfil deve ter no máximo 2MB.');
-      return;
+    setError('');
+    try {
+      const dataUrl = await processarImagemUpload(file);
+      setPfFotoPerfilUrl(dataUrl);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Não foi possível processar a imagem.');
+    } finally {
+      e.target.value = '';
     }
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const base64 = event.target?.result as string;
-      if (base64) setPfFotoPerfilUrl(base64);
-    };
-    reader.readAsDataURL(file);
   }
 
   const notifySuccess = (msg: string) => {
@@ -165,6 +181,11 @@ export function LojistaPage() {
         setPfEmailContato(minhaLojaRes.emailContato || user?.email || '');
         setPfEndereco(minhaLojaRes.enderecoCompleto || '');
         setPfHorarios(parseHorariosEditor(minhaLojaRes.horariosFuncionamento));
+        setPfFotos(
+          Array.isArray(minhaLojaRes.galeriaFotosUrls)
+            ? minhaLojaRes.galeriaFotosUrls.filter((u) => Boolean(u && u.trim()))
+            : [],
+        );
 
         const [estPaged, dashRes] = await Promise.all([
           api<{ items: EstoqueItemExtended[] }>(
@@ -259,11 +280,19 @@ export function LojistaPage() {
     e.preventDefault();
     if (!loja) return;
     setError('');
+
+    const erroFoto = npFotoPecaUrl.trim() ? validarUrlImagemInput(npFotoPecaUrl) : null;
+    if (erroFoto) {
+      setError(erroFoto);
+      return;
+    }
+
     setNpSaving(true);
 
     try {
       const categoriaFinal = npNovaCategoria.trim() || npCategoria || 'Freios';
       const skuFinal = npCodigoSku.trim() || `BRK-${Date.now().toString().slice(-4)}`;
+      const fotoPecaFinal = npFotoPecaUrl.trim() || null;
       const compatText =
         npModelosSelecionados.length > 0 ? npModelosSelecionados.join(', ') : 'Universal';
 
@@ -296,6 +325,7 @@ export function LojistaPage() {
               nome: npNomePeca.trim(),
               descricao,
               categoria: categoriaFinal,
+              fotoPecaUrl: fotoPecaFinal,
               especificacoes: specsJson,
               modelosMotoIds:
                 idsModelosCompativeis.length > 0
@@ -311,11 +341,17 @@ export function LojistaPage() {
               nome: npNomePeca.trim(),
               descricao,
               categoria: categoriaFinal,
+              fotoPecaUrl: fotoPecaFinal,
               especificacoes: specsJson,
               modelosMotoIds: modelosMoto.slice(0, 2).map((m) => m.id),
             }),
           });
         }
+      } else if (fotoPecaFinal) {
+        await api<Peca>(`/pecas/${pecaExistente.id}/foto`, {
+          method: 'PATCH',
+          body: JSON.stringify({ fotoPecaUrl: fotoPecaFinal }),
+        });
       }
 
       const precoNum = Number(npPreco) || 150;
@@ -343,6 +379,7 @@ export function LojistaPage() {
       setNpNomePeca('');
       setNpCodigoSku('');
       setNpDescricao('');
+      setNpFotoPecaUrl('');
       setNpQuantidade('15');
       setNpPreco('150.00');
       setNpEmPromocao(false);
@@ -356,6 +393,40 @@ export function LojistaPage() {
     } finally {
       setNpSaving(false);
     }
+  }
+
+  async function handleSalvarFotoPeca(pecaId: number, fotoPecaUrl: string | null): Promise<string | null> {
+    setSalvandoFoto(true);
+    setError('');
+    try {
+      await api<Peca>(`/pecas/${pecaId}/foto`, {
+        method: 'PATCH',
+        body: JSON.stringify({ fotoPecaUrl }),
+      });
+      await carregarTudo(true);
+      setEditandoFotoItem(null);
+      notifySuccess('Foto da peça atualizada com sucesso.');
+      return null;
+    } catch (err) {
+      const msg = err instanceof ApiError ? err.message : 'Erro ao atualizar foto da peça.';
+      setError(msg);
+      return msg;
+    } finally {
+      setSalvandoFoto(false);
+    }
+  }
+
+  function handleCriarOfertaFromProcurado(item: ProcuradoNormalizado) {
+    const matched =
+      (item.estoqueIdLoja ? estoque.find((e) => e.id === item.estoqueIdLoja) : undefined) ||
+      estoque.find((e) => e.pecaId === item.pecaId);
+    if (matched) {
+      setOfertaEstoqueId(matched.id);
+      setOfertaPrecoPromo(
+        String(matched.precoPromocional ?? Number((matched.precoVenda * 0.8).toFixed(2))),
+      );
+    }
+    setActiveTab('criar-oferta');
   }
 
   const itemSelecionadoOferta = useMemo(
@@ -420,9 +491,83 @@ export function LojistaPage() {
     }
   }
 
+  async function handleSalvarGaleria(novasFotos: string[], mensagemSucesso: string): Promise<string | null> {
+    if (!loja) return 'Loja não carregada.';
+    if (pfSaving || galeriaSaving) return 'Aguarde o salvamento em andamento.';
+
+    if (novasFotos.length > GALERIA_LOJA_MAX_FOTOS) {
+      const msg = `A galeria da loja suporta no máximo ${GALERIA_LOJA_MAX_FOTOS} fotos.`;
+      setError(msg);
+      return msg;
+    }
+
+    for (const url of novasFotos) {
+      const erroFoto = validarUrlImagemInput(url);
+      if (erroFoto) {
+        setError(erroFoto);
+        return erroFoto;
+      }
+    }
+
+    setGaleriaSaving(true);
+    setError('');
+    try {
+      const updated = await api<Loja>(`/lojas/${loja.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          nomeFantasia: loja.nomeFantasia,
+          cnpj: loja.cnpj?.trim() || null,
+          telefoneContato: loja.telefoneContato?.trim() || null,
+          emailContato: loja.emailContato?.trim() || user?.email || null,
+          enderecoCompleto: loja.enderecoCompleto,
+          latitude: loja.latitude,
+          longitude: loja.longitude,
+          fotoPerfilUrl: loja.fotoPerfilUrl || null,
+          horariosFuncionamento: loja.horariosFuncionamento || JSON.stringify(pfHorarios),
+          galeriaFotosUrls: novasFotos,
+        }),
+      });
+      setLoja(updated);
+      setPfFotos(
+        Array.isArray(updated.galeriaFotosUrls)
+          ? updated.galeriaFotosUrls.filter((u) => Boolean(u && u.trim()))
+          : [],
+      );
+      notifySuccess(mensagemSucesso);
+      return null;
+    } catch (err) {
+      const msg = err instanceof ApiError ? err.message : 'Erro ao atualizar a galeria da loja.';
+      setError(msg);
+      return msg;
+    } finally {
+      setGaleriaSaving(false);
+    }
+  }
+
+  async function handleAdicionarFotoGaleria(fotoUrl: string): Promise<string | null> {
+    if (pfFotos.length >= GALERIA_LOJA_MAX_FOTOS) {
+      const msg = `A galeria da loja suporta no máximo ${GALERIA_LOJA_MAX_FOTOS} fotos.`;
+      setError(msg);
+      return msg;
+    }
+    return handleSalvarGaleria([...pfFotos, fotoUrl.trim()], 'Foto adicionada à galeria da loja.');
+  }
+
+  async function handleRemoverFotoGaleria(index: number): Promise<void> {
+    const proximas = pfFotos.filter((_, idx) => idx !== index);
+    await handleSalvarGaleria(proximas, 'Foto removida da galeria da loja.');
+  }
+
   async function handleSalvarPerfil(e: FormEvent) {
     e.preventDefault();
-    if (!loja) return;
+    if (!loja || pfSaving || galeriaSaving) return;
+
+    const erroFotoPerfil = pfFotoPerfilUrl.trim() ? validarUrlImagemInput(pfFotoPerfilUrl) : null;
+    if (erroFotoPerfil) {
+      setError(erroFotoPerfil);
+      return;
+    }
+
     setPfSaving(true);
     setError('');
     try {
@@ -430,19 +575,24 @@ export function LojistaPage() {
         method: 'PUT',
         body: JSON.stringify({
           nomeFantasia: pfNomeFantasia.trim() || loja.nomeFantasia,
-          cnpj: loja.cnpj,
-          telefoneContato: pfTelefone.trim(),
-          emailContato: pfEmailContato.trim() || user?.email,
+          cnpj: loja.cnpj?.trim() || null,
+          telefoneContato: pfTelefone.trim() || null,
+          emailContato: pfEmailContato.trim() || user?.email || null,
           enderecoCompleto: pfEndereco.trim(),
           latitude: loja.latitude,
           longitude: loja.longitude,
           fotoPerfilUrl: pfFotoPerfilUrl.trim() || null,
           horariosFuncionamento: JSON.stringify(pfHorarios),
-          galeriaFotosUrls: pfFotos.map((f) => f.url),
+          galeriaFotosUrls: pfFotos,
         }),
       });
       setLoja(updated);
       setPfFotoPerfilUrl(updated.fotoPerfilUrl || '');
+      setPfFotos(
+        Array.isArray(updated.galeriaFotosUrls)
+          ? updated.galeriaFotosUrls.filter((u) => Boolean(u && u.trim()))
+          : [],
+      );
       setEditandoPerfil(false);
       notifySuccess('Perfil da loja atualizado com sucesso.');
     } catch (err) {
@@ -545,15 +695,10 @@ export function LojistaPage() {
     });
   }, [maisProcuradosNormalizados, buscaProcurados, filtroProcuradosTab]);
 
-  const ofertasExpirandoEmBreve = useMemo(() => {
-    const agora = new Date();
-    return ofertasAtivasList.filter((item) => {
-      if (!item.dataFimPromocao) return false;
-      const fim = new Date(item.dataFimPromocao);
-      const diffHoras = (fim.getTime() - agora.getTime()) / (1000 * 60 * 60);
-      return diffHoras >= 0 && diffHoras <= 48;
-    }).length;
-  }, [ofertasAtivasList]);
+  const ofertasExpirandoEmBreve = useMemo(
+    () => ofertasAtivasList.filter((item) => isOfertaExpirandoEmBreve(item.dataFimPromocao)).length,
+    [ofertasAtivasList],
+  );
 
   const totalBuscasRegiao = useMemo(
     () => maisProcuradosNormalizados.reduce((acc, i) => acc + (i.buscasUltimos7Dias || 0), 0),
@@ -665,6 +810,7 @@ export function LojistaPage() {
             onChangeTab={setActiveTab}
             onExportCsv={exportarInventarioCsv}
             onQuickUpdateItem={handleQuickUpdateItem}
+            onEditFoto={setEditandoFotoItem}
           />
         )}
 
@@ -684,6 +830,8 @@ export function LojistaPage() {
             setNpCodigoSku={setNpCodigoSku}
             npDescricao={npDescricao}
             setNpDescricao={setNpDescricao}
+            npFotoPecaUrl={npFotoPecaUrl}
+            setNpFotoPecaUrl={setNpFotoPecaUrl}
             npModelosSelecionados={npModelosSelecionados}
             setNpModelosSelecionados={setNpModelosSelecionados}
             npTagMotoInput={npTagMotoInput}
@@ -729,6 +877,7 @@ export function LojistaPage() {
               );
               setActiveTab('criar-oferta');
             }}
+            onEditFoto={setEditandoFotoItem}
           />
         )}
 
@@ -750,6 +899,7 @@ export function LojistaPage() {
             onEncerrarOferta={(oferta) =>
               handleQuickUpdateItem(oferta, oferta.quantidadeEstoque, oferta.precoVenda, false, null)
             }
+            onEditFoto={setEditandoFotoItem}
           />
         )}
 
@@ -776,6 +926,7 @@ export function LojistaPage() {
             ofertaSaving={ofertaSaving}
             onSubmit={handlePublicarOferta}
             onChangeTab={setActiveTab}
+            onEditFoto={setEditandoFotoItem}
           />
         )}
 
@@ -800,6 +951,7 @@ export function LojistaPage() {
               setNpNomePeca(nomePeca);
               setActiveTab('novo-produto');
             }}
+            onCriarOfertaItem={handleCriarOfertaFromProcurado}
           />
         )}
 
@@ -822,14 +974,23 @@ export function LojistaPage() {
             pfHorarios={pfHorarios}
             setPfHorarios={setPfHorarios}
             pfFotos={pfFotos}
-            setPfFotos={setPfFotos}
-            pfSaving={pfSaving}
+            galeriaSaving={galeriaSaving || pfSaving}
+            pfSaving={pfSaving || galeriaSaving}
             statusLojaAtual={statusLojaAtual}
             onFotoFileChange={handleFotoPerfilFileChange}
+            onAdicionarFotoGaleria={handleAdicionarFotoGaleria}
+            onRemoverFotoGaleria={handleRemoverFotoGaleria}
             onSubmit={handleSalvarPerfil}
           />
         )}
       </div>
+
+      <LojistaEditarFotoModal
+        item={editandoFotoItem}
+        saving={salvandoFoto}
+        onClose={() => setEditandoFotoItem(null)}
+        onSave={handleSalvarFotoPeca}
+      />
     </div>
   );
 }

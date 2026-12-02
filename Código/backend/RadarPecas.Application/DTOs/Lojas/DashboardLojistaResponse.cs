@@ -33,6 +33,7 @@ public class ItemMaisProcuradoRegiao
     public int PecaId { get; set; }
     public string NomePeca { get; set; } = string.Empty;
     public string Categoria { get; set; } = string.Empty;
+    public string? FotoPecaUrl { get; set; }
     public string CompatibilidadeResumo { get; set; } = "Universal";
     public int TotalBuscas7d { get; set; }
     public int CrescimentoPercentual { get; set; }

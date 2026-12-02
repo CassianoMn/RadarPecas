@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using RadarPecas.Application.DTOs.Common;
 using RadarPecas.Application.DTOs.Garagem;
@@ -9,12 +10,29 @@ namespace RadarPecas.Application.Services;
 
 public class PecaService : IPecaService
 {
-    private readonly IApplicationDbContext _context;
+    private const string MensagemFotoInvalida =
+        "URL ou formato de imagem inválido. Utilize PNG, JPG, WEBP ou uma URL HTTP(S) válida.";
 
-    public PecaService(IApplicationDbContext context)
+    private readonly IApplicationDbContext _context;
+    private readonly ICompatibilidadeService _compatibilidadeService;
+
+    public PecaService(IApplicationDbContext context, ICompatibilidadeService compatibilidadeService)
     {
         _context = context;
+        _compatibilidadeService = compatibilidadeService;
     }
+
+    private static PecaResponse MapearPecaResponse(Peca peca) => new()
+    {
+        Id = peca.Id,
+        Sku = peca.Sku,
+        CodigoEan = peca.CodigoEan,
+        Nome = peca.Nome,
+        Descricao = peca.Descricao,
+        Categoria = peca.Categoria,
+        FotoPecaUrl = peca.FotoPecaUrl,
+        Especificacoes = peca.Especificacoes
+    };
 
     public async Task<ApiResponse<PagedResult<PecaResponse>>> ListarPecasAsync(string? termo = null, string? categoria = null, int? modeloMotoId = null, int page = 1, int pageSize = 10, CancellationToken cancellationToken = default)
     {
@@ -132,6 +150,11 @@ public class PecaService : IPecaService
             }
         }
 
+        if (!SegurancaValidacao.FotoUrlValida(request.FotoPecaUrl))
+        {
+            return ApiResponse<PecaResponse>.Fail(MensagemFotoInvalida);
+        }
+
         var peca = new Peca
         {
             Nome = request.Nome.Trim(),
@@ -139,8 +162,8 @@ public class PecaService : IPecaService
             Categoria = request.Categoria.Trim(),
             Sku = request.Sku?.Trim(),
             CodigoEan = request.CodigoEan?.Trim(),
-            FotoPecaUrl = request.FotoPecaUrl,
-            Especificacoes = request.Especificacoes
+            FotoPecaUrl = string.IsNullOrWhiteSpace(request.FotoPecaUrl) ? null : request.FotoPecaUrl.Trim(),
+            Especificacoes = NormalizarEspecificacoesJson(request.Especificacoes)
         };
 
         await _context.Pecas.AddAsync(peca, cancellationToken);
@@ -158,19 +181,7 @@ public class PecaService : IPecaService
             await _context.SaveChangesAsync(cancellationToken);
         }
 
-        var response = new PecaResponse
-        {
-            Id = peca.Id,
-            Sku = peca.Sku,
-            CodigoEan = peca.CodigoEan,
-            Nome = peca.Nome,
-            Descricao = peca.Descricao,
-            Categoria = peca.Categoria,
-            FotoPecaUrl = peca.FotoPecaUrl,
-            Especificacoes = peca.Especificacoes
-        };
-
-        return ApiResponse<PecaResponse>.Ok(response, "Peça cadastrada com sucesso no catálogo.");
+        return ApiResponse<PecaResponse>.Ok(MapearPecaResponse(peca), "Peça cadastrada com sucesso no catálogo.");
     }
 
     public async Task<ApiResponse<PecaResponse>> AtualizarPecaAsync(int id, UpdatePecaRequest request, CancellationToken cancellationToken = default)
@@ -204,29 +215,60 @@ public class PecaService : IPecaService
             }
         }
 
+        if (!SegurancaValidacao.FotoUrlValida(request.FotoPecaUrl))
+        {
+            return ApiResponse<PecaResponse>.Fail(MensagemFotoInvalida);
+        }
+
         peca.Nome = request.Nome.Trim();
         peca.Descricao = request.Descricao?.Trim();
         peca.Categoria = request.Categoria.Trim();
         peca.Sku = request.Sku?.Trim();
         peca.CodigoEan = request.CodigoEan?.Trim();
-        peca.FotoPecaUrl = request.FotoPecaUrl;
-        peca.Especificacoes = request.Especificacoes;
+        peca.FotoPecaUrl = string.IsNullOrWhiteSpace(request.FotoPecaUrl) ? null : request.FotoPecaUrl.Trim();
+        peca.Especificacoes = NormalizarEspecificacoesJson(request.Especificacoes);
 
         await _context.SaveChangesAsync(cancellationToken);
 
-        var response = new PecaResponse
-        {
-            Id = peca.Id,
-            Sku = peca.Sku,
-            CodigoEan = peca.CodigoEan,
-            Nome = peca.Nome,
-            Descricao = peca.Descricao,
-            Categoria = peca.Categoria,
-            FotoPecaUrl = peca.FotoPecaUrl,
-            Especificacoes = peca.Especificacoes
-        };
+        return ApiResponse<PecaResponse>.Ok(MapearPecaResponse(peca), "Peça atualizada com sucesso.");
+    }
 
-        return ApiResponse<PecaResponse>.Ok(response, "Peça atualizada com sucesso.");
+    public async Task<ApiResponse<PecaResponse>> AtualizarFotoPecaAsync(int id, UpdatePecaFotoRequest request, CancellationToken cancellationToken = default)
+    {
+        var peca = await _context.Pecas.FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
+        if (peca == null)
+        {
+            return ApiResponse<PecaResponse>.Fail("Peça não encontrada.");
+        }
+
+        if (!SegurancaValidacao.FotoUrlValida(request.FotoPecaUrl))
+        {
+            return ApiResponse<PecaResponse>.Fail(MensagemFotoInvalida);
+        }
+
+        peca.FotoPecaUrl = string.IsNullOrWhiteSpace(request.FotoPecaUrl)
+            ? null
+            : request.FotoPecaUrl.Trim();
+
+        await _context.SaveChangesAsync(cancellationToken);
+
+        return ApiResponse<PecaResponse>.Ok(MapearPecaResponse(peca), "Foto da peça atualizada com sucesso.");
+    }
+
+    private static string? NormalizarEspecificacoesJson(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+
+        var trimmed = raw.Trim();
+        try
+        {
+            using var _ = JsonDocument.Parse(trimmed);
+            return trimmed;
+        }
+        catch (JsonException)
+        {
+            return JsonSerializer.Serialize(new Dictionary<string, string> { ["detalhes"] = trimmed });
+        }
     }
 
     public async Task<ApiResponse<bool>> DeletarPecaAsync(int id, CancellationToken cancellationToken = default)
@@ -249,10 +291,28 @@ public class PecaService : IPecaService
         return ApiResponse<bool>.Ok(true, "Peça removida com sucesso do catálogo.");
     }
 
-    public async Task<ApiResponse<List<string>>> ListarCategoriasAsync(CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<List<string>>> ListarCategoriasAsync(int? modeloMotoId = null, int? anoFabricacao = null, CancellationToken cancellationToken = default)
     {
-        var categorias = await _context.Pecas
-            .AsNoTracking()
+        IQueryable<Peca> query = _context.Pecas.AsNoTracking();
+
+        if (modeloMotoId.HasValue)
+        {
+            var idsCompativeis = await _compatibilidadeService.ObterIdsPecasCompativeisAsync(
+                modeloMotoId.Value,
+                anoFabricacao,
+                cancellationToken);
+
+            if (idsCompativeis.Count == 0)
+            {
+                return ApiResponse<List<string>>.Ok(new List<string>());
+            }
+
+            query = query.Where(p =>
+                idsCompativeis.Contains(p.Id) &&
+                p.Estoques.Any(e => e.QuantidadeEstoque > 0 && e.Loja != null && e.Loja.Ativa));
+        }
+
+        var categorias = await query
             .Select(p => p.Categoria)
             .Distinct()
             .OrderBy(c => c)

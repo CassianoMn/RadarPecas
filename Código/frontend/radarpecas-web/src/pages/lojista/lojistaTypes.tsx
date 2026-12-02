@@ -21,6 +21,7 @@ export interface ItemMaisProcuradoRegiao {
   pecaId: number;
   nomePeca: string;
   categoria: string;
+  fotoPecaUrl?: string | null;
   compatibilidadeResumo?: string;
   compatibilidade?: string;
   totalBuscas7d?: number;
@@ -49,35 +50,20 @@ export interface DashboardLojistaResponse {
   maisProcuradosRegiao: ItemMaisProcuradoRegiao[];
 }
 
-export const PRODUCT_BANNER_IMAGES = [
-  'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=800&q=80',
-  'https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&w=800&q=80',
-  'https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=800&q=80',
-];
-
-export const STORE_GALLERY_DEFAULT = [
-  {
-    title: 'Fachada Principal',
-    url: 'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    title: 'Corredor de Peças e Acessórios',
-    url: 'https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    title: 'Bancada de Atendimento Técnico',
-    url: 'https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=800&q=80',
-  },
-];
+export const GALERIA_LOJA_MAX_FOTOS = 12;
 
 export const CATEGORIAS_PADRAO = [
   'Freios',
   'Transmissão',
-  'Motor e Filtros',
-  'Suspensão',
-  'Elétrica e Bateria',
-  'Pneus e Rodas',
+  'Filtros',
   'Lubrificantes',
+  'Ignição',
+  'Elétrica',
+  'Pneus',
+  'Iluminação',
+  'Cabos & Comandos',
+  'Suspensão',
+  'Motor',
   'Carenagem e Acessórios',
 ];
 

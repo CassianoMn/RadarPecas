@@ -7,6 +7,7 @@ using RadarPecas.Application.DTOs.Common;
 using RadarPecas.Application.DTOs.Estoque;
 using RadarPecas.Application.DTOs.Garagem;
 using RadarPecas.Application.DTOs.Lojas;
+using RadarPecas.Application.DTOs.Pecas;
 using Xunit;
 
 namespace RadarPecas.Tests;
@@ -335,5 +336,76 @@ public class ApiIntegracaoTests : IClassFixture<CustomWebApplicationFactory>
         var response = await _client.GetAsync("/seed/pastilha-freio.webp");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("image/webp", response.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Fact]
+    public async Task PatchFotoPeca_LojistaAtualizaERemoveFoto_MotociclistaRecebe403_UrlInvalidaRecebe422()
+    {
+        var unauth = await _client.PatchAsJsonAsync($"/api/pecas/{_factory.PecaId}/foto", new UpdatePecaFotoRequest
+        {
+            FotoPecaUrl = "/seed/pastilha-freio.webp"
+        });
+        Assert.Equal(HttpStatusCode.Unauthorized, unauth.StatusCode);
+
+        var tokenMoto = await ObterTokenAsync("moto@radarpecas.test", "Moto#2026");
+        using var motoClient = _factory.CreateClient();
+        motoClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tokenMoto);
+
+        var forbidden = await motoClient.PatchAsJsonAsync($"/api/pecas/{_factory.PecaId}/foto", new UpdatePecaFotoRequest
+        {
+            FotoPecaUrl = "/seed/pastilha-freio.webp"
+        });
+        Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
+
+        var tokenLojista = await ObterTokenAsync("lojaa@radarpecas.test", "Loja#2026");
+        using var lojistaClient = _factory.CreateClient();
+        lojistaClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tokenLojista);
+
+        var invalid = await lojistaClient.PatchAsJsonAsync($"/api/pecas/{_factory.PecaId}/foto", new UpdatePecaFotoRequest
+        {
+            FotoPecaUrl = "data:image/svg+xml;base64,PHN2Zz4="
+        });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, invalid.StatusCode);
+
+        var notFound = await lojistaClient.PatchAsJsonAsync("/api/pecas/99999/foto", new UpdatePecaFotoRequest
+        {
+            FotoPecaUrl = "/seed/pastilha-freio.webp"
+        });
+        Assert.Equal(HttpStatusCode.NotFound, notFound.StatusCode);
+
+        var okUpdate = await lojistaClient.PatchAsJsonAsync($"/api/pecas/{_factory.PecaId}/foto", new UpdatePecaFotoRequest
+        {
+            FotoPecaUrl = "/seed/pastilha-freio.webp"
+        });
+        Assert.Equal(HttpStatusCode.OK, okUpdate.StatusCode);
+
+        var ofertaRes = await _client.GetAsync($"/api/ofertas/{_factory.EstoqueLojaAId}");
+        ofertaRes.EnsureSuccessStatusCode();
+        var ofertaPayload = await ofertaRes.Content.ReadFromJsonAsync<ApiResponse<OfertaDetalheResponse>>(JsonOptions);
+        Assert.Equal("/seed/pastilha-freio.webp", ofertaPayload!.Data!.Peca.FotoPecaUrl);
+
+        var okClear = await lojistaClient.PatchAsJsonAsync($"/api/pecas/{_factory.PecaId}/foto", new UpdatePecaFotoRequest
+        {
+            FotoPecaUrl = null
+        });
+        Assert.Equal(HttpStatusCode.OK, okClear.StatusCode);
+        var clearPayload = await okClear.Content.ReadFromJsonAsync<ApiResponse<PecaResponse>>(JsonOptions);
+        Assert.Null(clearPayload!.Data!.FotoPecaUrl);
+    }
+
+    [Fact]
+    public async Task GetCategorias_ComModeloMotoId_RetornaApenasCategoriasCompativeis()
+    {
+        var resCompat = await _client.GetAsync($"/api/pecas/categorias?modeloMotoId={_factory.ModeloMotoId}&anoFabricacao=2022");
+        Assert.Equal(HttpStatusCode.OK, resCompat.StatusCode);
+        var payloadCompat = await resCompat.Content.ReadFromJsonAsync<ApiResponse<List<string>>>(JsonOptions);
+        Assert.True(payloadCompat!.Success);
+        Assert.Equal(new[] { "Freios" }, payloadCompat.Data);
+
+        var resVazio = await _client.GetAsync("/api/pecas/categorias?modeloMotoId=99999");
+        Assert.Equal(HttpStatusCode.OK, resVazio.StatusCode);
+        var payloadVazio = await resVazio.Content.ReadFromJsonAsync<ApiResponse<List<string>>>(JsonOptions);
+        Assert.True(payloadVazio!.Success);
+        Assert.Empty(payloadVazio.Data!);
     }
 }

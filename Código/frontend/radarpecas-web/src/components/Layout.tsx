@@ -203,7 +203,6 @@ export function Layout() {
             onSubmit={handleTopSearchSubmit}
             className="topbar-search-form"
             role="search"
-            style={{ marginLeft: 'auto', marginRight: 12 }}
           >
             <span className="topbar-search-icon" aria-hidden="true">
               <SearchIcon size={16} />
@@ -221,10 +220,7 @@ export function Layout() {
           </form>
         )}
 
-        <div
-          className="userbox"
-          style={{ marginLeft: isHome || isAuthPage ? 'auto' : 0 }}
-        >
+        <div className="userbox">
           {!isAuthPage && !isLojistaUser && (
             <Link
               className="btn-garage-top"
@@ -380,7 +376,7 @@ export function Layout() {
         id="conteudo"
         tabIndex={-1}
         className={showMobileTabBar ? 'has-mobile-tab-bar' : undefined}
-        style={{ flex: 1, display: 'flex', flexDirection: 'column', outline: 'none' }}
+        style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, width: '100%', outline: 'none' }}
       >
         {isFullWidth ? (
           <Outlet />

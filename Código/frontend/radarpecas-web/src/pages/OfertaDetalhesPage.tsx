@@ -18,7 +18,6 @@ export function OfertaDetalhesPage() {
   const [oferta, setOferta] = useState<OfertaDetalhe | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [activeThumbIndex, setActiveThumbIndex] = useState(0);
   const [reservado, setReservado] = useState(false);
 
   const carregarOferta = useCallback((signal?: AbortSignal) => {
@@ -83,12 +82,6 @@ export function OfertaDetalhesPage() {
     return <ErrorState text={error || 'Oferta não encontrada.'} onRetry={() => carregarOferta()} />;
   }
 
-  // Fotos disponíveis
-  const galleryPhotos = [
-    oferta.peca.fotoPecaUrl,
-    ...(oferta.loja.galeriaFotosUrls || []),
-  ].filter(Boolean) as string[];
-
   const precoParcelado = oferta.precoEfetivo / 10;
 
   // Verificação real de compatibilidade com a moto ativa do motociclista
@@ -121,29 +114,13 @@ export function OfertaDetalhesPage() {
             )}
 
             <SmartImage
-              src={galleryPhotos[activeThumbIndex] || galleryPhotos[0]}
+              src={oferta.peca.fotoPecaUrl}
               alt={oferta.peca.nome}
               width={540}
               height={360}
               priority
             />
           </div>
-
-          {/* Miniaturas da Galeria (apenas se houver mais de 1 imagem) */}
-          {galleryPhotos.length > 1 && (
-            <div className="gallery-thumbs-row">
-              {galleryPhotos.map((url, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  className={`gallery-thumb ${activeThumbIndex === idx ? 'active' : ''}`}
-                  onClick={() => setActiveThumbIndex(idx)}
-                >
-                  <SmartImage src={url} alt={`Foto miniatura ${idx + 1}`} width={72} height={72} />
-                </button>
-              ))}
-            </div>
-          )}
 
           {/* Card de Especificações Técnicas */}
           {oferta.peca.especificacoes && (() => {

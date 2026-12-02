@@ -280,6 +280,7 @@ export function LojaDetalhesPage() {
                     objectFit: 'cover',
                     borderRadius: 'var(--radius)',
                     border: '1px solid var(--border)',
+                    flexShrink: 0,
                   }}
                 />
               ))}

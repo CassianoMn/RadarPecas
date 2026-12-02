@@ -1,4 +1,6 @@
+using System.Buffers;
 using System.Net.Mail;
+using System.Text.RegularExpressions;
 
 namespace RadarPecas.Application.Services;
 
@@ -72,5 +74,60 @@ public static class SegurancaValidacao
     {
         if (latitude == 0m && longitude == 0m) return false;
         return latitude >= -90m && latitude <= 90m && longitude >= -180m && longitude <= 180m;
+    }
+
+    public const int FotoDataUrlTamanhoMaximo = 7_000_000;
+
+    private static readonly Regex SeedPathRegex = new(
+        @"^/seed/[a-zA-Z0-9._-]+(\?[a-zA-Z0-9=&._-]+)?$",
+        RegexOptions.Compiled);
+
+    private static readonly string[] PrefixosDataUrlPermitidos =
+    [
+        "data:image/png;base64,",
+        "data:image/jpeg;base64,",
+        "data:image/jpg;base64,",
+        "data:image/webp;base64,"
+    ];
+
+    public static bool FotoUrlValida(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url)) return true;
+
+        var trimmed = url.Trim();
+        if (trimmed.Length > FotoDataUrlTamanhoMaximo) return false;
+
+        if (trimmed.StartsWith('/'))
+        {
+            return SeedPathRegex.IsMatch(trimmed) && !trimmed.Contains("..", StringComparison.Ordinal);
+        }
+
+        if (trimmed.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+        {
+            foreach (var prefixo in PrefixosDataUrlPermitidos)
+            {
+                if (trimmed.StartsWith(prefixo, StringComparison.OrdinalIgnoreCase))
+                {
+                    var payload = trimmed.AsSpan(prefixo.Length);
+                    if (payload.IsEmpty || payload.Length % 4 != 0) return false;
+
+                    var maxBytes = (payload.Length / 4) * 3;
+                    var buffer = ArrayPool<byte>.Shared.Rent(maxBytes);
+                    try
+                    {
+                        return Convert.TryFromBase64Chars(payload, buffer, out var bytesWritten) && bytesWritten > 0;
+                    }
+                    finally
+                    {
+                        ArrayPool<byte>.Shared.Return(buffer);
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        return Uri.TryCreate(trimmed, UriKind.Absolute, out var uri)
+            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
     }
 }

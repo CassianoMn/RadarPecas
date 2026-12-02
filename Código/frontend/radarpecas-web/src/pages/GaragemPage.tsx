@@ -9,6 +9,18 @@ import type { GaragemItem, OfertaBuscaItem } from '../types';
 import { Button, EmptyState, ErrorState, Loading, TrashIcon, EditIcon } from '../components/ui';
 import { SmartImage } from '../components/SmartImage';
 
+const CATEGORIAS_FALLBACK = [
+  'Freios',
+  'Lubrificantes',
+  'Transmissão',
+  'Filtros',
+  'Ignição',
+  'Elétrica',
+  'Pneus',
+  'Iluminação',
+  'Cabos & Comandos',
+];
+
 export function GaragemPage() {
   const { activeMoto, setActiveMoto } = useActiveMoto();
   const activeMotoRef = useRef(activeMoto);
@@ -23,6 +35,7 @@ export function GaragemPage() {
   const [deletingMoto, setDeletingMoto] = useState(false);
 
   // Peças recomendadas
+  const [availableCategories, setAvailableCategories] = useState<string[]>(['Todas']);
   const [recommendedCategory, setRecommendedCategory] = useState('Todas');
   const [recommendedParts, setRecommendedParts] = useState<OfertaBuscaItem[]>([]);
   const [loadingParts, setLoadingParts] = useState(false);
@@ -36,8 +49,6 @@ export function GaragemPage() {
   const [savingEdit, setSavingEdit] = useState(false);
   const [editError, setEditError] = useState('');
   const { minYear: minEditYear, maxYear: maxEditYear } = limitesAnoMoto(editingMoto ?? undefined);
-
-  const categories = ['Todas', 'Filtros', 'Pastilhas de Freio', 'Óleo', 'Relação'];
 
   const carregarGaragem = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
@@ -78,6 +89,35 @@ export function GaragemPage() {
     void carregarGaragem(controller.signal);
     return () => controller.abort();
   }, [carregarGaragem]);
+
+  const activeMotoId = activeMoto?.id;
+  const activeModeloMotoId = activeMoto?.modeloMotoId;
+  const activeAnoFabricacao = activeMoto?.anoFabricacao;
+
+  useEffect(() => {
+    setRecommendedCategory('Todas');
+    if (!activeMotoId || activeModeloMotoId == null || activeAnoFabricacao == null) {
+      setAvailableCategories(['Todas']);
+      return;
+    }
+
+    const controller = new AbortController();
+    api<string[]>(
+      `/pecas/categorias?modeloMotoId=${activeModeloMotoId}&anoFabricacao=${activeAnoFabricacao}`,
+      { signal: controller.signal }
+    )
+      .then((cats) => {
+        if (!controller.signal.aborted) {
+          setAvailableCategories(['Todas', ...(cats ?? [])]);
+        }
+      })
+      .catch((err) => {
+        if ((err as Error)?.name === 'AbortError') return;
+        setAvailableCategories(['Todas', ...CATEGORIAS_FALLBACK]);
+      });
+
+    return () => controller.abort();
+  }, [activeMotoId, activeModeloMotoId, activeAnoFabricacao]);
 
   // Carregar peças recomendadas para a moto ativa
   useEffect(() => {
@@ -340,11 +380,16 @@ export function GaragemPage() {
                 </div>
 
                 {/* Filtros em Pílulas */}
-                <div style={{ display: 'flex', gap: 8, overflowX: 'auto', marginBottom: 20 }}>
-                  {categories.map((cat) => (
+                <div
+                  role="group"
+                  aria-label="Filtrar peças recomendadas por categoria"
+                  style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4, marginBottom: 20 }}
+                >
+                  {availableCategories.map((cat) => (
                     <button
                       key={cat}
                       type="button"
+                      aria-pressed={recommendedCategory === cat}
                       onClick={() => setRecommendedCategory(cat)}
                       style={{
                         padding: '6px 14px',
@@ -354,6 +399,8 @@ export function GaragemPage() {
                         fontSize: '0.78rem',
                         fontWeight: 700,
                         cursor: 'pointer',
+                        flexShrink: 0,
+                        whiteSpace: 'nowrap',
                         background: recommendedCategory === cat ? '#006375' : '#f1f5f9',
                         color: recommendedCategory === cat ? '#ffffff' : '#475569',
                         transition: 'all 0.15s ease',
@@ -366,8 +413,18 @@ export function GaragemPage() {
 
                 {loadingParts && <Loading text="Buscando recomendações para sua moto..." />}
 
+                {!loadingParts && recommendedParts.length === 0 && (
+                  <EmptyState
+                    text={
+                      recommendedCategory === 'Todas'
+                        ? 'Nenhuma peça compatível encontrada em estoque no momento.'
+                        : `Nenhuma peça compatível encontrada na categoria "${recommendedCategory}".`
+                    }
+                  />
+                )}
+
                 {/* Grade 2x2 de Peças */}
-                {!loadingParts && (
+                {!loadingParts && recommendedParts.length > 0 && (
                   <div className="recommended-grid">
                     {recommendedParts.map((item) => (
                       <Link
@@ -410,7 +467,11 @@ export function GaragemPage() {
                 {/* Link final para ver todas */}
                 <div style={{ textAlign: 'center', marginTop: 20 }}>
                   <Link
-                    to={`/busca?modeloMotoId=${activeMoto.modeloMotoId}&anoFabricacao=${activeMoto.anoFabricacao}`}
+                    to={`/busca?modeloMotoId=${activeMoto.modeloMotoId}&anoFabricacao=${activeMoto.anoFabricacao}${
+                      recommendedCategory !== 'Todas'
+                        ? `&categoria=${encodeURIComponent(recommendedCategory)}`
+                        : ''
+                    }`}
                     style={{
                       color: '#006375',
                       fontWeight: 700,

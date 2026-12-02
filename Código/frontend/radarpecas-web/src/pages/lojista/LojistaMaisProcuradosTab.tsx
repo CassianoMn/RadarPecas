@@ -6,16 +6,16 @@ import {
   SlidersHorizontal,
   TrendingUp,
 } from 'lucide-react';
+import { SmartImage } from '../../components/SmartImage';
 import { Button, TextInput } from '../../components/ui';
 import {
   type ItemMaisProcuradoRegiao,
   type LojistaTab,
-  PRODUCT_BANNER_IMAGES,
 } from './lojistaTypes';
 
 export type FiltroProcuradosTab = 'tudo' | 'buscados' | 'tendencias' | 'sem-estoque';
 
-interface ProcuradoNormalizado extends ItemMaisProcuradoRegiao {
+export interface ProcuradoNormalizado extends ItemMaisProcuradoRegiao {
   posicao: number;
   compatibilidade: string;
   buscasUltimos7Dias: number;
@@ -39,6 +39,7 @@ interface LojistaMaisProcuradosTabProps {
   setBuscaProcurados: (v: string) => void;
   onChangeTab: (tab: LojistaTab) => void;
   onPrefillNovoProduto: (nomePeca: string) => void;
+  onCriarOfertaItem?: (item: ProcuradoNormalizado) => void;
 }
 
 export function LojistaMaisProcuradosTab({
@@ -58,6 +59,7 @@ export function LojistaMaisProcuradosTab({
   setBuscaProcurados,
   onChangeTab,
   onPrefillNovoProduto,
+  onCriarOfertaItem,
 }: LojistaMaisProcuradosTabProps) {
   return (
     <div>
@@ -69,22 +71,20 @@ export function LojistaMaisProcuradosTab({
             nos últimos {periodoProcurados} dias.
           </p>
         </div>
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginLeft: 'auto' }}>
+        <div className="lojista-page-header-actions">
           <select
-            className="input"
+            className="input lojista-header-select"
             value={raioProcurados}
             onChange={(e) => setRaioProcurados(e.target.value)}
-            style={{ width: 145, background: '#ffffff' }}
           >
             <option value="5">Raio: 5 km</option>
             <option value="15">Raio: 15 km</option>
             <option value="30">Raio: 30 km</option>
           </select>
           <select
-            className="input"
+            className="input lojista-header-select"
             value={periodoProcurados}
             onChange={(e) => setPeriodoProcurados(e.target.value)}
-            style={{ width: 155, background: '#ffffff' }}
           >
             <option value="7">Últimos 7 dias</option>
             <option value="15">Últimos 15 dias</option>
@@ -100,8 +100,8 @@ export function LojistaMaisProcuradosTab({
             <span>Total de Buscas na Região</span>
             <Search size={15} color="#006375" />
           </div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 10 }}>
-            <span style={{ fontSize: '1.85rem', fontWeight: 800, color: '#0f172a' }}>
+          <div className="lojista-kpi-metric-row">
+            <span className="lojista-kpi-number" style={{ color: '#0f172a' }}>
               {totalBuscasRegiao.toLocaleString('pt-BR')}
             </span>
             {crescimentoMedioRegiao > 0 && (
@@ -117,15 +117,15 @@ export function LojistaMaisProcuradosTab({
             <span>Motos Mais Buscadas</span>
             <TrendingUp size={15} color="#64748b" />
           </div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 10, minWidth: 0 }}>
+          <div className="lojista-kpi-metric-row">
             <span
+              className="lojista-kpi-number--compact"
               style={{
-                fontSize: '1.15rem',
-                fontWeight: 800,
                 color: '#006375',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
                 whiteSpace: 'nowrap',
+                maxWidth: '100%',
               }}
               title={motoMaisProcurada.nome}
             >
@@ -144,8 +144,8 @@ export function LojistaMaisProcuradosTab({
             <span>Horário de Pico</span>
             <Clock size={15} color="#64748b" />
           </div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 10 }}>
-            <span style={{ fontSize: '1.45rem', fontWeight: 800, color: '#0f172a' }}>
+          <div className="lojista-kpi-metric-row">
+            <span className="lojista-kpi-number--compact" style={{ color: '#0f172a' }}>
               {horarioPicoCalculado.faixa}
             </span>
             <span className="lojista-pill-badge" style={{ background: '#e2e8f0', color: '#475569', borderRadius: 6, fontWeight: 600 }}>
@@ -159,8 +159,8 @@ export function LojistaMaisProcuradosTab({
             <span>Oportunidades Perdidas</span>
             <AlertTriangle size={15} color="#dc2626" />
           </div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 10 }}>
-            <span style={{ fontSize: '1.65rem', fontWeight: 800, color: '#b91c1c' }}>
+          <div className="lojista-kpi-metric-row">
+            <span className="lojista-kpi-number--compact" style={{ color: '#b91c1c' }}>
               {maisProcuradosNormalizados.filter((i) => i.quantidadeMeuEstoque === 0).length} Peças
             </span>
             <span className="lojista-pill-badge lojista-pill-badge--danger" style={{ borderRadius: 6 }}>
@@ -190,16 +190,8 @@ export function LojistaMaisProcuradosTab({
           ))}
         </div>
 
-        <div
-          style={{
-            display: 'flex',
-            gap: 8,
-            alignItems: 'center',
-            flex: '0 1 320px',
-            marginLeft: 'auto',
-          }}
-        >
-          <div style={{ position: 'relative', flex: 1, minWidth: 180 }}>
+        <div className="lojista-ofertas-search-group">
+          <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
             <Search
               size={15}
               color="#64748b"
@@ -222,6 +214,7 @@ export function LojistaMaisProcuradosTab({
             type="button"
             className="lojista-square-icon-btn"
             style={{ width: 36, height: 36, borderRadius: 6 }}
+            aria-label="Filtros adicionais"
           >
             <SlidersHorizontal size={15} />
           </button>
@@ -230,10 +223,9 @@ export function LojistaMaisProcuradosTab({
 
       {/* TOP 3 CARDS VISUAIS */}
       <div className="lojista-cards-grid-3">
-        {maisProcuradosFiltrados.slice(0, 3).map((item, idx) => {
+        {maisProcuradosFiltrados.slice(0, 3).map((item) => {
           const semEstoque = item.quantidadeMeuEstoque === 0;
           const baixoEstoque = item.quantidadeMeuEstoque > 0 && item.quantidadeMeuEstoque <= 3;
-          const bannerImg = PRODUCT_BANNER_IMAGES[(idx + 1) % PRODUCT_BANNER_IMAGES.length];
 
           return (
             <div
@@ -248,15 +240,14 @@ export function LojistaMaisProcuradosTab({
                 flexDirection: 'column',
               }}
             >
-              <div
-                style={{
-                  height: 170,
-                  position: 'relative',
-                  backgroundImage: `linear-gradient(to bottom, rgba(15,23,42,0.15), rgba(15,23,42,0.78)), url(${bannerImg})`,
-                  backgroundSize: 'cover',
-                  backgroundPosition: 'center',
-                }}
-              >
+              <div className="lojista-product-banner" style={{ height: 170 }}>
+                <SmartImage
+                  src={item.fotoPecaUrl}
+                  alt={item.nomePeca}
+                  width={360}
+                  height={170}
+                  className="lojista-product-banner-img"
+                />
                 <span
                   className="lojista-mono"
                   style={{
@@ -266,33 +257,21 @@ export function LojistaMaisProcuradosTab({
                     width: 34,
                     height: 34,
                     borderRadius: 8,
-                    background: item.posicao === 1 ? '#006375' : '#f8fafc',
-                    color: item.posicao === 1 ? '#ffffff' : '#0f172a',
+                    background: item.posicao === 1 ? '#006375' : '#0f172a',
+                    color: '#ffffff',
                     display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     fontWeight: 800,
                     fontSize: '0.88rem',
+                    boxShadow: '0 2px 6px rgba(15, 23, 42, 0.2)',
                   }}
                 >
                   {item.posicao}º
                 </span>
 
-                <div
-                  className="lojista-mono"
-                  style={{
-                    position: 'absolute',
-                    bottom: 10,
-                    left: 12,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    color: '#a5f3fc',
-                    fontSize: '0.75rem',
-                    fontWeight: 700,
-                  }}
-                >
-                  <TrendingUp size={14} />
+                <div className="lojista-banner-status-pill lojista-mono">
+                  <TrendingUp size={13} aria-hidden="true" />
                   <span>+{item.crescimentoPercentual}% em buscas</span>
                 </div>
               </div>
@@ -379,6 +358,8 @@ export function LojistaMaisProcuradosTab({
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: 8,
                     }}
                   >
                     <span
@@ -426,7 +407,15 @@ export function LojistaMaisProcuradosTab({
                     ) : (
                       <button
                         type="button"
-                        onClick={() => onChangeTab(baixoEstoque ? 'estoque' : 'criar-oferta')}
+                        onClick={() => {
+                          if (baixoEstoque) {
+                            onChangeTab('estoque');
+                          } else if (onCriarOfertaItem) {
+                            onCriarOfertaItem(item);
+                          } else {
+                            onChangeTab('criar-oferta');
+                          }
+                        }}
                         style={{
                           background: 'none',
                           border: 'none',
@@ -464,7 +453,7 @@ export function LojistaMaisProcuradosTab({
               const semEstoque = item.quantidadeMeuEstoque === 0;
               return (
                 <div key={item.posicao} className="lojista-ranking-row">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 14, flex: '1 1 260px', minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: '1 1 240px', minWidth: 0 }}>
                     <span
                       className="lojista-mono"
                       style={{
@@ -483,6 +472,15 @@ export function LojistaMaisProcuradosTab({
                     >
                       {item.posicao}º
                     </span>
+                    <div className="lojista-product-thumb-frame" style={{ width: 40, height: 40 }}>
+                      <SmartImage
+                        src={item.fotoPecaUrl}
+                        alt={item.nomePeca}
+                        width={40}
+                        height={40}
+                        style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                      />
+                    </div>
                     <div style={{ minWidth: 0, flex: 1 }}>
                       <strong
                         style={{
@@ -513,7 +511,7 @@ export function LojistaMaisProcuradosTab({
                   </div>
 
                   <div className="lojista-ranking-right">
-                    <div style={{ textAlign: 'right' }}>
+                    <div className="lojista-ranking-stats">
                       <strong className="lojista-mono" style={{ color: '#006375', fontSize: '0.95rem' }}>
                         {item.buscasUltimos7Dias} buscas
                       </strong>
@@ -545,7 +543,9 @@ export function LojistaMaisProcuradosTab({
                       <Button
                         type="button"
                         variant="ghost"
-                        onClick={() => onChangeTab('criar-oferta')}
+                        onClick={() =>
+                          onCriarOfertaItem ? onCriarOfertaItem(item) : onChangeTab('criar-oferta')
+                        }
                         style={{ padding: '6px 12px', fontSize: '0.78rem' }}
                       >
                         Criar Oferta
