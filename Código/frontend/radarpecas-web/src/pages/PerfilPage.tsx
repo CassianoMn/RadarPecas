@@ -480,7 +480,7 @@ export function PerfilPage() {
           {/* Encerramento de Conta (LGPD) */}
           <div className="perfil-side-card perfil-danger-zone">
             <h4 className="perfil-side-title" style={{ color: 'var(--danger-text)' }}>
-              Encerrar Conta (LGPD)
+              Encerrar Conta
             </h4>
             <p className="perfil-side-text">
               Exclua definitivamente sua conta e seus dados pessoais do RadarPeças. Esta ação é
