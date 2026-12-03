@@ -336,4 +336,88 @@ public class AuthService : IAuthService
 
         return ApiResponse<UserProfileResponse>.Ok(response, "Perfil atualizado com sucesso.");
     }
+
+    public async Task<ApiResponse<bool>> DeleteAccountAsync(Guid userId, DeleteAccountRequest request, CancellationToken cancellationToken = default)
+    {
+        if (request == null || string.IsNullOrWhiteSpace(request.SenhaAtual))
+        {
+            return ApiResponse<bool>.Fail("A senha atual deve ser informada para confirmar a exclusão da conta.");
+        }
+
+        var usuario = await _context.Usuarios.FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
+        if (usuario == null)
+        {
+            return ApiResponse<bool>.Fail("Usuário não encontrado.");
+        }
+
+        if (!_passwordHasher.VerifyPassword(request.SenhaAtual, usuario.SenhaHash))
+        {
+            return ApiResponse<bool>.Fail("A senha atual informada está incorreta.");
+        }
+
+        // Remove explicitamente dependências para garantir consistência tanto no PostgreSQL quanto no InMemory.
+        await _context.ExecuteInTransactionAsync(async ct =>
+        {
+            var lojasUsuario = await _context.Lojas
+                .Where(l => l.UsuarioId == userId)
+                .ToListAsync(ct);
+
+            var lojaIds = lojasUsuario.Select(l => l.Id).ToList();
+            if (lojaIds.Count > 0)
+            {
+                var estoques = await _context.EstoqueLojas
+                    .Where(e => lojaIds.Contains(e.LojaId))
+                    .ToListAsync(ct);
+
+                if (estoques.Count > 0)
+                {
+                    var estoqueIds = estoques.Select(e => e.Id).ToList();
+                    var estatisticas = await _context.EstatisticasOferta
+                        .Where(s => estoqueIds.Contains(s.EstoqueLojaId))
+                        .ToListAsync(ct);
+
+                    if (estatisticas.Count > 0)
+                    {
+                        _context.EstatisticasOferta.RemoveRange(estatisticas);
+                    }
+
+                    _context.EstoqueLojas.RemoveRange(estoques);
+                }
+
+                var avaliacoesDasLojas = await _context.AvaliacoesLoja
+                    .Where(a => lojaIds.Contains(a.LojaId))
+                    .ToListAsync(ct);
+
+                if (avaliacoesDasLojas.Count > 0)
+                {
+                    _context.AvaliacoesLoja.RemoveRange(avaliacoesDasLojas);
+                }
+
+                _context.Lojas.RemoveRange(lojasUsuario);
+            }
+
+            var garagens = await _context.GaragemVirtual
+                .Where(g => g.UsuarioId == userId)
+                .ToListAsync(ct);
+
+            if (garagens.Count > 0)
+            {
+                _context.GaragemVirtual.RemoveRange(garagens);
+            }
+
+            var avaliacoesDoUsuario = await _context.AvaliacoesLoja
+                .Where(a => a.UsuarioId == userId && !lojaIds.Contains(a.LojaId))
+                .ToListAsync(ct);
+
+            if (avaliacoesDoUsuario.Count > 0)
+            {
+                _context.AvaliacoesLoja.RemoveRange(avaliacoesDoUsuario);
+            }
+
+            _context.Usuarios.Remove(usuario);
+            await _context.SaveChangesAsync(ct);
+        }, cancellationToken);
+
+        return ApiResponse<bool>.Ok(true, "Conta excluída permanentemente com sucesso.");
+    }
 }

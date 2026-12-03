@@ -408,4 +408,174 @@ public class ApiIntegracaoTests : IClassFixture<CustomWebApplicationFactory>
         Assert.True(payloadVazio!.Success);
         Assert.Empty(payloadVazio.Data!);
     }
+
+    [Fact]
+    public async Task DeleteProfile_ExcluiContaEInvalidaTokenAnteriorERefreshToken()
+    {
+        var email = $"exclusao-{Guid.NewGuid():N}@radarpecas.test";
+        var registerRes = await _client.PostAsJsonAsync("/api/auth/register-lojista", new RegisterLojistaRequest
+        {
+            Nome = "Lojista Exclusão",
+            NomeFantasia = "Oficina Temporária",
+            EnderecoCompleto = "Av. Ivo de Carvalho, 150 - Itabaiana/SE",
+            Latitude = -10.6850m,
+            Longitude = -37.4252m,
+            Email = email,
+            Senha = "SenhaForte#2026"
+        });
+        registerRes.EnsureSuccessStatusCode();
+        var authPayload = await registerRes.Content.ReadFromJsonAsync<ApiResponse<LoginResponse>>(JsonOptions);
+        var token = authPayload!.Data!.Token;
+        var refreshToken = authPayload.Data.RefreshToken!;
+        var lojaId = authPayload.Data.LojaId!.Value;
+
+        using var authClient = _factory.CreateClient();
+        authClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        var addMotoRes = await authClient.PostAsJsonAsync("/api/garagem", new AddGaragemMotoRequest
+        {
+            ModeloMotoId = _factory.ModeloMotoId,
+            AnoFabricacao = 2022,
+            Apelido = "Moto Exclusão"
+        });
+        Assert.Equal(HttpStatusCode.Created, addMotoRes.StatusCode);
+
+        var addEstoqueRes = await authClient.PostAsJsonAsync("/api/estoque", new CreateEstoqueRequest
+        {
+            LojaId = lojaId,
+            PecaId = _factory.PecaId,
+            QuantidadeEstoque = 3,
+            PrecoVenda = 75m
+        });
+        Assert.Equal(HttpStatusCode.Created, addEstoqueRes.StatusCode);
+        var estoquePayload = await addEstoqueRes.Content.ReadFromJsonAsync<ApiResponse<EstoqueItemResponse>>(JsonOptions);
+        var ofertaId = estoquePayload!.Data!.Id;
+
+        var unauthDelete = await _client.SendAsync(new HttpRequestMessage(HttpMethod.Delete, "/api/auth/profile")
+        {
+            Content = JsonContent.Create(new DeleteAccountRequest { SenhaAtual = "SenhaForte#2026" })
+        });
+        Assert.Equal(HttpStatusCode.Unauthorized, unauthDelete.StatusCode);
+
+        var senhaErradaDelete = await authClient.SendAsync(new HttpRequestMessage(HttpMethod.Delete, "/api/auth/profile")
+        {
+            Content = JsonContent.Create(new DeleteAccountRequest { SenhaAtual = "SenhaErrada#99" })
+        });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, senhaErradaDelete.StatusCode);
+
+        var okDelete = await authClient.SendAsync(new HttpRequestMessage(HttpMethod.Delete, "/api/auth/profile")
+        {
+            Content = JsonContent.Create(new DeleteAccountRequest { SenhaAtual = "SenhaForte#2026" })
+        });
+        Assert.Equal(HttpStatusCode.OK, okDelete.StatusCode);
+
+        // Token anterior e refresh token são rejeitados imediatamente após exclusão
+        var meAposExclusao = await authClient.GetAsync("/api/auth/me");
+        Assert.Equal(HttpStatusCode.Unauthorized, meAposExclusao.StatusCode);
+
+        var refreshAposExclusao = await _client.PostAsJsonAsync("/api/auth/refresh", new RefreshTokenRequest
+        {
+            RefreshToken = refreshToken
+        });
+        Assert.Equal(HttpStatusCode.Unauthorized, refreshAposExclusao.StatusCode);
+
+        var loginAposExclusao = await _client.PostAsJsonAsync("/api/auth/login", new LoginRequest
+        {
+            Email = email,
+            Senha = "SenhaForte#2026"
+        });
+        Assert.Equal(HttpStatusCode.Unauthorized, loginAposExclusao.StatusCode);
+
+        var lojaAposExclusao = await _client.GetAsync($"/api/lojas/{lojaId}");
+        Assert.Equal(HttpStatusCode.NotFound, lojaAposExclusao.StatusCode);
+
+        var ofertaAposExclusao = await _client.GetAsync($"/api/ofertas/{ofertaId}");
+        Assert.Equal(HttpStatusCode.NotFound, ofertaAposExclusao.StatusCode);
+    }
+
+    [Fact]
+    public async Task DesativarReativarEExcluirLoja_RespeitaAntiIdorEVisibilidadePublica()
+    {
+        // Motociclista recebe 403 nas rotas de gestão de loja
+        var tokenMoto = await ObterTokenAsync("moto@radarpecas.test", "Moto#2026");
+        using var motoClient = _factory.CreateClient();
+        motoClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tokenMoto);
+
+        var motoDesativar = await motoClient.PatchAsync($"/api/lojas/{_factory.LojaAId}/desativar", null);
+        Assert.Equal(HttpStatusCode.Forbidden, motoDesativar.StatusCode);
+
+        // Lojista A não pode desativar, reativar ou excluir Loja B (anti-IDOR)
+        var tokenA = await ObterTokenAsync("lojaa@radarpecas.test", "Loja#2026");
+        using var lojistaAClient = _factory.CreateClient();
+        lojistaAClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tokenA);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await lojistaAClient.PatchAsync($"/api/lojas/{_factory.LojaBId}/desativar", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await lojistaAClient.PatchAsync($"/api/lojas/{_factory.LojaBId}/reativar", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await lojistaAClient.DeleteAsync($"/api/lojas/{_factory.LojaBId}")).StatusCode);
+
+        // Cria um lojista isolado para exercitar desativação, reativação e exclusão
+        var email = $"gestao-loja-{Guid.NewGuid():N}@radarpecas.test";
+        var regRes = await _client.PostAsJsonAsync("/api/auth/register-lojista", new RegisterLojistaRequest
+        {
+            Nome = "Lojista Ciclo",
+            NomeFantasia = "Oficina Ciclo Único",
+            EnderecoCompleto = "Rua Percílio Andrade, 200 - Itabaiana/SE",
+            Latitude = -10.6845m,
+            Longitude = -37.4250m,
+            Email = email,
+            Senha = "SenhaForte#2026"
+        });
+        regRes.EnsureSuccessStatusCode();
+        var regPayload = await regRes.Content.ReadFromJsonAsync<ApiResponse<LoginResponse>>(JsonOptions);
+        var lojaId = regPayload!.Data!.LojaId!.Value;
+
+        using var ownerClient = _factory.CreateClient();
+        ownerClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", regPayload.Data.Token);
+
+        var addEstoque = await ownerClient.PostAsJsonAsync("/api/estoque", new CreateEstoqueRequest
+        {
+            LojaId = lojaId,
+            PecaId = _factory.PecaId,
+            QuantidadeEstoque = 7,
+            PrecoVenda = 89.90m
+        });
+        addEstoque.EnsureSuccessStatusCode();
+        var ofertaId = (await addEstoque.Content.ReadFromJsonAsync<ApiResponse<EstoqueItemResponse>>(JsonOptions))!.Data!.Id;
+
+        // Desativar loja
+        var desativarRes = await ownerClient.PatchAsync($"/api/lojas/{lojaId}/desativar", null);
+        Assert.Equal(HttpStatusCode.OK, desativarRes.StatusCode);
+        var desativarPayload = await desativarRes.Content.ReadFromJsonAsync<ApiResponse<LojaResponse>>(JsonOptions);
+        Assert.False(desativarPayload!.Data!.Ativa);
+
+        // Oculta nas rotas públicas, mas acessível ao proprietário via /minha-loja
+        var listaPublica = await _client.GetFromJsonAsync<ApiResponse<List<LojaResponse>>>("/api/lojas", JsonOptions);
+        Assert.DoesNotContain(listaPublica!.Data!, l => l.Id == lojaId);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/api/lojas/{lojaId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/api/ofertas/{ofertaId}")).StatusCode);
+
+        var avaliarInativa = await motoClient.PostAsJsonAsync($"/api/lojas/{lojaId}/avaliacoes", new RadarPecas.Application.DTOs.Avaliacoes.CriarAvaliacaoRequest
+        {
+            Nota = 5,
+            Recomenda = true
+        });
+        Assert.Equal(HttpStatusCode.NotFound, avaliarInativa.StatusCode);
+
+        var minhaLojaInativa = await ownerClient.GetAsync("/api/lojas/minha-loja");
+        Assert.Equal(HttpStatusCode.OK, minhaLojaInativa.StatusCode);
+        var minhaLojaPayload = await minhaLojaInativa.Content.ReadFromJsonAsync<ApiResponse<LojaResponse>>(JsonOptions);
+        Assert.False(minhaLojaPayload!.Data!.Ativa);
+
+        // Reativar loja restaura visibilidade pública
+        var reativarRes = await ownerClient.PatchAsync($"/api/lojas/{lojaId}/reativar", null);
+        Assert.Equal(HttpStatusCode.OK, reativarRes.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync($"/api/lojas/{lojaId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync($"/api/ofertas/{ofertaId}")).StatusCode);
+
+        // Excluir loja permanentemente remove a loja e libera recadastro
+        var excluirRes = await ownerClient.DeleteAsync($"/api/lojas/{lojaId}");
+        Assert.Equal(HttpStatusCode.OK, excluirRes.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await ownerClient.GetAsync("/api/lojas/minha-loja")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/api/lojas/{lojaId}")).StatusCode);
+    }
 }

@@ -28,18 +28,22 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -101,6 +105,9 @@ fun LojistaPerfilTab(
         ativa: Boolean,
         onSuccess: () -> Unit,
     ) -> Unit,
+    onDesativarLoja: () -> Unit = {},
+    onReativarLoja: () -> Unit = {},
+    onExcluirLoja: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var nomeFantasia by rememberSaveable(loja.id) { mutableStateOf(loja.nomeFantasia) }
@@ -120,6 +127,8 @@ fun LojistaPerfilTab(
     var erroImagem by remember { mutableStateOf<String?>(null) }
     var pickerTarget by rememberSaveable(loja.id) { mutableStateOf<String?>(null) }
     var timeTarget by remember { mutableStateOf<TimeEditorTarget?>(null) }
+    var confirmarDesativar by rememberSaveable(loja.id) { mutableStateOf(false) }
+    var confirmarExcluir by rememberSaveable(loja.id) { mutableStateOf(false) }
 
     LaunchedEffect(loja) {
         if (!state.isMutating) {
@@ -532,6 +541,126 @@ fun LojistaPerfilTab(
                 }
             }
         }
+
+        // Card 5: Zona de risco (Desativação / Exclusão da loja)
+        item(key = "zona-risco") {
+            RadarCard(
+                modifier = Modifier.fillMaxWidth(),
+                borderColor = MaterialTheme.colorScheme.error.copy(alpha = 0.45f),
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = "Gerenciamento da loja",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    Text(
+                        text = if (loja.ativa) {
+                            "Pause a exibição pública temporariamente ou exclua a loja e todo o seu estoque em definitivo."
+                        } else {
+                            "Sua loja está desativada nas buscas públicas. Você pode reativá-la ou excluí-la definitivamente."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+
+                    if (loja.ativa) {
+                        OutlinedButton(
+                            onClick = { confirmarDesativar = true },
+                            enabled = habilitado,
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier.fillMaxWidth().height(48.dp),
+                        ) {
+                            Icon(Icons.Default.PowerSettingsNew, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Desativar loja")
+                        }
+                    } else {
+                        Button(
+                            onClick = onReativarLoja,
+                            enabled = habilitado,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth().height(48.dp),
+                        ) {
+                            Icon(Icons.Default.PowerSettingsNew, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Reativar loja")
+                        }
+                    }
+
+                    OutlinedButton(
+                        onClick = { confirmarExcluir = true },
+                        enabled = habilitado,
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.55f)),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                    ) {
+                        Icon(Icons.Default.DeleteForever, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Excluir loja permanentemente")
+                    }
+                }
+            }
+        }
+    }
+
+    if (confirmarDesativar) {
+        AlertDialog(
+            onDismissRequest = { if (!state.isMutating) confirmarDesativar = false },
+            title = { Text("Desativar loja?") },
+            text = {
+                Text("A loja \"${loja.nomeFantasia}\" deixará de aparecer no mapa e nas buscas públicas, mantendo seu estoque e avaliações.")
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !state.isMutating,
+                    onClick = {
+                        confirmarDesativar = false
+                        onDesativarLoja()
+                    },
+                ) {
+                    Text("Desativar", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !state.isMutating,
+                    onClick = { confirmarDesativar = false },
+                ) { Text("Cancelar") }
+            },
+        )
+    }
+
+    if (confirmarExcluir) {
+        AlertDialog(
+            onDismissRequest = { if (!state.isMutating) confirmarExcluir = false },
+            title = { Text("Excluir loja permanentemente?") },
+            text = {
+                Text("A loja \"${loja.nomeFantasia}\", todo o estoque, promoções, métricas e avaliações serão removidos em definitivo. Sua conta de usuário permanecerá ativa.")
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !state.isMutating,
+                    onClick = {
+                        confirmarExcluir = false
+                        onExcluirLoja()
+                    },
+                ) {
+                    Text("Excluir definitivamente", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !state.isMutating,
+                    onClick = { confirmarExcluir = false },
+                ) { Text("Cancelar") }
+            },
+        )
     }
 
     timeTarget?.let { target ->

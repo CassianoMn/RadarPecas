@@ -196,6 +196,90 @@ public class LojaServiceTests
         Assert.Equal("https://example.test/foto-original.jpg", (await banco.Lojas.AsNoTracking().SingleAsync()).FotoPerfilUrl);
     }
 
+    [Fact]
+    public async Task DesativarEReativarLojaAsync_AlternaVisibilidadePublicaPreservandoEstoqueEAvaliacoes()
+    {
+        await using var banco = BancoEmMemoria.Criar();
+        var loja = await CadastrarLojaAsync(banco);
+        var peca = new Peca { Id = 1, Nome = "Kit Relação", Categoria = "Transmissão" };
+        var estoque = new EstoqueLoja { LojaId = loja.Id, PecaId = peca.Id, PrecoVenda = 120m, QuantidadeEstoque = 4 };
+        var avaliador = new Usuario { Nome = "Avaliador", Email = "av@example.test", SenhaHash = "hash" };
+        var avaliacao = new AvaliacaoLoja { LojaId = loja.Id, UsuarioId = avaliador.Id, Nota = 5, Recomenda = true };
+        banco.AddRange(peca, estoque, avaliador, avaliacao);
+        await banco.SaveChangesAsync();
+
+        var servico = CriarServico(banco);
+
+        var desativada = await servico.DesativarLojaAsync(loja.Id, loja.UsuarioId);
+        Assert.True(desativada.Success, desativada.Message);
+        Assert.False(Assert.IsType<LojaResponse>(desativada.Data).Ativa);
+
+        var publicaDesativada = await servico.ObterLojaPorIdAsync(loja.Id);
+        Assert.False(publicaDesativada.Success);
+        var listaPublica = await servico.ListarLojasAsync();
+        Assert.Empty(listaPublica.Data!);
+        var minhaLoja = await servico.ObterLojaPorUsuarioIdAsync(loja.UsuarioId);
+        Assert.True(minhaLoja.Success);
+        Assert.False(minhaLoja.Data!.Ativa);
+
+        var reativada = await servico.ReativarLojaAsync(loja.Id, loja.UsuarioId);
+        Assert.True(reativada.Success, reativada.Message);
+        Assert.True(Assert.IsType<LojaResponse>(reativada.Data).Ativa);
+
+        var publicaReativada = await servico.ObterLojaPorIdAsync(loja.Id);
+        Assert.True(publicaReativada.Success);
+        Assert.Single((await servico.ListarLojasAsync()).Data!);
+        Assert.Single(await banco.EstoqueLojas.ToListAsync());
+        Assert.Single(await banco.AvaliacoesLoja.ToListAsync());
+    }
+
+    [Fact]
+    public async Task DesativarEExcluirLojaAsync_BloqueiamOutroLojista()
+    {
+        await using var banco = BancoEmMemoria.Criar();
+        var loja = await CadastrarLojaAsync(banco);
+        var servico = CriarServico(banco);
+        var outroUsuario = Guid.NewGuid();
+
+        var resDesativar = await servico.DesativarLojaAsync(loja.Id, outroUsuario);
+        Assert.False(resDesativar.Success);
+        Assert.Contains("pertence a outro lojista", resDesativar.Message);
+
+        var resReativar = await servico.ReativarLojaAsync(loja.Id, outroUsuario);
+        Assert.False(resReativar.Success);
+        Assert.Contains("pertence a outro lojista", resReativar.Message);
+
+        var resExcluir = await servico.ExcluirLojaAsync(loja.Id, outroUsuario);
+        Assert.False(resExcluir.Success);
+        Assert.Contains("pertence a outro lojista", resExcluir.Message);
+
+        Assert.Single(await banco.Lojas.ToListAsync());
+    }
+
+    [Fact]
+    public async Task ExcluirLojaAsync_RemoveLojaEstoqueEstatisticasEAvaliacoesPreservandoCatalogoPecas()
+    {
+        await using var banco = BancoEmMemoria.Criar();
+        var loja = await CadastrarLojaAsync(banco);
+        var peca = new Peca { Id = 1, Nome = "Velas NGK", Categoria = "Ignição" };
+        var estoque = new EstoqueLoja { LojaId = loja.Id, PecaId = peca.Id, PrecoVenda = 45m, QuantidadeEstoque = 10 };
+        var stats = new EstatisticaOferta { EstoqueLojaId = estoque.Id, Visualizacoes = 5, Cliques = 1 };
+        var avaliador = new Usuario { Nome = "Cliente", Email = "cli@example.test", SenhaHash = "hash" };
+        var avaliacao = new AvaliacaoLoja { LojaId = loja.Id, UsuarioId = avaliador.Id, Nota = 4, Recomenda = true };
+        banco.AddRange(peca, estoque, stats, avaliador, avaliacao);
+        await banco.SaveChangesAsync();
+
+        var resultado = await CriarServico(banco).ExcluirLojaAsync(loja.Id, loja.UsuarioId);
+
+        Assert.True(resultado.Success, resultado.Message);
+        Assert.True(resultado.Data);
+        Assert.Empty(await banco.Lojas.ToListAsync());
+        Assert.Empty(await banco.EstoqueLojas.ToListAsync());
+        Assert.Empty(await banco.EstatisticasOferta.ToListAsync());
+        Assert.Empty(await banco.AvaliacoesLoja.ToListAsync());
+        Assert.Single(await banco.Pecas.ToListAsync());
+    }
+
     private static LojaService CriarServico(RadarPecasDbContext banco) =>
         new(banco, new GeolocationService(), new Mock<INominatimGeocodingService>(MockBehavior.Strict).Object);
 

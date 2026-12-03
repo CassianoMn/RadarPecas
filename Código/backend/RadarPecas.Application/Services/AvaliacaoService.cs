@@ -59,7 +59,7 @@ public class AvaliacaoService : IAvaliacaoService
             return ApiResponse<AvaliacaoResponse>.Fail("A nota da avaliação deve estar entre 1 e 5 estrelas.");
         }
 
-        var lojaExiste = await _context.Lojas.AnyAsync(l => l.Id == lojaId, cancellationToken);
+        var lojaExiste = await _context.Lojas.AnyAsync(l => l.Id == lojaId && l.Ativa, cancellationToken);
         if (!lojaExiste)
         {
             return ApiResponse<AvaliacaoResponse>.Fail("Loja não encontrada.");

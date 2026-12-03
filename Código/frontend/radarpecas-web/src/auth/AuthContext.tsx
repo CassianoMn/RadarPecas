@@ -177,9 +177,47 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const deleteAccount = useCallback(
+    async (senhaAtual: string) => {
+      await api<boolean>('/auth/profile', {
+        method: 'DELETE',
+        body: JSON.stringify({ senhaAtual }),
+      });
+      if (user?.id) {
+        try {
+          localStorage.removeItem(`radarpecas:active_moto:${user.id}`);
+        } catch {
+          // noop
+        }
+      }
+      logout();
+    },
+    [user, logout],
+  );
+
   const value = useMemo(
-    () => ({ user, loading, login, registerMotociclista, registerLojista, updateProfile, refreshUser, logout }),
-    [user, loading, login, registerMotociclista, registerLojista, updateProfile, refreshUser, logout],
+    () => ({
+      user,
+      loading,
+      login,
+      registerMotociclista,
+      registerLojista,
+      updateProfile,
+      deleteAccount,
+      refreshUser,
+      logout,
+    }),
+    [
+      user,
+      loading,
+      login,
+      registerMotociclista,
+      registerLojista,
+      updateProfile,
+      deleteAccount,
+      refreshUser,
+      logout,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

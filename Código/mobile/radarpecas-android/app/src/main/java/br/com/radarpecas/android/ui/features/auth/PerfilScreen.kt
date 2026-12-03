@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
@@ -208,6 +209,9 @@ private fun PerfilAutenticado(
     val tipo = profile?.tipoUsuario ?: session.tipoUsuario
     val loja = profile?.nomeLoja ?: session.nomeLoja
     var confirmarSaida by rememberSaveable { mutableStateOf(false) }
+    var confirmarExclusao by rememberSaveable { mutableStateOf(false) }
+    var senhaExclusao by remember { mutableStateOf("") }
+    var erroExclusao by remember { mutableStateOf<String?>(null) }
 
     PerfilCabecalhoCard(nome, email, tipo, loja)
 
@@ -240,6 +244,22 @@ private fun PerfilAutenticado(
         Text("Sair da conta")
     }
 
+    TextButton(
+        onClick = {
+            viewModel.limparMensagens()
+            senhaExclusao = ""
+            erroExclusao = null
+            confirmarExclusao = true
+        },
+        enabled = !state.isSubmitting,
+        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Icon(Icons.Default.DeleteForever, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text("Excluir minha conta (LGPD)")
+    }
+
     if (onReplayWelcome != null) {
         TextButton(
             onClick = onReplayWelcome,
@@ -269,6 +289,76 @@ private fun PerfilAutenticado(
                 }) { Text("Sair", color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = { TextButton(onClick = { confirmarSaida = false }) { Text("Cancelar") } },
+        )
+    }
+
+    if (confirmarExclusao) {
+        AlertDialog(
+            onDismissRequest = {
+                if (!state.isSubmitting) {
+                    confirmarExclusao = false
+                    senhaExclusao = ""
+                    erroExclusao = null
+                    viewModel.limparMensagens()
+                }
+            },
+            title = { Text("Excluir conta permanentemente?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = buildString {
+                            append("Em conformidade com a LGPD, seus dados pessoais, garagem e avaliações serão removidos em definitivo.")
+                            if (tipo.equals("LOJISTA", ignoreCase = true)) {
+                                append(" Sua loja vinculada, estoque e métricas também serão excluídos.")
+                            }
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    AuthPasswordField(
+                        label = "Confirme sua senha atual",
+                        value = senhaExclusao,
+                        onValueChange = {
+                            senhaExclusao = it
+                            erroExclusao = null
+                        },
+                        enabled = !state.isSubmitting,
+                        imeAction = ImeAction.Done,
+                    )
+                    AuthError(erroExclusao ?: state.errorMessage)
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !state.isSubmitting,
+                    onClick = {
+                        if (senhaExclusao.isBlank()) {
+                            erroExclusao = "Informe sua senha atual para confirmar."
+                        } else {
+                            viewModel.excluirConta(senhaExclusao) {
+                                confirmarExclusao = false
+                                senhaExclusao = ""
+                                erroExclusao = null
+                            }
+                        }
+                    },
+                ) {
+                    Text(
+                        text = if (state.isSubmitting) "Excluindo…" else "Excluir conta",
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !state.isSubmitting,
+                    onClick = {
+                        confirmarExclusao = false
+                        senhaExclusao = ""
+                        erroExclusao = null
+                        viewModel.limparMensagens()
+                    },
+                ) { Text("Cancelar") }
+            },
         )
     }
 }

@@ -50,6 +50,7 @@ Enviar header HTTP `Authorization: Bearer <token_jwt>`. Claims principais emitid
 | `POST` | `/api/auth/register-lojista` | Pública | Cria `Usuario (LOJISTA)` + `Loja` dentro de transação atômica e retorna JWT + `refreshToken`. |
 | `GET` | `/api/auth/me` | Bearer | Retorna o perfil do usuário autenticado. |
 | `PUT` | `/api/auth/profile` | Bearer | Atualiza nome, e-mail e/ou senha (exigindo senha atual). |
+| `DELETE` | `/api/auth/profile` | Bearer | Exclui permanentemente a conta autenticada (exigindo `senhaAtual`) e suas dependências em cascata. |
 
 ### Busca e Recomendação (`/api/busca`)
 | Método | Rota | Auth / Limite | Descrição |
@@ -65,6 +66,9 @@ Enviar header HTTP `Authorization: Bearer <token_jwt>`. Claims principais emitid
 | `GET` | `/api/lojas/minha-loja` | `LOJISTA` | Retorna a loja associada ao usuário lojista autenticado. |
 | `POST` | `/api/lojas` | `LOJISTA` | Cria estabelecimento adicional vinculado ao usuário autenticado. |
 | `PUT` | `/api/lojas/{id}` | `LOJISTA` (Dono) | Atualiza dados cadastrais, horários e galeria da própria loja (`403` se de terceiros). |
+| `PATCH` | `/api/lojas/{id}/desativar` | `LOJISTA` (Dono) | Desativa temporariamente a loja (`ativa = false`), ocultando-a das rotas públicas (`403` se de terceiros). |
+| `PATCH` | `/api/lojas/{id}/reativar` | `LOJISTA` (Dono) | Reativa a loja (`ativa = true`), restaurando sua exibição nas buscas e mapa (`403` se de terceiros). |
+| `DELETE` | `/api/lojas/{id}` | `LOJISTA` (Dono) | Exclui permanentemente a loja, estoque, métricas e avaliações associadas (`403` se de terceiros). |
 | `GET` | `/api/lojas/{id}/estoque` | Pública | Lista paginada do estoque ativo da loja (`busca`, `apenasPromocao`, `page`, `pageSize`). |
 | `GET` | `/api/lojas/{id}/avaliacoes` | Pública | Lista notas, comentários e percentual de recomendação da loja. |
 | `POST` | `/api/lojas/{id}/avaliacoes` | Bearer | Registra avaliação (1–5 estrelas, comentário e `recomenda`). |

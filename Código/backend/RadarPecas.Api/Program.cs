@@ -143,14 +143,31 @@ builder.Services.AddAuthentication(options =>
     };
     options.Events = new JwtBearerEvents
     {
-        OnTokenValidated = context =>
+        OnTokenValidated = async context =>
         {
             var tokenType = context.Principal?.FindFirst(JwtTokenService.TokenTypeClaim)?.Value;
             if (string.Equals(tokenType, JwtTokenService.RefreshTokenType, StringComparison.Ordinal))
             {
                 context.Fail("Refresh token não pode ser usado como token de acesso.");
+                return;
             }
-            return Task.CompletedTask;
+
+            var userIdStr = context.Principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (!Guid.TryParse(userIdStr, out var userId))
+            {
+                context.Fail("Token de autenticação inválido.");
+                return;
+            }
+
+            var db = context.HttpContext.RequestServices.GetRequiredService<IApplicationDbContext>();
+            var usuarioExiste = await db.Usuarios
+                .AsNoTracking()
+                .AnyAsync(u => u.Id == userId, context.HttpContext.RequestAborted);
+
+            if (!usuarioExiste)
+            {
+                context.Fail("Conta encerrada ou usuário inexistente.");
+            }
         }
     };
 });

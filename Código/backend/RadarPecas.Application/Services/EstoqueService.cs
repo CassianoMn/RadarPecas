@@ -199,7 +199,7 @@ public class EstoqueService : IEstoqueService
             .Include(x => x.Estatisticas)
             .FirstOrDefaultAsync(x => x.Id == estoqueId, cancellationToken);
 
-        if (e == null || e.Peca == null || e.Loja == null)
+        if (e == null || e.Peca == null || e.Loja == null || !e.Loja.Ativa)
         {
             return ApiResponse<OfertaDetalheResponse>.Fail("Oferta não encontrada.");
         }

@@ -14,6 +14,7 @@ import br.com.radarpecas.android.core.network.CreateModeloMotoRequest
 import br.com.radarpecas.android.core.network.CreatePecaRequest
 import br.com.radarpecas.android.core.network.CriarAvaliacaoRequest
 import br.com.radarpecas.android.core.network.DashboardLojistaDto
+import br.com.radarpecas.android.core.network.DeleteAccountRequest
 import br.com.radarpecas.android.core.network.EstoqueItemDto
 import br.com.radarpecas.android.core.network.GaragemItemDto
 import br.com.radarpecas.android.core.network.HealthResponse
@@ -96,11 +97,16 @@ internal class FakeRadarPecasApi : RadarPecasApi {
     var onGetProfile: suspend () -> ApiResponse<UserProfileDto> = { chamadaNaoConfigurada("getProfile") }
     var onUpdateProfile: suspend (UpdateProfileRequest) -> ApiResponse<UserProfileDto> =
         { chamadaNaoConfigurada("updateProfile") }
+    var onDeleteAccount: suspend (DeleteAccountRequest) -> ApiResponse<Boolean> =
+        { chamadaNaoConfigurada("deleteAccount") }
 
     var onObterMinhaLoja: suspend () -> ApiResponse<LojaDto> = { chamadaNaoConfigurada("obterMinhaLoja") }
     var onCriarLoja: suspend (CreateLojaRequest) -> ApiResponse<LojaDto> = { chamadaNaoConfigurada("criarLoja") }
     var onAtualizarLoja: suspend (String, UpdateLojaRequest) -> ApiResponse<LojaDto> =
         { _, _ -> chamadaNaoConfigurada("atualizarLoja") }
+    var onDesativarLoja: suspend (String) -> ApiResponse<LojaDto> = { chamadaNaoConfigurada("desativarLoja") }
+    var onReativarLoja: suspend (String) -> ApiResponse<LojaDto> = { chamadaNaoConfigurada("reativarLoja") }
+    var onExcluirLoja: suspend (String) -> ApiResponse<Boolean> = { chamadaNaoConfigurada("excluirLoja") }
     var onObterDashboardLojista: suspend (String) -> ApiResponse<DashboardLojistaDto> =
         { chamadaNaoConfigurada("obterDashboardLojista") }
 
@@ -160,10 +166,14 @@ internal class FakeRadarPecasApi : RadarPecasApi {
     override suspend fun registerLojista(request: RegisterLojistaRequest) = onRegisterLojista(request)
     override suspend fun getProfile() = onGetProfile()
     override suspend fun updateProfile(request: UpdateProfileRequest) = onUpdateProfile(request)
+    override suspend fun deleteAccount(request: DeleteAccountRequest) = onDeleteAccount(request)
 
     override suspend fun obterMinhaLoja() = onObterMinhaLoja()
     override suspend fun criarLoja(request: CreateLojaRequest) = onCriarLoja(request)
     override suspend fun atualizarLoja(lojaId: String, request: UpdateLojaRequest) = onAtualizarLoja(lojaId, request)
+    override suspend fun desativarLoja(lojaId: String) = onDesativarLoja(lojaId)
+    override suspend fun reativarLoja(lojaId: String) = onReativarLoja(lojaId)
+    override suspend fun excluirLoja(lojaId: String) = onExcluirLoja(lojaId)
     override suspend fun obterDashboardLojista(lojaId: String) = onObterDashboardLojista(lojaId)
 
     override suspend fun listarLojas(userLat: Double?, userLon: Double?, raioKm: Double?, busca: String?) =

@@ -4,6 +4,8 @@ import retrofit2.Call
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.HTTP
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
@@ -37,6 +39,9 @@ interface RadarPecasApi {
     @PUT("auth/profile")
     suspend fun updateProfile(@Body request: UpdateProfileRequest): ApiResponse<UserProfileDto>
 
+    @HTTP(method = "DELETE", path = "auth/profile", hasBody = true)
+    suspend fun deleteAccount(@Body request: DeleteAccountRequest): ApiResponse<Boolean>
+
     // Lojas
     @GET("lojas/minha-loja")
     suspend fun obterMinhaLoja(): ApiResponse<LojaDto>
@@ -49,6 +54,15 @@ interface RadarPecasApi {
         @Path("id") lojaId: String,
         @Body request: UpdateLojaRequest,
     ): ApiResponse<LojaDto>
+
+    @PATCH("lojas/{id}/desativar")
+    suspend fun desativarLoja(@Path("id") lojaId: String): ApiResponse<LojaDto>
+
+    @PATCH("lojas/{id}/reativar")
+    suspend fun reativarLoja(@Path("id") lojaId: String): ApiResponse<LojaDto>
+
+    @DELETE("lojas/{id}")
+    suspend fun excluirLoja(@Path("id") lojaId: String): ApiResponse<Boolean>
 
     @GET("lojas/{id}/dashboard")
     suspend fun obterDashboardLojista(@Path("id") lojaId: String): ApiResponse<DashboardLojistaDto>

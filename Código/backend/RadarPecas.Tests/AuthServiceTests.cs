@@ -276,6 +276,134 @@ public class AuthServiceTests
         Assert.Equal(HashOriginal, salvo.SenhaHash);
     }
 
+    [Fact]
+    public async Task DeleteAccountAsync_RemoveUsuarioEVinculosDeGaragemAvaliacoesELojas()
+    {
+        await using var banco = BancoEmMemoria.Criar();
+        var usuario = CriarUsuario();
+        usuario.TipoUsuario = TipoUsuario.LOJISTA;
+        var outroUsuario = CriarUsuario("terceiro@example.test");
+        var modelo = new ModeloMoto { Id = 1, Marca = "Honda", Modelo = "CG 160", AnoInicio = 2018 };
+        var peca = new Peca { Id = 1, Nome = "Filtro de Óleo", Categoria = "Filtros" };
+        var lojaUsuario = new Loja
+        {
+            UsuarioId = usuario.Id,
+            NomeFantasia = "Oficina do Usuário",
+            EnderecoCompleto = "Rua A, 10 - Itabaiana/SE",
+            Latitude = -10.68m,
+            Longitude = -37.42m
+        };
+        var outraLoja = new Loja
+        {
+            UsuarioId = outroUsuario.Id,
+            NomeFantasia = "Outra Oficina",
+            EnderecoCompleto = "Rua B, 20 - Itabaiana/SE",
+            Latitude = -10.69m,
+            Longitude = -37.43m
+        };
+        var estoqueUsuario = new EstoqueLoja
+        {
+            LojaId = lojaUsuario.Id,
+            PecaId = peca.Id,
+            PrecoVenda = 35m,
+            QuantidadeEstoque = 5
+        };
+        var estatisticaUsuario = new EstatisticaOferta
+        {
+            EstoqueLojaId = estoqueUsuario.Id,
+            Visualizacoes = 10,
+            Cliques = 2
+        };
+        var garagem = new GaragemVirtual
+        {
+            UsuarioId = usuario.Id,
+            ModeloMotoId = modelo.Id,
+            AnoFabricacao = 2022,
+            Apelido = "Titanzinha"
+        };
+        var avaliacaoNaOutraLoja = new AvaliacaoLoja
+        {
+            UsuarioId = usuario.Id,
+            LojaId = outraLoja.Id,
+            Nota = 5,
+            Recomenda = true
+        };
+        var avaliacaoRecebidaNaLoja = new AvaliacaoLoja
+        {
+            UsuarioId = outroUsuario.Id,
+            LojaId = lojaUsuario.Id,
+            Nota = 4,
+            Recomenda = true
+        };
+
+        banco.AddRange(
+            usuario,
+            outroUsuario,
+            modelo,
+            peca,
+            lojaUsuario,
+            outraLoja,
+            estoqueUsuario,
+            estatisticaUsuario,
+            garagem,
+            avaliacaoNaOutraLoja,
+            avaliacaoRecebidaNaLoja);
+        await banco.SaveChangesAsync();
+
+        _senhas.Setup(s => s.VerifyPassword(SenhaOriginal, HashOriginal)).Returns(true);
+
+        var resultado = await CriarServico(banco).DeleteAccountAsync(usuario.Id, new DeleteAccountRequest
+        {
+            SenhaAtual = SenhaOriginal
+        });
+
+        Assert.True(resultado.Success, resultado.Message);
+        Assert.True(resultado.Data);
+        Assert.False(await banco.Usuarios.AnyAsync(u => u.Id == usuario.Id));
+        Assert.True(await banco.Usuarios.AnyAsync(u => u.Id == outroUsuario.Id));
+        Assert.False(await banco.Lojas.AnyAsync(l => l.Id == lojaUsuario.Id));
+        Assert.True(await banco.Lojas.AnyAsync(l => l.Id == outraLoja.Id));
+        Assert.Empty(await banco.EstoqueLojas.ToListAsync());
+        Assert.Empty(await banco.EstatisticasOferta.ToListAsync());
+        Assert.Empty(await banco.GaragemVirtual.ToListAsync());
+        Assert.Empty(await banco.AvaliacoesLoja.ToListAsync());
+        Assert.Single(await banco.Pecas.ToListAsync());
+    }
+
+    [Fact]
+    public async Task DeleteAccountAsync_RecusaSenhaIncorretaSemRemoverConta()
+    {
+        await using var banco = BancoEmMemoria.Criar();
+        var usuario = CriarUsuario();
+        banco.Usuarios.Add(usuario);
+        await banco.SaveChangesAsync();
+
+        _senhas.Setup(s => s.VerifyPassword("SenhaErrada123", HashOriginal)).Returns(false);
+
+        var resultado = await CriarServico(banco).DeleteAccountAsync(usuario.Id, new DeleteAccountRequest
+        {
+            SenhaAtual = "SenhaErrada123"
+        });
+
+        Assert.False(resultado.Success);
+        Assert.Contains("incorreta", resultado.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.True(await banco.Usuarios.AnyAsync(u => u.Id == usuario.Id));
+    }
+
+    [Fact]
+    public async Task DeleteAccountAsync_RetornaFalhaParaUsuarioInexistente()
+    {
+        await using var banco = BancoEmMemoria.Criar();
+
+        var resultado = await CriarServico(banco).DeleteAccountAsync(Guid.NewGuid(), new DeleteAccountRequest
+        {
+            SenhaAtual = SenhaOriginal
+        });
+
+        Assert.False(resultado.Success);
+        Assert.Contains("não encontrado", resultado.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
     private void ConfigurarEmissaoDeTokens(Usuario usuario, Loja? loja, string accessToken, string refreshToken)
     {
         _tokens.Setup(s => s.GenerateToken(

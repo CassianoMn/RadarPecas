@@ -87,6 +87,11 @@ data class UpdateProfileRequest(
 )
 
 @Serializable
+data class DeleteAccountRequest(
+    val senhaAtual: String,
+)
+
+@Serializable
 data class UserProfileDto(
     val id: String,
     val nome: String,

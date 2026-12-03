@@ -23,6 +23,15 @@ class LojistaRepository(private val api: RadarPecasApi) {
     suspend fun atualizarLoja(lojaId: String, request: UpdateLojaRequest) =
         safeApiCall { api.atualizarLoja(lojaId, request) }
 
+    suspend fun desativarLoja(lojaId: String) =
+        safeApiCall { api.desativarLoja(lojaId) }
+
+    suspend fun reativarLoja(lojaId: String) =
+        safeApiCall { api.reativarLoja(lojaId) }
+
+    suspend fun excluirLoja(lojaId: String) =
+        safeApiCall { api.excluirLoja(lojaId) }
+
     suspend fun obterDashboardLojista(lojaId: String) =
         safeApiCall { api.obterDashboardLojista(lojaId) }
 

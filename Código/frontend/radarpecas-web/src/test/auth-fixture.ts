@@ -16,6 +16,7 @@ export function makeAuthValue(overrides: Partial<AuthContextValue>): AuthContext
     registerMotociclista: async () => dummyUser,
     registerLojista: async () => ({ ...dummyUser, tipoUsuario: 'LOJISTA' }),
     updateProfile: async () => {},
+    deleteAccount: async () => {},
     refreshUser: async () => {},
     logout: () => {},
     ...overrides,

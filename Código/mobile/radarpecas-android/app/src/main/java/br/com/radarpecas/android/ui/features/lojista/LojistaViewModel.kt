@@ -1054,6 +1054,104 @@ class LojistaViewModel(
         }
     }
 
+    fun desativarLoja(onSuccess: () -> Unit = {}) {
+        val contaId = contaAtual() ?: return
+        val lojaAtual = _uiState.value.loja ?: return
+        if (mutationJob?.isActive == true) return
+
+        loadJob?.cancel()
+        _uiState.update { it.copy(isMutating = true, formError = null, errorMessage = null) }
+        mutationJob = viewModelScope.launch {
+            when (val result = lojistaRepository.desativarLoja(lojaAtual.id)) {
+                is ApiResult.Error -> {
+                    if (contaAtual() != contaId) return@launch
+                    _uiState.update { it.copy(isMutating = false, errorMessage = result.message) }
+                }
+
+                is ApiResult.Success -> {
+                    if (contaAtual() != contaId) return@launch
+                    authRepository.getProfile()
+                    if (contaAtual() != contaId) return@launch
+                    _uiState.update {
+                        it.copy(
+                            loja = result.data,
+                            isMutating = false,
+                            feedbackMessage = "Loja desativada com sucesso. Ela está oculta nas buscas públicas.",
+                        )
+                    }
+                    onSuccess()
+                }
+            }
+        }
+    }
+
+    fun reativarLoja(onSuccess: () -> Unit = {}) {
+        val contaId = contaAtual() ?: return
+        val lojaAtual = _uiState.value.loja ?: return
+        if (mutationJob?.isActive == true) return
+
+        loadJob?.cancel()
+        _uiState.update { it.copy(isMutating = true, formError = null, errorMessage = null) }
+        mutationJob = viewModelScope.launch {
+            when (val result = lojistaRepository.reativarLoja(lojaAtual.id)) {
+                is ApiResult.Error -> {
+                    if (contaAtual() != contaId) return@launch
+                    _uiState.update { it.copy(isMutating = false, errorMessage = result.message) }
+                }
+
+                is ApiResult.Success -> {
+                    if (contaAtual() != contaId) return@launch
+                    authRepository.getProfile()
+                    if (contaAtual() != contaId) return@launch
+                    _uiState.update {
+                        it.copy(
+                            loja = result.data,
+                            isMutating = false,
+                            feedbackMessage = "Loja reativada com sucesso.",
+                        )
+                    }
+                    onSuccess()
+                }
+            }
+        }
+    }
+
+    fun excluirLoja(onSuccess: () -> Unit = {}) {
+        val contaId = contaAtual() ?: return
+        val lojaAtual = _uiState.value.loja ?: return
+        if (mutationJob?.isActive == true) return
+
+        loadJob?.cancel()
+        _uiState.update { it.copy(isMutating = true, formError = null, errorMessage = null) }
+        mutationJob = viewModelScope.launch {
+            when (val result = lojistaRepository.excluirLoja(lojaAtual.id)) {
+                is ApiResult.Error -> {
+                    if (contaAtual() != contaId) return@launch
+                    _uiState.update { it.copy(isMutating = false, errorMessage = result.message) }
+                }
+
+                is ApiResult.Success -> {
+                    if (contaAtual() != contaId) return@launch
+                    authRepository.getProfile()
+                    if (contaAtual() != contaId) return@launch
+                    _uiState.update {
+                        it.copy(
+                            loja = null,
+                            dashboard = null,
+                            estoque = emptyList(),
+                            lojaNaoEncontrada = true,
+                            secaoAtiva = LojistaSecao.RESUMO,
+                            sugestoesEndereco = emptyList(),
+                            isMutating = false,
+                            feedbackMessage = "Loja excluída permanentemente.",
+                        )
+                    }
+                    onSuccess()
+                }
+            }
+        }
+    }
+
     fun buscarSugestoesEndereco(query: String) {
         enderecoJob?.cancel()
         val termo = query.trim()

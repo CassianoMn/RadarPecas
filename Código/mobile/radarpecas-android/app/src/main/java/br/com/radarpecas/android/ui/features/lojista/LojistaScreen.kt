@@ -315,6 +315,9 @@ fun LojistaScreen(
                             onBuscarSugestoes = viewModel::buscarSugestoesEndereco,
                             onLimparSugestoes = viewModel::limparSugestoesEndereco,
                             onSalvarPerfil = viewModel::atualizarPerfilLoja,
+                            onDesativarLoja = { viewModel.desativarLoja() },
+                            onReativarLoja = { viewModel.reativarLoja() },
+                            onExcluirLoja = { viewModel.excluirLoja() },
                         )
                     }
                 }

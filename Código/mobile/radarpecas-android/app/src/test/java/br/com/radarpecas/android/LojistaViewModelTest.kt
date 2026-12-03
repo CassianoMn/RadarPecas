@@ -658,6 +658,93 @@ class LojistaViewModelTest {
         assertTrue(state.estoque.isEmpty())
     }
 
+    @Test
+    fun desativarEReativarLojaAtualizamEstado() = runTest {
+        val loja = lojaFixture()
+        api.onObterMinhaLoja = { respostaOk(loja) }
+        api.onObterDashboardLojista = { respostaOk(dashboardLojistaFixture(loja.id)) }
+        api.onListarEstoqueLoja = { _, _, _, _, _ -> respostaOk(PagedResult()) }
+        api.onGetProfile = {
+            respostaOk(
+                UserProfileDto(
+                    id = "lojista-a",
+                    nome = "Sodré",
+                    email = "lojista-a@example.test",
+                    tipoUsuario = "LOJISTA",
+                    dataCadastro = "2026-12-01T00:00:00Z",
+                    lojaId = loja.id,
+                    nomeLoja = loja.nomeFantasia,
+                ),
+            )
+        }
+        api.onDesativarLoja = { id ->
+            assertEquals(loja.id, id)
+            respostaOk(loja.copy(ativa = false))
+        }
+        api.onReativarLoja = { id ->
+            assertEquals(loja.id, id)
+            respostaOk(loja.copy(ativa = true))
+        }
+
+        criarViewModel()
+        runCurrent()
+        assertTrue(viewModel.uiState.value.loja!!.ativa)
+
+        var desativou = false
+        viewModel.desativarLoja { desativou = true }
+        runCurrent()
+        assertTrue(desativou)
+        assertFalse(viewModel.uiState.value.loja!!.ativa)
+
+        var reativou = false
+        viewModel.reativarLoja { reativou = true }
+        runCurrent()
+        assertTrue(reativou)
+        assertTrue(viewModel.uiState.value.loja!!.ativa)
+    }
+
+    @Test
+    fun excluirLojaLimpaPainelESinalizaCadastroDeNovaLoja() = runTest {
+        val loja = lojaFixture()
+        api.onObterMinhaLoja = { respostaOk(loja) }
+        api.onObterDashboardLojista = { respostaOk(dashboardLojistaFixture(loja.id)) }
+        api.onListarEstoqueLoja = { _, _, _, _, _ -> respostaOk(PagedResult(items = listOf(estoqueItemFixture()))) }
+        api.onGetProfile = {
+            respostaOk(
+                UserProfileDto(
+                    id = "lojista-a",
+                    nome = "Sodré",
+                    email = "lojista-a@example.test",
+                    tipoUsuario = "LOJISTA",
+                    dataCadastro = "2026-12-01T00:00:00Z",
+                    lojaId = null,
+                    nomeLoja = null,
+                ),
+            )
+        }
+        api.onExcluirLoja = { id ->
+            assertEquals(loja.id, id)
+            respostaOk(true)
+        }
+
+        criarViewModel()
+        runCurrent()
+        assertNotNull(viewModel.uiState.value.loja)
+        assertEquals(1, viewModel.uiState.value.estoque.size)
+
+        var excluiu = false
+        viewModel.excluirLoja { excluiu = true }
+        runCurrent()
+
+        val state = viewModel.uiState.value
+        assertTrue(excluiu)
+        assertNull(state.loja)
+        assertNull(state.dashboard)
+        assertTrue(state.estoque.isEmpty())
+        assertTrue(state.lojaNaoEncontrada)
+        assertNull(authRepository.session.value?.lojaId)
+    }
+
     private fun criarViewModel() {
         viewModel = LojistaViewModel(LojistaRepository(api), authRepository)
     }
