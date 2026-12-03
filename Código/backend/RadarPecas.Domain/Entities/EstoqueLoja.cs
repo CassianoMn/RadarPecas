@@ -14,12 +14,10 @@ public class EstoqueLoja
     public DateOnly? DataFimPromocao { get; set; }
     public DateTime DataAtualizacao { get; set; } = DateTime.UtcNow;
 
-    // Relacionamentos
     public virtual Loja? Loja { get; set; }
     public virtual Peca? Peca { get; set; }
     public virtual ICollection<EstatisticaOferta> Estatisticas { get; set; } = new List<EstatisticaOferta>();
 
-    // Propriedade calculada de preço efetivo
     public decimal PrecoEfetivo
     {
         get

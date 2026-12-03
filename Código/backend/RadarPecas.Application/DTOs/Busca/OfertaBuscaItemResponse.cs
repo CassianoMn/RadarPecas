@@ -11,7 +11,6 @@ public class OfertaBuscaItemResponse
     public string? CodigoEan { get; set; }
     public string? Especificacoes { get; set; }
 
-    // Loja
     public Guid LojaId { get; set; }
     public string NomeLoja { get; set; } = string.Empty;
     public string EnderecoCompleto { get; set; } = string.Empty;
@@ -21,7 +20,6 @@ public class OfertaBuscaItemResponse
     public double MediaAvaliacaoLoja { get; set; }
     public int TotalAvaliacoesLoja { get; set; }
 
-    // Oferta
     public decimal PrecoVenda { get; set; }
     public bool EmPromocao { get; set; }
     public decimal? PrecoPromocional { get; set; }
@@ -29,7 +27,6 @@ public class OfertaBuscaItemResponse
     public bool PromocaoAtiva { get; set; }
     public int QuantidadeEstoque { get; set; }
 
-    // Inteligência e Geolocalização
     public decimal? DistanciaKm { get; set; }
     public bool Compativel { get; set; }
     public double ScoreRecomendacao { get; set; }

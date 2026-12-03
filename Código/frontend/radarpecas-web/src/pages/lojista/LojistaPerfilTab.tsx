@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import {
+  AlertTriangle,
   Clock,
   Eye,
   ImagePlus,
@@ -9,6 +10,7 @@ import {
   Pencil,
   Phone,
   PlusCircle,
+  Power,
   ShieldCheck,
   Store,
   Trash2,
@@ -43,10 +45,14 @@ interface LojistaPerfilTabProps {
   pfFotos: string[];
   galeriaSaving: boolean;
   pfSaving: boolean;
+  lojaActionLoading?: boolean;
   statusLojaAtual: { aberto: boolean; label: string };
   onFotoFileChange: (e: ChangeEvent<HTMLInputElement>) => void;
   onAdicionarFotoGaleria: (fotoUrl: string) => Promise<string | null>;
   onRemoverFotoGaleria: (index: number) => Promise<void>;
+  onDesativarLoja?: () => Promise<string | null>;
+  onReativarLoja?: () => Promise<string | null>;
+  onExcluirLoja?: () => Promise<string | null>;
   onSubmit: (e: FormEvent) => Promise<void>;
 }
 
@@ -70,16 +76,27 @@ export function LojistaPerfilTab({
   pfFotos,
   galeriaSaving,
   pfSaving,
+  lojaActionLoading = false,
   statusLojaAtual,
   onFotoFileChange,
   onAdicionarFotoGaleria,
   onRemoverFotoGaleria,
+  onDesativarLoja = async () => null,
+  onReativarLoja = async () => null,
+  onExcluirLoja = async () => null,
   onSubmit,
 }: LojistaPerfilTabProps) {
   const [modalGaleriaOpen, setModalGaleriaOpen] = useState(false);
   const [fotoAmpliadaIdx, setFotoAmpliadaIdx] = useState<number | null>(null);
+  const [modalDesativarOpen, setModalDesativarOpen] = useState(false);
+  const [modalExcluirOpen, setModalExcluirOpen] = useState(false);
+  const [confirmExcluirChecked, setConfirmExcluirChecked] = useState(false);
+  const [acaoLojaErro, setAcaoLojaErro] = useState('');
   const lightboxTitleId = useId();
+  const desativarTitleId = useId();
+  const excluirTitleId = useId();
   const isPerfilDataUrl = pfFotoPerfilUrl.trim().toLowerCase().startsWith('data:');
+  const lojaEstaAtiva = loja?.ativa !== false;
 
   useEffect(() => {
     if (fotoAmpliadaIdx === null) return undefined;
@@ -99,6 +116,46 @@ export function LojistaPerfilTab({
       setFotoAmpliadaIdx(null);
     }
   }, [fotoAmpliadaIdx, pfFotos]);
+
+  useEffect(() => {
+    if (!modalDesativarOpen && !modalExcluirOpen) return undefined;
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !lojaActionLoading) {
+        setModalDesativarOpen(false);
+        setModalExcluirOpen(false);
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [modalDesativarOpen, modalExcluirOpen, lojaActionLoading]);
+
+  async function handleConfirmDesativar() {
+    setAcaoLojaErro('');
+    const err = await onDesativarLoja();
+    if (err) {
+      setAcaoLojaErro(err);
+    } else {
+      setModalDesativarOpen(false);
+    }
+  }
+
+  async function handleConfirmExcluir() {
+    if (!confirmExcluirChecked) {
+      setAcaoLojaErro('Confirme que entende que a exclusão da loja é permanente.');
+      return;
+    }
+    setAcaoLojaErro('');
+    const err = await onExcluirLoja();
+    if (err) {
+      setAcaoLojaErro(err);
+    } else {
+      setModalExcluirOpen(false);
+      setConfirmExcluirChecked(false);
+    }
+  }
+
   return (
     <div>
       <div className="lojista-page-header">
@@ -126,7 +183,6 @@ export function LojistaPerfilTab({
       </div>
 
       <div className="lojista-split-grid">
-        {/* Card Principal da Loja */}
         <div className="card lojista-card lojista-section-card" style={{ minWidth: 0 }}>
           <div
             style={{
@@ -138,7 +194,6 @@ export function LojistaPerfilTab({
               borderBottom: '1px solid var(--border)',
             }}
           >
-            {/* Foto de Perfil */}
             <div
               style={{
                 display: 'flex',
@@ -215,7 +270,7 @@ export function LojistaPerfilTab({
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
                 <span
-                  className="lojista-pill-badge lojista-pill-badge--teal"
+                  className={`lojista-pill-badge ${lojaEstaAtiva ? 'lojista-pill-badge--teal' : 'lojista-pill-badge--danger'}`}
                   style={{
                     padding: '4px 10px',
                     fontSize: '0.75rem',
@@ -224,7 +279,7 @@ export function LojistaPerfilTab({
                     gap: 5,
                   }}
                 >
-                  <ShieldCheck size={14} /> Loja Verificada
+                  <ShieldCheck size={14} /> {lojaEstaAtiva ? 'Loja Ativa' : 'Loja Desativada'}
                 </span>
                 <span
                   className="lojista-pill-badge lojista-mono"
@@ -378,7 +433,6 @@ export function LojistaPerfilTab({
           )}
         </div>
 
-        {/* Card Horário de Funcionamento */}
         <div className="card lojista-card lojista-section-card" style={{ minWidth: 0 }}>
           <div
             style={{
@@ -534,7 +588,6 @@ export function LojistaPerfilTab({
         </div>
       </div>
 
-      {/* Galeria da Loja */}
       <div style={{ marginTop: 28 }}>
         <div
           style={{
@@ -645,12 +698,227 @@ export function LojistaPerfilTab({
         </div>
       </div>
 
+      <section className="lojista-danger-card" aria-label="Gerenciamento da loja">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <AlertTriangle size={20} color="var(--danger-text)" aria-hidden="true" />
+          <strong style={{ fontSize: '1.05rem', color: 'var(--danger-text)' }}>
+            Gerenciamento da Loja
+          </strong>
+        </div>
+        <p style={{ margin: '6px 0 0', fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
+          Pause a exibição pública da sua loja temporariamente ou remova o estabelecimento
+          permanentemente da plataforma.
+        </p>
+
+        <div className="lojista-danger-actions">
+          <div className="lojista-danger-box">
+            <div>
+              <strong style={{ fontSize: '0.94rem', color: 'var(--text)' }}>
+                {lojaEstaAtiva ? 'Desativar Loja Temporariamente' : 'Reativar Loja no Radar'}
+              </strong>
+              <p style={{ margin: '6px 0 0', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                {lojaEstaAtiva
+                  ? 'Oculta a loja e suas ofertas das buscas públicas e do mapa, preservando todo o estoque e avaliações para quando quiser reativar.'
+                  : 'Sua loja está pausada nas buscas públicas. Reative quando estiver pronto para receber clientes novamente.'}
+              </p>
+            </div>
+            <div>
+              {lojaEstaAtiva ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={lojaActionLoading || pfSaving}
+                  onClick={() => {
+                    setAcaoLojaErro('');
+                    setModalDesativarOpen(true);
+                  }}
+                >
+                  <Power size={15} aria-hidden="true" />
+                  Desativar Loja
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  variant="primary"
+                  disabled={lojaActionLoading || pfSaving}
+                  onClick={() => void onReativarLoja()}
+                >
+                  <Power size={15} aria-hidden="true" />
+                  {lojaActionLoading ? 'Reativando...' : 'Reativar Loja'}
+                </Button>
+              )}
+            </div>
+          </div>
+
+          <div className="lojista-danger-box" style={{ borderColor: 'var(--danger-border)' }}>
+            <div>
+              <strong style={{ fontSize: '0.94rem', color: 'var(--danger-text)' }}>
+                Excluir Loja Permanentemente
+              </strong>
+              <p style={{ margin: '6px 0 0', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                Remove em definitivo esta loja, estoque, promoções, estatísticas e avaliações. Sua
+                conta de usuário permanecerá ativa para cadastrar uma nova loja se desejar.
+              </p>
+            </div>
+            <div>
+              <Button
+                type="button"
+                variant="danger"
+                disabled={lojaActionLoading || pfSaving}
+                onClick={() => {
+                  setAcaoLojaErro('');
+                  setConfirmExcluirChecked(false);
+                  setModalExcluirOpen(true);
+                }}
+              >
+                <Trash2 size={15} aria-hidden="true" />
+                Excluir Loja Permanentemente
+              </Button>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <LojistaGaleriaModal
         open={modalGaleriaOpen}
         saving={galeriaSaving}
         onClose={() => setModalGaleriaOpen(false)}
         onAdd={onAdicionarFotoGaleria}
       />
+
+      {modalDesativarOpen && (
+        <div
+          className="lojista-modal-backdrop"
+          onClick={() => {
+            if (!lojaActionLoading) setModalDesativarOpen(false);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={desativarTitleId}
+            className="card lojista-modal-card"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-header">
+              <h3 id={desativarTitleId} className="modal-title">
+                Desativar loja no Radar?
+              </h3>
+              <button
+                type="button"
+                className="modal-close-btn"
+                disabled={lojaActionLoading}
+                onClick={() => setModalDesativarOpen(false)}
+                aria-label="Fechar confirmação de desativação"
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+            <p style={{ fontSize: '0.9rem', lineHeight: 1.5 }}>
+              A loja <strong>{loja?.nomeFantasia}</strong> deixará de aparecer no mapa e nos
+              resultados de busca, mas seu estoque, métricas e avaliações serão mantidos. Você pode
+              reativá-la a qualquer momento.
+            </p>
+            {acaoLojaErro && (
+              <div className="perfil-alert-error" role="alert" style={{ marginBottom: 0 }}>
+                <span>{acaoLojaErro}</span>
+              </div>
+            )}
+            <div className="modal-actions">
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={lojaActionLoading}
+                onClick={() => setModalDesativarOpen(false)}
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="button"
+                variant="danger"
+                disabled={lojaActionLoading}
+                onClick={() => void handleConfirmDesativar()}
+              >
+                {lojaActionLoading ? 'Desativando...' : 'Confirmar desativação'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {modalExcluirOpen && (
+        <div
+          className="lojista-modal-backdrop"
+          onClick={() => {
+            if (!lojaActionLoading) setModalExcluirOpen(false);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={excluirTitleId}
+            className="card lojista-modal-card"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-header">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <AlertTriangle size={20} color="var(--accent-red)" aria-hidden="true" />
+                <h3 id={excluirTitleId} className="modal-title">
+                  Excluir loja permanentemente?
+                </h3>
+              </div>
+              <button
+                type="button"
+                className="modal-close-btn"
+                disabled={lojaActionLoading}
+                onClick={() => setModalExcluirOpen(false)}
+                aria-label="Fechar confirmação de exclusão da loja"
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+            <p style={{ fontSize: '0.9rem', lineHeight: 1.5, marginBottom: 14 }}>
+              Esta ação apagará permanentemente a loja <strong>{loja?.nomeFantasia}</strong>, todo o
+              estoque cadastrado, ofertas promocionais, métricas e avaliações recebidas. Sua conta
+              de usuário continuará ativa.
+            </p>
+            <label className="danger-confirm-checkbox">
+              <input
+                type="checkbox"
+                checked={confirmExcluirChecked}
+                onChange={(e) => setConfirmExcluirChecked(e.target.checked)}
+                disabled={lojaActionLoading}
+              />
+              <span>
+                Confirmo que desejo excluir permanentemente a loja e todo o seu estoque.
+              </span>
+            </label>
+            {acaoLojaErro && (
+              <div className="perfil-alert-error" role="alert" style={{ marginTop: 12, marginBottom: 0 }}>
+                <span>{acaoLojaErro}</span>
+              </div>
+            )}
+            <div className="modal-actions">
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={lojaActionLoading}
+                onClick={() => setModalExcluirOpen(false)}
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="button"
+                className="btn-danger-solid"
+                disabled={lojaActionLoading || !confirmExcluirChecked}
+                onClick={() => void handleConfirmExcluir()}
+              >
+                {lojaActionLoading ? 'Excluindo...' : 'Excluir loja permanentemente'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {fotoAmpliadaIdx !== null && pfFotos[fotoAmpliadaIdx] && (
         <div

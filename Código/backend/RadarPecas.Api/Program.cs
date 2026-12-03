@@ -54,7 +54,6 @@ builder.Services.AddDbContext<RadarPecasDbContext>(options =>
 
 builder.Services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<RadarPecasDbContext>());
 
-// 2. Configuração de Injeção de Dependência dos Serviços
 builder.Services.AddScoped<IPasswordHasherService, PasswordHasherService>();
 builder.Services.AddHttpClient<INominatimGeocodingService, NominatimGeocodingService>();
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
@@ -143,21 +142,37 @@ builder.Services.AddAuthentication(options =>
     };
     options.Events = new JwtBearerEvents
     {
-        OnTokenValidated = context =>
+        OnTokenValidated = async context =>
         {
             var tokenType = context.Principal?.FindFirst(JwtTokenService.TokenTypeClaim)?.Value;
             if (string.Equals(tokenType, JwtTokenService.RefreshTokenType, StringComparison.Ordinal))
             {
                 context.Fail("Refresh token não pode ser usado como token de acesso.");
+                return;
             }
-            return Task.CompletedTask;
+
+            var userIdStr = context.Principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (!Guid.TryParse(userIdStr, out var userId))
+            {
+                context.Fail("Token de autenticação inválido.");
+                return;
+            }
+
+            var db = context.HttpContext.RequestServices.GetRequiredService<IApplicationDbContext>();
+            var usuarioExiste = await db.Usuarios
+                .AsNoTracking()
+                .AnyAsync(u => u.Id == userId, context.HttpContext.RequestAborted);
+
+            if (!usuarioExiste)
+            {
+                context.Fail("Conta encerrada ou usuário inexistente.");
+            }
         }
     };
 });
 
 builder.Services.AddAuthorization();
 
-// 5. Configuração de Controllers e OpenAPI / Swagger com suporte a Bearer Token
 builder.Services.AddControllers()
     .ConfigureApiBehaviorOptions(options =>
     {
@@ -225,7 +240,6 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
-// 7. Middleware Global de Tratamento de Erros e Logging HTTP estruturado
 app.UseMiddleware<GlobalExceptionMiddleware>();
 
 app.UseSerilogRequestLogging(options =>
@@ -249,7 +263,6 @@ app.UseSerilogRequestLogging(options =>
     };
 });
 
-// 8. Pipeline HTTP
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -276,10 +289,8 @@ if (Directory.Exists(seedAssetsDir))
     });
 }
 
-// Habilitação do CORS
 app.UseCors("DefaultCorsPolicy");
 
-// Habilitação de Autenticação e Autorização
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -287,7 +298,6 @@ app.UseRateLimiter();
 
 app.MapControllers();
 
-// Endpoint de verificação de integridade (Health Check)
 app.MapGet("/api/health", () => Results.Ok(new
 {
     status = "Healthy",

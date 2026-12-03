@@ -49,7 +49,9 @@ export function LojistaSidebar({
           <div className="lojista-sidebar-name" title={loja?.nomeFantasia || 'Minha Loja'}>
             {loja?.nomeFantasia || 'Minha Loja'}
           </div>
-          <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Loja Oficial</div>
+          <div style={{ fontSize: '0.72rem', color: loja?.ativa === false ? 'var(--warning-text)' : 'var(--text-muted)' }}>
+            {loja?.ativa === false ? 'Loja Desativada' : 'Loja Oficial'}
+          </div>
         </div>
         <Link to="/" className="lojista-sidebar-site-link">
           <span>Ver site</span>

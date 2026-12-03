@@ -1,10 +1,6 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react';
 import { Loader2, Search } from 'lucide-react';
 
-// ========================================================
-// LOGO & ÍCONES SVG
-// ========================================================
-
 import radarLogoWebp128 from '../assets/radarPecasLogo-128.webp';
 import radarLogoWebp256 from '../assets/radarPecasLogo-256.webp';
 import radarLogoPng128 from '../assets/radarPecasLogo-128.png';
@@ -203,10 +199,6 @@ export function AppleIcon({ size = 20 }: { size?: number }) {
     </svg>
   );
 }
-
-// ========================================================
-// COMPONENTES DE UI
-// ========================================================
 
 type ButtonVariant = 'primary' | 'ghost' | 'outline' | 'pill' | 'danger';
 

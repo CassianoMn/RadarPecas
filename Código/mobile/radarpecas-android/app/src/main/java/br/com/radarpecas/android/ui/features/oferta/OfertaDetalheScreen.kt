@@ -298,7 +298,6 @@ private fun OfertaHeroSection(
     val economia = (oferta.precoVenda - oferta.precoEfetivo).takeIf { oferta.promocaoAtiva && it > 0.01 }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        // Hero de imagem com badges sobrepostos
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -337,7 +336,6 @@ private fun OfertaHeroSection(
             }
         }
 
-        // Card principal de título, preço, economia e disponibilidade
         RadarCard(modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -398,7 +396,6 @@ private fun OfertaHeroSection(
                     }
                 }
 
-                // Indicador semântico de estoque
                 val quantidade = oferta.quantidadeEstoque
                 val (dotColor, stockText) = when {
                     quantidade <= 0 -> MaterialTheme.colorScheme.error to "Sem estoque no momento"

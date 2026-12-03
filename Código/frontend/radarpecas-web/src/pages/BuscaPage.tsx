@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { CSSProperties, FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Flame, MapPin, Search, SlidersHorizontal, X } from 'lucide-react';
 import { api } from '../lib/api';
@@ -6,6 +7,8 @@ import { formatMoneyBR } from '../lib/formatters';
 import { useActiveMoto } from '../context/useActiveMoto';
 import type { BuscaResultado, OfertaBuscaItem } from '../types';
 import { CheckIcon, ErrorState } from '../components/ui';
+import { VoiceSearchButton, VoiceSearchFeedback } from '../components/VoiceSearchButton';
+import { useVoiceSearch } from '../hooks/useVoiceSearch';
 import { FiltrosOfertas } from '../components/FiltrosOfertas';
 import type { DistanciaPill } from '../components/FiltrosOfertas';
 import { FilterSheet } from '../components/FilterSheet';
@@ -39,6 +42,8 @@ export function BuscaPage() {
   const distanciaPill = parseDistancia(searchParams.get('distancia'));
   const ordenacao = searchParams.get('ordenacao') || 'menor_distancia';
   const urlPage = parsePage(searchParams.get('page'));
+  const [termoDraft, setTermoDraft] = useState<{ base: string; value: string } | null>(null);
+  const inlineSearch = termoDraft && termoDraft.base === termo ? termoDraft.value : termo;
 
   // Slider de preço com estado local imediato + debounce de 250ms para URL/API
   const [precoSlider, setPrecoSlider] = useState<number>(precoMaximo);
@@ -83,7 +88,6 @@ export function BuscaPage() {
     [termo, apenasPromocoes, categoria, selectedMarcas, precoMaximo, distanciaPill, ordenacao, activeMoto, userCoords]
   );
 
-  // Atualiza URL sem poluir o histórico do navegador
   const updateUrlParams = useCallback(
     (mutator: (next: URLSearchParams) => void, resetPage = true) => {
       setSearchParams(
@@ -101,6 +105,25 @@ export function BuscaPage() {
     [setSearchParams]
   );
 
+  const applySearchTerm = useCallback(
+    (rawTerm: string) => {
+      const clean = rawTerm.trim();
+      setTermoDraft(null);
+      updateUrlParams((next) => {
+        if (clean) next.set('termo', clean);
+        else next.delete('termo');
+      });
+    },
+    [updateUrlParams]
+  );
+
+  const handleInlineSearchSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    applySearchTerm(inlineSearch);
+  };
+
+  const voice = useVoiceSearch({ onResult: applySearchTerm });
+
   // Debounce de 250ms ao arrastar o slider de preço
   useEffect(() => {
     if (precoSlider === precoMaximo) return undefined;
@@ -113,7 +136,6 @@ export function BuscaPage() {
     return () => window.clearTimeout(timer);
   }, [precoSlider, precoMaximo, updateUrlParams]);
 
-  // Obter localização do usuário para cálculo de distância
   const obterLocalizacaoNavegador = useCallback(() => {
     if (!navigator.geolocation) return;
     setSolicitandoLocalizacao(true);
@@ -135,7 +157,6 @@ export function BuscaPage() {
     obterLocalizacaoNavegador();
   }, [obterLocalizacaoNavegador]);
 
-  // Carregar categorias
   useEffect(() => {
     const controller = new AbortController();
     api<string[]>('/pecas/categorias', { signal: controller.signal })
@@ -151,7 +172,6 @@ export function BuscaPage() {
     return () => controller.abort();
   }, []);
 
-  // Executa busca (primeira carga, mudança de filtro ou paginação incremental)
   const executarBusca = useCallback(
     async (targetPage: number, append: boolean, overridePageSize?: number) => {
       abortRef.current?.abort();
@@ -212,7 +232,6 @@ export function BuscaPage() {
     [termo, categoria, activeMoto, apenasPromocoes, userCoords, distanciaPill, selectedMarcas, precoMaximo, ordenacao]
   );
 
-  // Dispara busca ao mudar filtros ou avançar página
   useEffect(() => {
     const filtersChanged = lastFetchedFilterKeyRef.current !== filterKey;
     if (filtersChanged) {
@@ -231,7 +250,6 @@ export function BuscaPage() {
     return () => abortRef.current?.abort();
   }, [filterKey, urlPage, executarBusca]);
 
-  // Restaura posição do scroll ao retornar para a mesma busca
   useEffect(() => {
     const storageKey = `radarpecas:scroll:${window.location.search}`;
     const saved = sessionStorage.getItem(storageKey);
@@ -262,7 +280,6 @@ export function BuscaPage() {
     }, false);
   }, [loading, loadingMore, hasMore, urlPage, updateUrlParams]);
 
-  // Sentinel de rolagem infinita com botão fallback
   useEffect(() => {
     const el = sentinelRef.current;
     if (!el || !hasMore || loading || loadingMore) return undefined;
@@ -302,7 +319,6 @@ export function BuscaPage() {
     });
   }
 
-  // Contagem de filtros ativos para o badge do botão mobile
   const activeFilterCount =
     (apenasPromocoes ? 1 : 0) +
     (categoria ? 1 : 0) +
@@ -344,14 +360,45 @@ export function BuscaPage() {
 
   return (
     <div className="search-layout">
-      {/* BARRA LATERAL DE FILTROS (Desktop) */}
       <aside className="search-sidebar">
         <FiltrosOfertas variant="sidebar" {...filtrosProps} />
       </aside>
 
-      {/* ÁREA PRINCIPAL COM OS RESULTADOS */}
       <div className="search-results-col">
-        {/* Barra sticky mobile: Filtros + Ordenação + Contagem */}
+        <div className="busca-inline-search-wrap">
+          <form
+            onSubmit={handleInlineSearchSubmit}
+            className="busca-inline-search-form"
+            role="search"
+          >
+            <span className="busca-inline-search-icon" aria-hidden="true">
+              <Search size={17} />
+            </span>
+            <input
+              type="search"
+              className="busca-inline-search-input"
+              aria-label="Refinar busca de peças"
+              placeholder="Buscar peças, marcas ou modelos..."
+              value={inlineSearch}
+              onChange={(e) =>
+                setTermoDraft({ base: termo, value: e.target.value })
+              }
+            />
+            <VoiceSearchButton
+              isSupported={voice.isSupported}
+              isListening={voice.isListening}
+              onClick={voice.toggle}
+              iconSize={17}
+            />
+          </form>
+          <VoiceSearchFeedback
+            isListening={voice.isListening}
+            transcript={voice.transcript}
+            error={voice.error}
+            onDismissError={voice.clearError}
+          />
+        </div>
+
         <div className="mobile-search-sticky">
           <div className="mobile-search-controls-row">
             <button
@@ -389,7 +436,6 @@ export function BuscaPage() {
             </span>
           </div>
 
-          {/* Chips removíveis dos filtros ativos */}
           {activeFilterCount > 0 && (
             <div className="mobile-active-chips-row">
               {apenasPromocoes && (
@@ -452,7 +498,6 @@ export function BuscaPage() {
           )}
         </div>
 
-        {/* Cabeçalho de Resultados (Desktop / Título) */}
         <div className="search-desktop-header">
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 2 }}>
@@ -592,8 +637,11 @@ export function BuscaPage() {
                     const showCompativel = Boolean(activeMoto && item.compativel);
 
                     return (
-                      <article key={item.estoqueId} className="product-card">
-                        {/* Foto do Produto com Badges sobrepostos */}
+                      <article
+                        key={item.estoqueId}
+                        className="product-card stagger-item"
+                        style={{ '--stagger-index': Math.min(index, 8) } as CSSProperties}
+                      >
                         <div className="product-card-img-wrap">
                           {showCompativel && (
                             <div className="badge-photo-topright">
@@ -612,7 +660,6 @@ export function BuscaPage() {
                           />
                         </div>
 
-                        {/* Corpo do Card */}
                         <div className="product-card-body">
                           <span style={{ fontFamily: 'var(--mono)', fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
                             {item.categoria}
@@ -622,7 +669,6 @@ export function BuscaPage() {
                             {item.nomePeca}
                           </h3>
 
-                          {/* Preço */}
                           <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, margin: '8px 0' }}>
                             <span className="price">{formatMoneyBR(item.precoEfetivo)}</span>
                             {item.precoPromocional && (
@@ -630,7 +676,6 @@ export function BuscaPage() {
                             )}
                           </div>
 
-                          {/* Loja & Distância calculada real */}
                           <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: '0 0 14px', display: 'flex', alignItems: 'center', gap: 5 }}>
                             <MapPin size={14} color="var(--primary)" style={{ flexShrink: 0 }} aria-hidden="true" />
                             <span>
@@ -639,7 +684,6 @@ export function BuscaPage() {
                             </span>
                           </p>
 
-                          {/* Ação */}
                           <div style={{ marginTop: 'auto' }}>
                             <Link
                               to={`/ofertas/${item.estoqueId}`}
@@ -665,7 +709,6 @@ export function BuscaPage() {
                 </div>
               )}
 
-              {/* Paginação incremental real + sentinel */}
               {hasMore && (
                 <div ref={sentinelRef} style={{ textAlign: 'center', marginTop: 32 }}>
                   <button
@@ -693,7 +736,6 @@ export function BuscaPage() {
         </div>
       </div>
 
-      {/* Bottom Sheet Mobile de Filtros */}
       <FilterSheet
         open={sheetOpen}
         onClose={() => setSheetOpen(false)}

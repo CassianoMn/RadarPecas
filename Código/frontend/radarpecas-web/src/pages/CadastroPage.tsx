@@ -146,15 +146,12 @@ export function CadastroPage() {
 
   return (
     <section className="auth-page-container">
-      {/* Cabeçalho */}
       <div className="auth-header-block">
         <h1 style={{ fontSize: '1.9rem', marginBottom: 4 }}>Crie sua conta</h1>
         <p style={{ fontSize: '0.95rem', margin: 0 }}>Junte-se à maior rede de peças e oficinas.</p>
       </div>
 
-      {/* Card de Cadastro */}
       <div className="auth-card-box">
-        {/* Toggle Sou Motociclista / Tenho uma Loja */}
         <div className="segmented-control" style={{ marginBottom: 20 }}>
           <button
             type="button"

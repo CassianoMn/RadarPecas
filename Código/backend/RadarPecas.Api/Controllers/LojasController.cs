@@ -123,8 +123,57 @@ public class LojasController : ControllerBase
         return Ok(result);
     }
 
+    [HttpPatch("{id:guid}/desativar")]
+    [Authorize(Roles = "LOJISTA")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DesativarLoja(Guid id)
+    {
+        var result = await _lojaService.DesativarLojaAsync(id, GetUserId());
+        if (!result.Success)
+        {
+            return this.ToFailureResult(result);
+        }
+        return Ok(result);
+    }
+
+    [HttpPatch("{id:guid}/reativar")]
+    [Authorize(Roles = "LOJISTA")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ReativarLoja(Guid id)
+    {
+        var result = await _lojaService.ReativarLojaAsync(id, GetUserId());
+        if (!result.Success)
+        {
+            return this.ToFailureResult(result);
+        }
+        return Ok(result);
+    }
+
+    [HttpDelete("{id:guid}")]
+    [Authorize(Roles = "LOJISTA")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ExcluirLoja(Guid id)
+    {
+        var result = await _lojaService.ExcluirLojaAsync(id, GetUserId());
+        if (!result.Success)
+        {
+            return this.ToFailureResult(result);
+        }
+        return Ok(result);
+    }
+
     [HttpGet("{id:guid}/estoque")]
     [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ListarEstoque(
         Guid id,
         [FromQuery] string? busca,
@@ -132,15 +181,28 @@ public class LojasController : ControllerBase
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10)
     {
-        var result = await _estoqueService.ListarEstoqueLojaAsync(id, busca, apenasPromocao, page, pageSize);
+        var userId = GetUserId();
+        Guid? solicitanteId = userId == Guid.Empty ? null : userId;
+        var result = await _estoqueService.ListarEstoqueLojaAsync(id, busca, apenasPromocao, page, pageSize, solicitanteId);
+        if (!result.Success)
+        {
+            return this.ToFailureResult(result);
+        }
         return Ok(result);
     }
 
     [HttpGet("{id:guid}/avaliacoes")]
     [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ObterAvaliacoes(Guid id)
     {
-        var result = await _avaliacaoService.ObterAvaliacoesLojaAsync(id);
+        var userId = GetUserId();
+        Guid? solicitanteId = userId == Guid.Empty ? null : userId;
+        var result = await _avaliacaoService.ObterAvaliacoesLojaAsync(id, solicitanteId);
+        if (!result.Success)
+        {
+            return this.ToFailureResult(result);
+        }
         return Ok(result);
     }
 

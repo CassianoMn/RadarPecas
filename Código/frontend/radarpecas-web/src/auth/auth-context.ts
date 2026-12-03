@@ -27,6 +27,7 @@ export interface AuthContextValue {
   registerMotociclista: (nome: string, email: string, senha: string) => Promise<User>;
   registerLojista: (input: RegisterLojistaInput) => Promise<User>;
   updateProfile: (input: UpdateProfileInput) => Promise<void>;
+  deleteAccount: (senhaAtual: string) => Promise<void>;
   refreshUser: () => Promise<void>;
   logout: () => void;
 }

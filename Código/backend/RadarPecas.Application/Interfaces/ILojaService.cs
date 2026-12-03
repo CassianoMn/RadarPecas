@@ -11,5 +11,8 @@ public interface ILojaService
     Task<ApiResponse<LojaResponse>> ObterLojaPorUsuarioIdAsync(Guid usuarioId, CancellationToken cancellationToken = default);
     Task<ApiResponse<LojaResponse>> CriarLojaAsync(Guid usuarioId, CreateLojaRequest request, CancellationToken cancellationToken = default);
     Task<ApiResponse<LojaResponse>> AtualizarLojaAsync(Guid id, UpdateLojaRequest request, Guid usuarioId, CancellationToken cancellationToken = default);
+    Task<ApiResponse<LojaResponse>> DesativarLojaAsync(Guid id, Guid usuarioId, CancellationToken cancellationToken = default);
+    Task<ApiResponse<LojaResponse>> ReativarLojaAsync(Guid id, Guid usuarioId, CancellationToken cancellationToken = default);
+    Task<ApiResponse<bool>> ExcluirLojaAsync(Guid id, Guid usuarioId, CancellationToken cancellationToken = default);
     Task<ApiResponse<DashboardLojistaResponse>> ObterDashboardLojistaAsync(Guid lojaId, Guid usuarioId, CancellationToken cancellationToken = default);
 }

@@ -161,6 +161,28 @@ class AuthViewModel(
         }
     }
 
+    fun excluirConta(senhaAtual: String, onSuccess: () -> Unit = {}) {
+        val userId = authRepository.session.value?.userId ?: return
+        if (_uiState.value.isSubmitting || _uiState.value.isLoadingProfile) return
+        iniciarEnvio()
+        submitJob = viewModelScope.launch {
+            when (val result = authRepository.deleteAccount(senhaAtual)) {
+                is ApiResult.Success -> {
+                    profileJob?.cancel()
+                    _uiState.value = AuthUiState(feedbackMessage = "Conta excluída com sucesso.")
+                    onSuccess()
+                }
+                is ApiResult.Error -> {
+                    if (authRepository.session.value?.userId != userId) {
+                        _uiState.update { it.copy(isSubmitting = false) }
+                    } else {
+                        _uiState.update { it.copy(isSubmitting = false, errorMessage = result.message) }
+                    }
+                }
+            }
+        }
+    }
+
     fun logout() {
         submitJob?.cancel()
         profileJob?.cancel()

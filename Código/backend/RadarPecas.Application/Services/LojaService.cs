@@ -177,11 +177,19 @@ public class LojaService : ILojaService
         DistanciaKm = row.DistanciaDouble.HasValue ? Math.Round((decimal)row.DistanciaDouble.Value, 2) : null
     };
 
-    public async Task<ApiResponse<LojaResponse>> ObterLojaPorIdAsync(Guid id, decimal? userLat = null, decimal? userLon = null, CancellationToken cancellationToken = default)
+    public Task<ApiResponse<LojaResponse>> ObterLojaPorIdAsync(Guid id, decimal? userLat = null, decimal? userLon = null, CancellationToken cancellationToken = default) =>
+        ObterLojaResponsePorIdAsync(id, userLat, userLon, incluirInativas: false, cancellationToken);
+
+    private async Task<ApiResponse<LojaResponse>> ObterLojaResponsePorIdAsync(
+        Guid id,
+        decimal? userLat,
+        decimal? userLon,
+        bool incluirInativas,
+        CancellationToken cancellationToken)
     {
         var l = await _context.Lojas
             .AsNoTracking()
-            .Where(x => x.Id == id)
+            .Where(x => x.Id == id && (incluirInativas || x.Ativa))
             .Select(x => new
             {
                 x.Id,
@@ -241,6 +249,7 @@ public class LojaService : ILojaService
         var l = await _context.Lojas
             .AsNoTracking()
             .Where(x => x.UsuarioId == usuarioId)
+            .OrderByDescending(x => x.Ativa)
             .Select(x => new
             {
                 x.Id,
@@ -369,7 +378,7 @@ public class LojaService : ILojaService
         await _context.Lojas.AddAsync(loja, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
 
-        return await ObterLojaPorIdAsync(loja.Id, null, null, cancellationToken);
+        return await ObterLojaResponsePorIdAsync(loja.Id, null, null, incluirInativas: true, cancellationToken);
     }
 
     public async Task<ApiResponse<LojaResponse>> AtualizarLojaAsync(Guid id, UpdateLojaRequest request, Guid usuarioId, CancellationToken cancellationToken = default)
@@ -465,7 +474,108 @@ public class LojaService : ILojaService
 
         await _context.SaveChangesAsync(cancellationToken);
 
-        return await ObterLojaPorIdAsync(loja.Id, null, null, cancellationToken);
+        return await ObterLojaResponsePorIdAsync(loja.Id, null, null, incluirInativas: true, cancellationToken);
+    }
+
+    public async Task<ApiResponse<LojaResponse>> DesativarLojaAsync(Guid id, Guid usuarioId, CancellationToken cancellationToken = default)
+    {
+        var loja = await _context.Lojas.FirstOrDefaultAsync(l => l.Id == id, cancellationToken);
+        if (loja == null)
+        {
+            return ApiResponse<LojaResponse>.Fail("Loja não encontrada.");
+        }
+
+        if (loja.UsuarioId != usuarioId)
+        {
+            return ApiResponse<LojaResponse>.Fail("Acesso negado: esta loja pertence a outro lojista.");
+        }
+
+        loja.Ativa = false;
+        await _context.SaveChangesAsync(cancellationToken);
+
+        var atualizado = await ObterLojaResponsePorIdAsync(loja.Id, null, null, incluirInativas: true, cancellationToken);
+        if (!atualizado.Success || atualizado.Data == null)
+        {
+            return atualizado;
+        }
+
+        return ApiResponse<LojaResponse>.Ok(atualizado.Data, "Loja desativada com sucesso. Ela não será mais exibida nas buscas públicas.");
+    }
+
+    public async Task<ApiResponse<LojaResponse>> ReativarLojaAsync(Guid id, Guid usuarioId, CancellationToken cancellationToken = default)
+    {
+        var loja = await _context.Lojas.FirstOrDefaultAsync(l => l.Id == id, cancellationToken);
+        if (loja == null)
+        {
+            return ApiResponse<LojaResponse>.Fail("Loja não encontrada.");
+        }
+
+        if (loja.UsuarioId != usuarioId)
+        {
+            return ApiResponse<LojaResponse>.Fail("Acesso negado: esta loja pertence a outro lojista.");
+        }
+
+        loja.Ativa = true;
+        await _context.SaveChangesAsync(cancellationToken);
+
+        var atualizado = await ObterLojaResponsePorIdAsync(loja.Id, null, null, incluirInativas: true, cancellationToken);
+        if (!atualizado.Success || atualizado.Data == null)
+        {
+            return atualizado;
+        }
+
+        return ApiResponse<LojaResponse>.Ok(atualizado.Data, "Loja reativada com sucesso.");
+    }
+
+    public async Task<ApiResponse<bool>> ExcluirLojaAsync(Guid id, Guid usuarioId, CancellationToken cancellationToken = default)
+    {
+        var loja = await _context.Lojas.FirstOrDefaultAsync(l => l.Id == id, cancellationToken);
+        if (loja == null)
+        {
+            return ApiResponse<bool>.Fail("Loja não encontrada.");
+        }
+
+        if (loja.UsuarioId != usuarioId)
+        {
+            return ApiResponse<bool>.Fail("Acesso negado: esta loja pertence a outro lojista.");
+        }
+
+        // Remove explicitamente dependências para garantir consistência tanto no PostgreSQL quanto no InMemory.
+        await _context.ExecuteInTransactionAsync(async ct =>
+        {
+            var estoques = await _context.EstoqueLojas
+                .Where(e => e.LojaId == id)
+                .ToListAsync(ct);
+
+            if (estoques.Count > 0)
+            {
+                var estoqueIds = estoques.Select(e => e.Id).ToList();
+                var estatisticas = await _context.EstatisticasOferta
+                    .Where(s => estoqueIds.Contains(s.EstoqueLojaId))
+                    .ToListAsync(ct);
+
+                if (estatisticas.Count > 0)
+                {
+                    _context.EstatisticasOferta.RemoveRange(estatisticas);
+                }
+
+                _context.EstoqueLojas.RemoveRange(estoques);
+            }
+
+            var avaliacoes = await _context.AvaliacoesLoja
+                .Where(a => a.LojaId == id)
+                .ToListAsync(ct);
+
+            if (avaliacoes.Count > 0)
+            {
+                _context.AvaliacoesLoja.RemoveRange(avaliacoes);
+            }
+
+            _context.Lojas.Remove(loja);
+            await _context.SaveChangesAsync(ct);
+        }, cancellationToken);
+
+        return ApiResponse<bool>.Ok(true, "Loja excluída permanentemente com sucesso.");
     }
 
     public async Task<ApiResponse<DashboardLojistaResponse>> ObterDashboardLojistaAsync(Guid lojaId, Guid usuarioId, CancellationToken cancellationToken = default)
@@ -496,7 +606,6 @@ public class LojaService : ILojaService
         var hoje = DateOnly.FromDateTime(DateTime.UtcNow);
         var limite24h = hoje.AddDays(-1);
 
-        // KPIs agregados do estoque diretamente no banco
         var resumoEstoque = await _context.EstoqueLojas
             .AsNoTracking()
             .Where(e => e.LojaId == lojaId)
@@ -517,7 +626,6 @@ public class LojaService : ILojaService
         var totalEstoqueBaixo = resumoEstoque?.TotalEstoqueBaixo ?? 0;
         var totalOfertasAtivas = resumoEstoque?.TotalOfertasAtivas ?? 0;
 
-        // Métricas agregadas no banco
         var resumoStats = await _context.EstatisticasOferta
             .AsNoTracking()
             .Where(s => s.EstoqueLoja != null && s.EstoqueLoja.LojaId == lojaId)
@@ -541,7 +649,6 @@ public class LojaService : ILojaService
         var totalAvaliacoes = lojaInfo.TotalAvaliacoes;
         var mediaAvaliacao = Math.Round(lojaInfo.MediaAvaliacao, 1);
 
-        // Itens críticos (projeção direta)
         var criticosRaw = await _context.EstoqueLojas
             .AsNoTracking()
             .Where(e => e.LojaId == lojaId && e.QuantidadeEstoque <= e.AlertaEstoqueMinimo)
@@ -592,7 +699,6 @@ public class LojaService : ILojaService
             };
         }).ToList();
 
-        // Top 5 ofertas mais acessadas da loja (agregação e Take(5) no banco)
         var maisAcessadas = await _context.EstoqueLojas
             .AsNoTracking()
             .Where(e => e.LojaId == lojaId)
@@ -620,7 +726,6 @@ public class LojaService : ILojaService
             })
             .ToListAsync(cancellationToken);
 
-        // Top 12 peças mais procuradas no Radar (ranking e Take(12) no banco)
         var topPecas = await _context.Pecas
             .AsNoTracking()
             .Select(p => new

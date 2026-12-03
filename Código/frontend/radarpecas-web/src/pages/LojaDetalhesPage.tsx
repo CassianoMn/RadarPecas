@@ -18,21 +18,17 @@ export function LojaDetalhesPage() {
   const [loadingLoja, setLoadingLoja] = useState(true);
   const [errorLoja, setErrorLoja] = useState('');
 
-  // Aba ativa: 'estoque' ou 'avaliacoes'
   const [tab, setTab] = useState<'estoque' | 'avaliacoes'>('estoque');
 
-  // Estados do Estoque
   const [estoque, setEstoque] = useState<PagedResult<EstoqueItem> | null>(null);
   const [loadingEstoque, setLoadingEstoque] = useState(false);
   const [buscaEstoque, setBuscaEstoque] = useState('');
   const [apenasPromocao, setApenasPromocao] = useState(false);
   const [pageEstoque, setPageEstoque] = useState(1);
 
-  // Estados de Avaliações
   const [avaliacoesResumo, setAvaliacoesResumo] = useState<AvaliacoesResumo | null>(null);
   const [loadingAvaliacoes, setLoadingAvaliacoes] = useState(false);
 
-  // Formulário de Nova Avaliação
   const [showAvaliarForm, setShowAvaliarForm] = useState(false);
   const [nota, setNota] = useState(5);
   const [comentario, setComentario] = useState('');
@@ -41,7 +37,6 @@ export function LojaDetalhesPage() {
   const [erroAvaliacao, setErroAvaliacao] = useState('');
   const [sucessoAvaliacao, setSucessoAvaliacao] = useState(false);
 
-  // Carregar dados da loja
   useEffect(() => {
     if (!id) return;
     const controller = new AbortController();
@@ -60,7 +55,6 @@ export function LojaDetalhesPage() {
     return () => controller.abort();
   }, [id]);
 
-  // Carregar estoque quando a aba 'estoque' estiver ativa ou filtros mudarem
   useEffect(() => {
     if (!id || tab !== 'estoque') return;
     const controller = new AbortController();
@@ -81,7 +75,6 @@ export function LojaDetalhesPage() {
     return () => controller.abort();
   }, [id, tab, buscaEstoque, apenasPromocao, pageEstoque]);
 
-  // Carregar avaliações quando a aba 'avaliacoes' estiver ativa
   const carregarAvaliacoes = useCallback(async () => {
     if (!id) return;
     setLoadingAvaliacoes(true);
@@ -148,7 +141,6 @@ export function LojaDetalhesPage() {
 
   return (
     <section>
-      {/* Breadcrumb */}
       <nav className="breadcrumb" aria-label="Navegação estrutural">
         <Link to="/" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>
           Explorar
@@ -157,7 +149,6 @@ export function LojaDetalhesPage() {
         / <span style={{ color: 'var(--text)' }}>{loja.nomeFantasia}</span>
       </nav>
 
-      {/* Cabeçalho do Perfil da Loja */}
       <div
         className="card"
         style={{
@@ -222,7 +213,6 @@ export function LojaDetalhesPage() {
           </div>
         </div>
 
-        {/* Informações de contato e horários */}
         <div
           style={{
             display: 'grid',
@@ -260,7 +250,6 @@ export function LojaDetalhesPage() {
           )}
         </div>
 
-        {/* Galeria de Fotos */}
         {loja.galeriaFotosUrls && loja.galeriaFotosUrls.length > 0 && (
           <div>
             <span style={{ fontSize: '0.8rem', fontFamily: 'var(--mono)', textTransform: 'uppercase', color: 'var(--text-muted)' }}>
@@ -289,7 +278,6 @@ export function LojaDetalhesPage() {
         )}
       </div>
 
-      {/* Abas: Estoque da Loja & Avaliações */}
       <div style={{ display: 'flex', gap: 8, borderBottom: '2px solid var(--border)', marginBottom: 20 }}>
         <button
           type="button"
@@ -328,10 +316,8 @@ export function LojaDetalhesPage() {
         </button>
       </div>
 
-      {/* Conteúdo da Aba de Estoque */}
       {tab === 'estoque' && (
         <div>
-          {/* Filtros dentro do estoque */}
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', marginBottom: 16 }}>
             <input
               type="search"
@@ -429,7 +415,6 @@ export function LojaDetalhesPage() {
             </div>
           )}
 
-          {/* Paginação do Estoque */}
           {!loadingEstoque && estoque && estoque.totalPages > 1 && (
             <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 12, marginTop: 24 }}>
               <Button
@@ -458,14 +443,12 @@ export function LojaDetalhesPage() {
         </div>
       )}
 
-      {/* Conteúdo da Aba de Avaliações */}
       {tab === 'avaliacoes' && (
         <div>
           {loadingAvaliacoes && <Loading text="Carregando avaliações da loja..." />}
 
           {!loadingAvaliacoes && (
             <>
-              {/* Resumo Estatístico das Avaliações */}
               <div
                 className="card"
                 style={{
@@ -512,7 +495,6 @@ export function LojaDetalhesPage() {
                 </div>
               </div>
 
-              {/* Mensagem de sucesso de avaliação */}
               {sucessoAvaliacao && (
                 <div style={{ padding: '12px 16px', background: 'var(--success-bg)', border: '1px solid var(--success-border)', borderRadius: 'var(--radius)', color: 'var(--success-text)', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
                   <Check size={16} style={{ flexShrink: 0 }} aria-hidden="true" />
@@ -520,7 +502,6 @@ export function LojaDetalhesPage() {
                 </div>
               )}
 
-              {/* Formulário de Avaliação */}
               {showAvaliarForm && (
                 <div className="card" style={{ marginBottom: 20, border: '2px solid var(--primary)' }}>
                   <h3>Avaliar {loja.nomeFantasia}</h3>
@@ -591,7 +572,6 @@ export function LojaDetalhesPage() {
                 </div>
               )}
 
-              {/* Lista de Avaliações */}
               {avaliacoesResumo && avaliacoesResumo.avaliacoes.length === 0 ? (
                 <EmptyState text="Nenhuma avaliação para esta loja ainda. Seja o primeiro a avaliar!" />
               ) : (

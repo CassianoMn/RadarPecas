@@ -10,13 +10,14 @@ public class EstatisticaServiceTests
     public async Task RegistrarVisualizacaoAsync_IncrementaPorDiaSemAlterarHistorico()
     {
         await using var banco = BancoEmMemoria.Criar();
-        var estoque = new EstoqueLoja { PrecoVenda = 100m };
+        var loja = new Loja { NomeFantasia = "Oficina Ativa", Ativa = true };
+        var estoque = new EstoqueLoja { LojaId = loja.Id, PrecoVenda = 100m };
         var dataAnterior = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-2);
         var historico = new EstatisticaOferta
         {
             EstoqueLojaId = estoque.Id, DataRegistro = dataAnterior, Visualizacoes = 5, Cliques = 2
         };
-        banco.AddRange(estoque, historico);
+        banco.AddRange(loja, estoque, historico);
         await banco.SaveChangesAsync();
         var servico = new EstatisticaService(banco);
 
@@ -44,8 +45,9 @@ public class EstatisticaServiceTests
     public async Task RegistrarCliqueAsync_IncrementaCliquesEContaApenasUmaVisualizacaoPorDia()
     {
         await using var banco = BancoEmMemoria.Criar();
-        var estoque = new EstoqueLoja { PrecoVenda = 100m };
-        banco.EstoqueLojas.Add(estoque);
+        var loja = new Loja { NomeFantasia = "Oficina Ativa", Ativa = true };
+        var estoque = new EstoqueLoja { LojaId = loja.Id, PrecoVenda = 100m };
+        banco.AddRange(loja, estoque);
         await banco.SaveChangesAsync();
         var servico = new EstatisticaService(banco);
 
@@ -74,6 +76,22 @@ public class EstatisticaServiceTests
 
         await servico.RegistrarVisualizacaoAsync(idInexistente);
         await servico.RegistrarCliqueAsync(idInexistente);
+
+        Assert.Empty(await banco.EstatisticasOferta.ToListAsync());
+    }
+
+    [Fact]
+    public async Task OfertaDeLojaDesativada_NaoGeraRegistroDeVisualizacaoOuClique()
+    {
+        await using var banco = BancoEmMemoria.Criar();
+        var lojaInativa = new Loja { NomeFantasia = "Oficina Pausada", Ativa = false };
+        var estoque = new EstoqueLoja { LojaId = lojaInativa.Id, PrecoVenda = 100m };
+        banco.AddRange(lojaInativa, estoque);
+        await banco.SaveChangesAsync();
+        var servico = new EstatisticaService(banco);
+
+        await servico.RegistrarVisualizacaoAsync(estoque.Id);
+        await servico.RegistrarCliqueAsync(estoque.Id);
 
         Assert.Empty(await banco.EstatisticasOferta.ToListAsync());
     }

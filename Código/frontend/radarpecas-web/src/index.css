@@ -1,5 +1,6 @@
 @import './styles/tokens.css';
 @import './styles/base.css';
 @import './styles/lojista.css';
+@import './styles/animations.css';
 @import './styles/responsive.css';
 @import './styles/theme-selector.css';

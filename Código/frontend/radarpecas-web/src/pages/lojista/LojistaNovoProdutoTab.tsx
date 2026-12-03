@@ -164,7 +164,6 @@ export function LojistaNovoProdutoTab({
               </div>
             </div>
 
-            {/* Compatibilidade de Motos */}
             <div className="card lojista-card lojista-section-card">
               <div
                 style={{
@@ -238,7 +237,6 @@ export function LojistaNovoProdutoTab({
             </div>
           </div>
 
-          {/* Coluna Direita: Imagem + Estoque e Preço */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
             <div className="card lojista-card lojista-section-card">
               <h3 style={{ marginTop: 0, marginBottom: 14, fontSize: '1rem', color: 'var(--text)' }}>

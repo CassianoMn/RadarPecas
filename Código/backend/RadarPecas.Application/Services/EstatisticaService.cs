@@ -14,8 +14,8 @@ public class EstatisticaService : IEstatisticaService
 
     public async Task RegistrarVisualizacaoAsync(Guid estoqueId, CancellationToken cancellationToken = default)
     {
-        // Id inválido: no-op (comportamento anterior).
-        if (!await _context.EstoqueLojas.AnyAsync(e => e.Id == estoqueId, cancellationToken)) return;
+        // Id inválido ou oferta de loja desativada: no-op.
+        if (!await _context.EstoqueLojas.AnyAsync(e => e.Id == estoqueId && e.Loja != null && e.Loja.Ativa, cancellationToken)) return;
 
         if (_context.IsRelationalDatabase)
         {
@@ -35,7 +35,7 @@ public class EstatisticaService : IEstatisticaService
 
     public async Task RegistrarCliqueAsync(Guid estoqueId, CancellationToken cancellationToken = default)
     {
-        if (!await _context.EstoqueLojas.AnyAsync(e => e.Id == estoqueId, cancellationToken)) return;
+        if (!await _context.EstoqueLojas.AnyAsync(e => e.Id == estoqueId && e.Loja != null && e.Loja.Ativa, cancellationToken)) return;
 
         if (_context.IsRelationalDatabase)
         {

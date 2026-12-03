@@ -30,5 +30,5 @@ Este documento registra as medidas técnicas adotadas no RadarPeças em alinhame
 ## 3. Direitos do Titular no MVP Atual
 
 - **Acesso e Retificação:** o titular visualiza e edita seus dados em `/perfil` (motociclista) e `/lojista` -> *Perfil da Loja* (lojista).
-- **Eliminação de Preferências e Veículos:** remoção unitária de motocicletas na Garagem Virtual e limpeza imediata de sessão/tokens ao clicar em "Sair".
-- **Evolução Recomendada Pós-TCC:** adicionar endpoint dedicado de autoexclusão completa da conta (`DELETE /api/auth/me`) com confirmação de senha atual e anonimização opcional de comentários publicados.
+- **Eliminação de Conta e Preferências (Art. 18, VI):** o titular pode excluir definitivamente sua conta via `DELETE /api/auth/profile` (em `/perfil` na web e no app Android) mediante confirmação da senha atual, removendo em cascata perfil, garagem virtual, avaliações e loja/estoque/métricas vinculados e invalidando tokens JWT imediatamente; o lojista também pode pausar (`PATCH /api/lojas/{id}/desativar`) ou excluir (`DELETE /api/lojas/{id}`) apenas sua loja.
+- **Limpeza Local de Sessão:** remoção unitária de motocicletas na Garagem Virtual e limpeza imediata de sessão/tokens ao clicar em "Sair" ou após exclusão da conta.

@@ -16,7 +16,6 @@ public class Loja
     public string[]? GaleriaFotosUrls { get; set; } // TEXT[]
     public bool Ativa { get; set; } = true;
 
-    // Relacionamentos
     public virtual Usuario? Usuario { get; set; }
     public virtual ICollection<EstoqueLoja> Estoques { get; set; } = new List<EstoqueLoja>();
     public virtual ICollection<AvaliacaoLoja> Avaliacoes { get; set; } = new List<AvaliacaoLoja>();

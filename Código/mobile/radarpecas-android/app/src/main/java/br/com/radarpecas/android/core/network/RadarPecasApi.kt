@@ -4,6 +4,8 @@ import retrofit2.Call
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.HTTP
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
@@ -18,7 +20,6 @@ interface RadarPecasApi {
     @GET("health")
     suspend fun health(): HealthResponse
 
-    // Auth
     @POST("auth/login")
     suspend fun login(@Body request: LoginRequest): ApiResponse<LoginResponse>
 
@@ -37,7 +38,9 @@ interface RadarPecasApi {
     @PUT("auth/profile")
     suspend fun updateProfile(@Body request: UpdateProfileRequest): ApiResponse<UserProfileDto>
 
-    // Lojas
+    @HTTP(method = "DELETE", path = "auth/profile", hasBody = true)
+    suspend fun deleteAccount(@Body request: DeleteAccountRequest): ApiResponse<Boolean>
+
     @GET("lojas/minha-loja")
     suspend fun obterMinhaLoja(): ApiResponse<LojaDto>
 
@@ -49,6 +52,15 @@ interface RadarPecasApi {
         @Path("id") lojaId: String,
         @Body request: UpdateLojaRequest,
     ): ApiResponse<LojaDto>
+
+    @PATCH("lojas/{id}/desativar")
+    suspend fun desativarLoja(@Path("id") lojaId: String): ApiResponse<LojaDto>
+
+    @PATCH("lojas/{id}/reativar")
+    suspend fun reativarLoja(@Path("id") lojaId: String): ApiResponse<LojaDto>
+
+    @DELETE("lojas/{id}")
+    suspend fun excluirLoja(@Path("id") lojaId: String): ApiResponse<Boolean>
 
     @GET("lojas/{id}/dashboard")
     suspend fun obterDashboardLojista(@Path("id") lojaId: String): ApiResponse<DashboardLojistaDto>
@@ -97,7 +109,6 @@ interface RadarPecasApi {
         @Body request: CriarAvaliacaoRequest,
     ): ApiResponse<AvaliacaoDto>
 
-    // Busca & Ofertas
     @GET("busca")
     suspend fun buscarOfertas(
         @Query("termo") termo: String? = null,
@@ -133,7 +144,6 @@ interface RadarPecasApi {
     @GET("pecas/categorias")
     suspend fun listarCategorias(): ApiResponse<List<String>>
 
-    // Estoque & Peças (Lojista)
     @POST("estoque")
     suspend fun adicionarEstoque(@Body request: CreateEstoqueRequest): ApiResponse<EstoqueItemDto>
 
@@ -173,7 +183,6 @@ interface RadarPecasApi {
         @Body request: UpdatePecaRequest,
     ): ApiResponse<PecaDto>
 
-    // Garagem & Modelos
     @GET("garagem")
     suspend fun listarGaragem(): ApiResponse<List<GaragemItemDto>>
 
@@ -204,7 +213,6 @@ interface RadarPecasApi {
     @POST("modelos-moto")
     suspend fun criarModelo(@Body request: CreateModeloMotoRequest): ApiResponse<ModeloMotoDto>
 
-    // Geocoding
     @GET("geocoding/sugestoes")
     suspend fun sugerirEnderecos(
         @Query("query") query: String,

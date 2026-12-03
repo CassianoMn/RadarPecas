@@ -30,10 +30,8 @@ public class CompatibilidadeServiceTests
     [InlineData(2020, null, null, true)]  // Sem limites
     public void ValidarAnoModelo_DeveRetornarResultadoEsperado(int anoFabricacao, int? anoInicio, int? anoFim, bool esperado)
     {
-        // Act
         var resultado = _service.ValidarAnoModelo(anoFabricacao, anoInicio, anoFim);
 
-        // Assert
         Assert.Equal(esperado, resultado);
     }
 

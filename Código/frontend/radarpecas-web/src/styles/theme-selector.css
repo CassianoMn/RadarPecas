@@ -1,7 +1,3 @@
-/* ========================================================
-   SELETOR DE TEMA (Sistema / Claro / Escuro)
-   ======================================================== */
-
 .theme-selector {
   position: relative;
   display: inline-flex;

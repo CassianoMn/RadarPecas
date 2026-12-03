@@ -132,7 +132,6 @@ fun WelcomeScreen(
             .background(bgBrush)
             .padding(horizontal = 20.dp, vertical = 14.dp),
     ) {
-        // Topo: marca + botão Pular (ou Fechar no modo revisão)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -174,7 +173,6 @@ fun WelcomeScreen(
             }
         }
 
-        // Pager interativo com efeito sutil de parallax / escala
         HorizontalPager(
             state = pagerState,
             modifier = Modifier
@@ -252,7 +250,6 @@ fun WelcomeScreen(
             }
         }
 
-        // Indicador animado de páginas
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -287,7 +284,6 @@ fun WelcomeScreen(
             }
         }
 
-        // Área inferior de ações (transição suave para o funil de Login / Cadastro)
         AnimatedContent(
             targetState = isLastPage,
             transitionSpec = {
@@ -423,7 +419,6 @@ private fun RadarDiscoveryArtwork() {
             val maxR = size.minDimension * 0.48f
             val baseR = size.minDimension * 0.16f
 
-            // Anéis estáticos sutis de radar
             listOf(0.55f, 0.78f, 0.98f).forEach { factor ->
                 drawCircle(
                     color = ringColor.copy(alpha = 0.10f),
@@ -432,7 +427,6 @@ private fun RadarDiscoveryArtwork() {
                 )
             }
 
-            // Ondas pulsantes
             listOf(pulseA, pulseB).forEach { p ->
                 val radius = baseR + (maxR - baseR) * p
                 val alpha = (1f - p) * 0.35f

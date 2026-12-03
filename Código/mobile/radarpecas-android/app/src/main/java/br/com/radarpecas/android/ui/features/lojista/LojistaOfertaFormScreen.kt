@@ -218,7 +218,6 @@ fun LojistaOfertaFormScreen(
                     .padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                // Card 1: Produto em oferta
                 RadarCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -270,7 +269,6 @@ fun LojistaOfertaFormScreen(
                     }
                 }
 
-                // Card 2: Desconto e Preço Promocional
                 RadarCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -332,7 +330,6 @@ fun LojistaOfertaFormScreen(
                     }
                 }
 
-                // Card 3: Vigência
                 RadarCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -374,7 +371,6 @@ fun LojistaOfertaFormScreen(
                     }
                 }
 
-                // Card 4: Prévia
                 RadarCard(
                     modifier = Modifier.fillMaxWidth(),
                     containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),

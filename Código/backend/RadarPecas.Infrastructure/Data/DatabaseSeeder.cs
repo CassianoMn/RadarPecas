@@ -29,10 +29,8 @@ public static class DatabaseSeeder
     {
         try
         {
-            // 1. Seed incremental de Modelos de Motocicletas
             var modelosCatalogo = new (string Marca, string Modelo, int? AnoInicio, int? AnoFim)[]
             {
-                // Honda
                 ("Honda", "CG 125", 1976, 2018),
                 ("Honda", "CG 150 Titan", 2004, 2015),
                 ("Honda", "CG 150 Fan", 2009, 2015),
@@ -56,7 +54,6 @@ public static class DatabaseSeeder
                 ("Honda", "PCX 160", 2022, null),
                 ("Honda", "ADV 150", 2021, null),
 
-                // Yamaha
                 ("Yamaha", "YBR 125", 2000, 2008),
                 ("Yamaha", "Factor 125i", 2017, null),
                 ("Yamaha", "Factor 150", 2016, null),
@@ -73,28 +70,24 @@ public static class DatabaseSeeder
                 ("Yamaha", "MT-07", 2015, null),
                 ("Yamaha", "YZF-R3", 2016, null),
 
-                // Suzuki
                 ("Suzuki", "Intruder 125", 2002, 2016),
                 ("Suzuki", "Yes 125", 2005, 2016),
                 ("Suzuki", "Burgman 125", 2005, 2019),
                 ("Suzuki", "GSX-S750", 2018, null),
                 ("Suzuki", "V-Strom 650", 2012, null),
 
-                // Kawasaki
                 ("Kawasaki", "Ninja 300", 2013, 2018),
                 ("Kawasaki", "Ninja 400", 2019, null),
                 ("Kawasaki", "Z400", 2020, null),
                 ("Kawasaki", "Versys-X 300", 2018, null),
                 ("Kawasaki", "Z650", 2018, null),
 
-                // Shineray
                 ("Shineray", "XY 50", 2010, null),
                 ("Shineray", "Jet 50", 2013, null),
                 ("Shineray", "Jet 125", 2018, null),
                 ("Shineray", "Worker 125", 2021, null),
                 ("Shineray", "SHI 175", 2023, null),
 
-                // Haojue
                 ("Haojue", "DK 150", 2018, null),
                 ("Haojue", "DK 160", 2022, null),
                 ("Haojue", "DR 160", 2020, null),
@@ -102,39 +95,33 @@ public static class DatabaseSeeder
                 ("Haojue", "NK 150", 2022, null),
                 ("Haojue", "Master Ride 150", 2022, null),
 
-                // Dafra
                 ("Dafra", "Apache RTR 200", 2019, null),
                 ("Dafra", "NH 190", 2020, null),
                 ("Dafra", "Citycom 300i", 2011, null),
                 ("Dafra", "Cruisym 150", 2021, null),
 
-                // Royal Enfield
                 ("Royal Enfield", "Classic 350", 2022, null),
                 ("Royal Enfield", "Meteor 350", 2021, null),
                 ("Royal Enfield", "Hunter 350", 2023, null),
                 ("Royal Enfield", "Himalayan 411", 2019, null),
                 ("Royal Enfield", "Interceptor 650", 2020, null),
 
-                // BMW
                 ("BMW", "G 310 R", 2017, null),
                 ("BMW", "G 310 GS", 2018, null),
                 ("BMW", "F 750 GS", 2019, null),
                 ("BMW", "F 850 GS", 2019, null),
                 ("BMW", "R 1250 GS", 2019, null),
 
-                // Triumph
                 ("Triumph", "Tiger 660", 2022, null),
                 ("Triumph", "Tiger 900", 2020, null),
                 ("Triumph", "Street Triple 765", 2018, null),
                 ("Triumph", "Speed 400", 2024, null),
                 ("Triumph", "Scrambler 400 X", 2024, null),
 
-                // Bajaj
                 ("Bajaj", "Dominar 160", 2022, null),
                 ("Bajaj", "Dominar 200", 2022, null),
                 ("Bajaj", "Dominar 400", 2022, null),
 
-                // Ducati
                 ("Ducati", "Monster", 2010, null),
                 ("Ducati", "Scrambler", 2015, null),
                 ("Ducati", "Multistrada", 2012, null)
@@ -191,7 +178,6 @@ public static class DatabaseSeeder
                 }
             });
 
-            // 2. Seed de Peças do Catálogo
             if (!await context.Pecas.AnyAsync())
             {
                 logger.LogInformation("Iniciando seed do Catálogo de Peças...");
@@ -304,7 +290,6 @@ public static class DatabaseSeeder
                 logger.LogInformation("Peças cadastradas com sucesso.");
             }
 
-            // 3. Seed de Compatibilidade Peca x Modelo Moto
             if (!await context.CompatibilidadesPecaMoto.AnyAsync())
             {
                 logger.LogInformation("Vinculando compatibilidades de peças e modelos...");
@@ -337,54 +322,44 @@ public static class DatabaseSeeder
                     }
                 }
 
-                // Vela
                 AddComp(vela, cg160Titan);
                 AddComp(vela, cg160Fan);
                 AddComp(vela, bros160);
                 AddComp(vela, factor150);
 
-                // Pastilha Cobreq
                 AddComp(pastilha, cg160Titan);
                 AddComp(pastilha, cg160Fan);
                 AddComp(pastilha, cb300f);
                 AddComp(pastilha, fazer250);
 
-                // Filtro de Óleo
                 AddComp(filtroOleo, fazer250);
                 AddComp(filtroOleo, cb300f);
 
-                // Kit Relação
                 AddComp(kitRelacao, cg160Titan);
                 AddComp(kitRelacao, cg160Fan);
 
-                // Pneu 90/90-18
                 AddComp(pneu, cg160Titan);
                 AddComp(pneu, cg160Fan);
                 AddComp(pneu, factor150);
 
-                // Bateria
                 AddComp(bateria, cg160Titan);
                 AddComp(bateria, cg160Fan);
                 AddComp(bateria, bros160);
                 AddComp(bateria, factor150);
 
-                // Óleo 10W30
                 AddComp(oleo, cg160Titan);
                 AddComp(oleo, cg160Fan);
                 AddComp(oleo, bros160);
                 AddComp(oleo, cb300f);
 
-                // Lâmpada H4
                 AddComp(lampada, cg160Titan);
                 AddComp(lampada, cg160Fan);
                 AddComp(lampada, fazer250);
                 AddComp(lampada, factor150);
 
-                // Cabo Embreagem
                 AddComp(caboEmb, cg160Titan);
                 AddComp(caboEmb, cg160Fan);
 
-                // Correia CVT
                 AddComp(correia, nmax);
 
                 await context.CompatibilidadesPecaMoto.AddRangeAsync(compatibilidades);
@@ -392,7 +367,6 @@ public static class DatabaseSeeder
                 logger.LogInformation("Compatibilidades cadastradas com sucesso.");
             }
 
-            // 4. Seed de Usuário Motociclista e Garagem Virtual
             var motociclista = await context.Usuarios.FirstOrDefaultAsync(u => u.Email == "motociclista@radarpecas.com.br");
             if (motociclista == null)
             {
@@ -440,7 +414,6 @@ public static class DatabaseSeeder
                 logger.LogInformation("Motociclista demonstrativo cadastrado com sucesso.");
             }
 
-            // 5. Seed de Usuários Lojistas e Lojas (Itabaiana como polo prioritário, Aracaju, Lagarto, Campo do Brito, Ribeirópolis, Moita Bonita e Malhador)
             var todasPecas = await context.Pecas.OrderBy(p => p.Id).ToListAsync();
             var hoje = DateOnly.FromDateTime(DateTime.UtcNow);
             var senhaPadraoLojista = BCrypt.Net.BCrypt.HashPassword("Loja#2026", 11);
@@ -908,7 +881,6 @@ public static class DatabaseSeeder
                     await context.Lojas.AddAsync(lojaExistente);
                     await context.SaveChangesAsync();
 
-                    // Seed de Estoque e Ofertas para a Loja
                     var estoquesLoja = new List<EstoqueLoja>();
                     foreach (var peca in todasPecas)
                     {
@@ -948,7 +920,6 @@ public static class DatabaseSeeder
                     await context.EstoqueLojas.AddRangeAsync(estoquesLoja);
                     await context.SaveChangesAsync();
 
-                    // Métricas para itens em promoção
                     var stats = new List<EstatisticaOferta>();
                     foreach (var est in estoquesLoja.Where(e => e.EmPromocao))
                     {
@@ -966,7 +937,6 @@ public static class DatabaseSeeder
                         await context.SaveChangesAsync();
                     }
 
-                    // Avaliação da loja
                     if (motociclista != null)
                     {
                         await context.AvaliacoesLoja.AddAsync(new AvaliacaoLoja

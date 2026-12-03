@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
-import { CheckCircle2, Loader2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { AlertTriangle, CheckCircle2, Loader2, Power, Store } from 'lucide-react';
 import { useAuth } from '../auth/useAuth';
-import { ErrorState } from '../components/ui';
+import { Button, ErrorState, Field, TextInput } from '../components/ui';
 import { api, ApiError } from '../lib/api';
 import {
   DEFAULT_HORARIOS_LOJA,
@@ -41,36 +42,45 @@ export type {
 } from './lojista/lojistaTypes';
 
 export function LojistaPage() {
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
+  const userEmailRef = useRef(user?.email);
+  useEffect(() => {
+    userEmailRef.current = user?.email;
+  }, [user?.email]);
   const [activeTab, setActiveTab] = useState<LojistaTab>('resumo');
 
   const [loja, setLoja] = useState<Loja | null>(null);
+  const [lojaNaoEncontrada, setLojaNaoEncontrada] = useState(false);
+  const [lojaActionLoading, setLojaActionLoading] = useState(false);
   const [estoque, setEstoque] = useState<EstoqueItemExtended[]>([]);
   const [dashboard, setDashboard] = useState<DashboardLojistaResponse | null>(null);
   const [pecasCatalogo, setPecasCatalogo] = useState<Peca[]>([]);
   const [modelosMoto, setModelosMoto] = useState<ModeloMoto[]>([]);
 
+  const [novaLojaNome, setNovaLojaNome] = useState('');
+  const [novaLojaEndereco, setNovaLojaEndereco] = useState('');
+  const [novaLojaCnpj, setNovaLojaCnpj] = useState('');
+  const [novaLojaTelefone, setNovaLojaTelefone] = useState('');
+  const [novaLojaEmail, setNovaLojaEmail] = useState('');
+  const [novaLojaSaving, setNovaLojaSaving] = useState(false);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
-  // Filtros de Gestão de Estoque
   const [buscaEstoque, setBuscaEstoque] = useState('');
   const [filtroCategoriaEstoque, setFiltroCategoriaEstoque] = useState('');
   const [filtroStatusEstoque, setFiltroStatusEstoque] = useState<FiltroStatusEstoque>('todos');
   const [paginaEstoque, setPaginaEstoque] = useState(1);
 
-  // Filtros de Ofertas Ativas
   const [filtroOfertasTab, setFiltroOfertasTab] = useState<FiltroOfertasTab>('todas');
   const [buscaOfertas, setBuscaOfertas] = useState('');
 
-  // Filtros de Mais Procurados
   const [filtroProcuradosTab, setFiltroProcuradosTab] = useState<FiltroProcuradosTab>('tudo');
   const [buscaProcurados, setBuscaProcurados] = useState('');
   const [raioProcurados, setRaioProcurados] = useState('15');
   const [periodoProcurados, setPeriodoProcurados] = useState('7');
 
-  // Form Novo Produto
   const [npNomePeca, setNpNomePeca] = useState('');
   const [npCategoria, setNpCategoria] = useState('Freios');
   const [npNovaCategoria, setNpNovaCategoria] = useState('');
@@ -90,11 +100,9 @@ export function LojistaPage() {
   const [npPrecoPromo, setNpPrecoPromo] = useState('');
   const [npSaving, setNpSaving] = useState(false);
 
-  // Modal de Edição de Foto da Peça
   const [editandoFotoItem, setEditandoFotoItem] = useState<EstoqueItemExtended | null>(null);
   const [salvandoFoto, setSalvandoFoto] = useState(false);
 
-  // Form Criar Nova Oferta
   const [ofertaEstoqueId, setOfertaEstoqueId] = useState<string>('');
   const [ofertaBuscaProduto, setOfertaBuscaProduto] = useState('');
   const [ofertaDescontoPct, setOfertaDescontoPct] = useState('20');
@@ -108,7 +116,6 @@ export function LojistaPage() {
   const [ofertaDestaqueMapa, setOfertaDestaqueMapa] = useState(true);
   const [ofertaSaving, setOfertaSaving] = useState(false);
 
-  // Form Perfil da Loja
   const [editandoPerfil, setEditandoPerfil] = useState(false);
   const [pfNomeFantasia, setPfNomeFantasia] = useState('');
   const [pfFotoPerfilUrl, setPfFotoPerfilUrl] = useState('');
@@ -143,11 +150,17 @@ export function LojistaPage() {
     async (silent = false) => {
       if (!silent) setLoading(true);
       setError('');
+      setLojaNaoEncontrada(false);
       try {
         const falhas: string[] = [];
+        let lojaAusente = false;
         const [minhaLojaRes, pecasPaged, modelosData] = await Promise.all([
           api<Loja>('/lojas/minha-loja').catch((err) => {
-            falhas.push(err instanceof ApiError ? err.message : 'loja');
+            if (err instanceof ApiError && err.status === 404) {
+              lojaAusente = true;
+            } else {
+              falhas.push(err instanceof ApiError ? err.message : 'loja');
+            }
             return null;
           }),
           api<{ items?: Peca[] } | Peca[]>('/pecas?page=1&pageSize=100').catch(() => {
@@ -168,17 +181,24 @@ export function LojistaPage() {
 
         if (!minhaLojaRes) {
           setLoja(null);
-          setError(
-            'Não foi possível localizar o cadastro da sua loja. Verifique sua conta de lojista ou tente recarregar.',
-          );
+          setEstoque([]);
+          setDashboard(null);
+          if (lojaAusente) {
+            setLojaNaoEncontrada(true);
+          } else {
+            setError(
+              'Não foi possível localizar o cadastro da sua loja. Verifique sua conta de lojista ou tente recarregar.',
+            );
+          }
           return;
         }
 
+        setLojaNaoEncontrada(false);
         setLoja(minhaLojaRes);
         setPfNomeFantasia(minhaLojaRes.nomeFantasia || '');
         setPfFotoPerfilUrl(minhaLojaRes.fotoPerfilUrl || '');
         setPfTelefone(minhaLojaRes.telefoneContato || '');
-        setPfEmailContato(minhaLojaRes.emailContato || user?.email || '');
+        setPfEmailContato(minhaLojaRes.emailContato || userEmailRef.current || '');
         setPfEndereco(minhaLojaRes.enderecoCompleto || '');
         setPfHorarios(parseHorariosEditor(minhaLojaRes.horariosFuncionamento));
         setPfFotos(
@@ -218,7 +238,7 @@ export function LojistaPage() {
         if (!silent) setLoading(false);
       }
     },
-    [user],
+    [],
   );
 
   useEffect(() => {
@@ -602,6 +622,104 @@ export function LojistaPage() {
     }
   }
 
+  async function handleDesativarLoja(): Promise<string | null> {
+    if (!loja || lojaActionLoading) return null;
+    setLojaActionLoading(true);
+    setError('');
+    try {
+      const updated = await api<Loja>(`/lojas/${loja.id}/desativar`, { method: 'PATCH' });
+      setLoja(updated);
+      void refreshUser();
+      notifySuccess('Loja desativada com sucesso. Ela está oculta das buscas públicas.');
+      return null;
+    } catch (err) {
+      const msg = err instanceof ApiError ? err.message : 'Não foi possível desativar a loja.';
+      setError(msg);
+      return msg;
+    } finally {
+      setLojaActionLoading(false);
+    }
+  }
+
+  async function handleReativarLoja(): Promise<string | null> {
+    if (!loja || lojaActionLoading) return null;
+    setLojaActionLoading(true);
+    setError('');
+    try {
+      const updated = await api<Loja>(`/lojas/${loja.id}/reativar`, { method: 'PATCH' });
+      setLoja(updated);
+      void refreshUser();
+      notifySuccess('Loja reativada com sucesso e visível novamente no Radar.');
+      return null;
+    } catch (err) {
+      const msg = err instanceof ApiError ? err.message : 'Não foi possível reativar a loja.';
+      setError(msg);
+      return msg;
+    } finally {
+      setLojaActionLoading(false);
+    }
+  }
+
+  async function handleExcluirLoja(): Promise<string | null> {
+    if (!loja || lojaActionLoading) return null;
+    setLojaActionLoading(true);
+    setError('');
+    try {
+      await api<boolean>(`/lojas/${loja.id}`, { method: 'DELETE' });
+      setLoja(null);
+      setEstoque([]);
+      setDashboard(null);
+      setLojaNaoEncontrada(true);
+      void refreshUser();
+      notifySuccess('Loja excluída permanentemente com sucesso.');
+      return null;
+    } catch (err) {
+      const msg = err instanceof ApiError ? err.message : 'Não foi possível excluir a loja.';
+      setError(msg);
+      return msg;
+    } finally {
+      setLojaActionLoading(false);
+    }
+  }
+
+  async function handleCriarNovaLoja(e: FormEvent) {
+    e.preventDefault();
+    if (novaLojaSaving) return;
+    setError('');
+
+    if (!novaLojaNome.trim() || !novaLojaEndereco.trim()) {
+      setError('Informe o nome fantasia e o endereço completo da loja.');
+      return;
+    }
+
+    setNovaLojaSaving(true);
+    try {
+      await api<Loja>('/lojas', {
+        method: 'POST',
+        body: JSON.stringify({
+          nomeFantasia: novaLojaNome.trim(),
+          enderecoCompleto: novaLojaEndereco.trim(),
+          cnpj: novaLojaCnpj.trim() || null,
+          telefoneContato: novaLojaTelefone.trim() || null,
+          emailContato: novaLojaEmail.trim() || userEmailRef.current || null,
+        }),
+      });
+      setNovaLojaNome('');
+      setNovaLojaEndereco('');
+      setNovaLojaCnpj('');
+      setNovaLojaTelefone('');
+      setNovaLojaEmail('');
+      setLojaNaoEncontrada(false);
+      await carregarTudo();
+      void refreshUser();
+      notifySuccess('Nova loja cadastrada com sucesso!');
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Não foi possível cadastrar a loja.');
+    } finally {
+      setNovaLojaSaving(false);
+    }
+  }
+
   function exportarInventarioCsv() {
     const headers = ['ID,Produto,Categoria,SKU,Estoque,Preco,EmPromocao,PrecoPromocional'];
     const rows = estoque.map(
@@ -773,8 +891,103 @@ export function LojistaPage() {
   if (loading) {
     return (
       <div className="lojista-loading-wrap">
-        <Loader2 size={20} color="var(--primary)" />
+        <Loader2 size={20} color="var(--primary)" className="icon-spin" />
         <span style={{ fontWeight: 600 }}>Carregando Painel de Gestão Lojista...</span>
+      </div>
+    );
+  }
+
+  if (lojaNaoEncontrada && !loja) {
+    return (
+      <div className="content-wrap">
+        <section className="card lojista-empty-store-card">
+          {successMsg && (
+            <div className="lojista-success-banner">
+              <CheckCircle2 size={18} color="var(--success-text)" />
+              <span>{successMsg}</span>
+            </div>
+          )}
+          {error && (
+            <div style={{ marginBottom: 16 }}>
+              <ErrorState text={error} />
+            </div>
+          )}
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+            <div className="perfil-section-icon" aria-hidden="true">
+              <Store size={20} />
+            </div>
+            <div>
+              <h1 style={{ margin: 0, fontSize: '1.35rem' }}>Nenhuma loja vinculada à sua conta</h1>
+              <p style={{ margin: '4px 0 0', fontSize: '0.88rem' }}>
+                Sua conta de lojista não possui uma loja cadastrada no momento. Cadastre uma nova
+                loja abaixo para voltar a publicar peças no Radar.
+              </p>
+            </div>
+          </div>
+
+          <form onSubmit={handleCriarNovaLoja} className="form" style={{ marginTop: 18 }}>
+            <Field label="Nome Fantasia da Loja *">
+              <TextInput
+                required
+                value={novaLojaNome}
+                onChange={(e) => setNovaLojaNome(e.target.value)}
+                placeholder="Ex: Moto Peças Itabaiana"
+                disabled={novaLojaSaving}
+              />
+            </Field>
+            <Field label="Endereço Completo *">
+              <TextInput
+                required
+                value={novaLojaEndereco}
+                onChange={(e) => setNovaLojaEndereco(e.target.value)}
+                placeholder="Rua, número, bairro, cidade - UF"
+                disabled={novaLojaSaving}
+              />
+            </Field>
+            <div className="lojista-form-grid-2">
+              <Field label="CNPJ (opcional)">
+                <TextInput
+                  value={novaLojaCnpj}
+                  onChange={(e) => setNovaLojaCnpj(e.target.value)}
+                  placeholder="00.000.000/0001-00"
+                  disabled={novaLojaSaving}
+                />
+              </Field>
+              <Field label="Telefone / WhatsApp (opcional)">
+                <TextInput
+                  value={novaLojaTelefone}
+                  onChange={(e) => setNovaLojaTelefone(e.target.value)}
+                  placeholder="(79) 99999-0000"
+                  disabled={novaLojaSaving}
+                />
+              </Field>
+            </div>
+            <Field label="E-mail Comercial (opcional)">
+              <TextInput
+                type="email"
+                value={novaLojaEmail}
+                onChange={(e) => setNovaLojaEmail(e.target.value)}
+                placeholder={user?.email || 'contato@suaoficina.com.br'}
+                disabled={novaLojaSaving}
+              />
+            </Field>
+
+            <div className="lojista-form-footer" style={{ justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                <Link to="/perfil" className="btn btn-ghost">
+                  Gerenciar Conta
+                </Link>
+                <Link to="/" className="btn btn-outline">
+                  Voltar ao Radar
+                </Link>
+              </div>
+              <Button type="submit" disabled={novaLojaSaving}>
+                {novaLojaSaving ? 'Cadastrando loja...' : 'Cadastrar nova loja'}
+              </Button>
+            </div>
+          </form>
+        </section>
       </div>
     );
   }
@@ -789,6 +1002,25 @@ export function LojistaPage() {
       />
 
       <div className="lojista-main">
+        {loja && !loja.ativa && (
+          <div className="lojista-inactive-banner" role="status">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <AlertTriangle size={18} aria-hidden="true" />
+              <span>
+                <strong>Loja desativada:</strong> ela está oculta das buscas públicas e do mapa.
+              </span>
+            </div>
+            <Button
+              type="button"
+              variant="primary"
+              disabled={lojaActionLoading}
+              onClick={() => void handleReativarLoja()}
+            >
+              <Power size={15} aria-hidden="true" />
+              {lojaActionLoading ? 'Reativando...' : 'Reativar Loja'}
+            </Button>
+          </div>
+        )}
         {error && (
           <div style={{ marginBottom: 16 }}>
             <ErrorState text={error} onRetry={() => void carregarTudo()} />
@@ -801,6 +1033,7 @@ export function LojistaPage() {
           </div>
         )}
 
+        <div key={activeTab} className="tab-transition-enter">
         {activeTab === 'resumo' && (
           <LojistaResumoTab
             dashboard={dashboard}
@@ -976,13 +1209,18 @@ export function LojistaPage() {
             pfFotos={pfFotos}
             galeriaSaving={galeriaSaving || pfSaving}
             pfSaving={pfSaving || galeriaSaving}
+            lojaActionLoading={lojaActionLoading}
             statusLojaAtual={statusLojaAtual}
             onFotoFileChange={handleFotoPerfilFileChange}
             onAdicionarFotoGaleria={handleAdicionarFotoGaleria}
             onRemoverFotoGaleria={handleRemoverFotoGaleria}
+            onDesativarLoja={handleDesativarLoja}
+            onReativarLoja={handleReativarLoja}
+            onExcluirLoja={handleExcluirLoja}
             onSubmit={handleSalvarPerfil}
           />
         )}
+        </div>
       </div>
 
       <LojistaEditarFotoModal

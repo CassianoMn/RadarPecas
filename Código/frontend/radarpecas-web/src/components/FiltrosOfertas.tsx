@@ -55,7 +55,6 @@ export function FiltrosOfertas({
     <div className={`filtros-ofertas-body filtros-ofertas-${variant}`}>
       {variant === 'sidebar' && <h2 style={{ fontSize: '1.25rem', margin: 0 }}>Filtros</h2>}
 
-      {/* Promoções / Ofertas Especiais */}
       <div style={{ background: 'var(--bg)', padding: 12, borderRadius: 'var(--radius-md)', border: '1px solid var(--border)' }}>
         <span className="field-label-mono" style={{ display: 'block', marginBottom: 6 }}>
           Ofertas Especiais
@@ -83,7 +82,6 @@ export function FiltrosOfertas({
         </label>
       </div>
 
-      {/* Categoria */}
       <div>
         <label htmlFor={catSelectId} className="field-label-mono" style={{ display: 'block', marginBottom: 6 }}>
           Categoria
@@ -103,7 +101,6 @@ export function FiltrosOfertas({
         </select>
       </div>
 
-      {/* Marcas com Checkbox */}
       <fieldset style={{ border: 'none', margin: 0, padding: 0 }}>
         <legend className="field-label-mono" style={{ display: 'block', marginBottom: 8, padding: 0 }}>
           Marca
@@ -137,7 +134,6 @@ export function FiltrosOfertas({
         </div>
       </fieldset>
 
-      {/* Preço Máximo com Slider */}
       <div>
         <label htmlFor={precoRangeId} className="field-label-mono" style={{ display: 'block', marginBottom: 6 }}>
           Preço Máximo
@@ -158,7 +154,6 @@ export function FiltrosOfertas({
         </div>
       </div>
 
-      {/* Distância em Pílulas */}
       <div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
           <span className="field-label-mono" style={{ margin: 0 }}>
@@ -226,7 +221,6 @@ export function FiltrosOfertas({
         )}
       </div>
 
-      {/* Botão Limpar Filtros */}
       <button
         type="button"
         onClick={onLimparFiltros}
@@ -246,7 +240,6 @@ export function FiltrosOfertas({
         Limpar Filtros
       </button>
 
-      {/* Box da Garagem Virtual Ativa */}
       <div
         style={{
           border: '1px solid var(--border)',

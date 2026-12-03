@@ -30,7 +30,6 @@ export function AdicionarMotoPage() {
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
 
-  // Carregar marcas ao montar
   useEffect(() => {
     api<string[]>('/modelos-moto/marcas')
       .then((res) => {
@@ -42,7 +41,6 @@ export function AdicionarMotoPage() {
       });
   }, []);
 
-  // Carregar modelos ao selecionar a marca
   useEffect(() => {
     if (!selectedMarca || selectedMarca === OUTRA_MARCA) return;
 
@@ -142,7 +140,6 @@ export function AdicionarMotoPage() {
         }),
       });
 
-      // Ativa a nova moto na garagem
       setActiveMoto({
         id: novaMoto.id,
         modeloMotoId: novaMoto.modeloMotoId,
@@ -163,7 +160,6 @@ export function AdicionarMotoPage() {
 
   return (
     <section>
-      {/* Breadcrumb */}
       <div style={{ fontFamily: 'var(--mono)', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: 12 }}>
         <Link to="/garagem" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>
           Minha Garagem Virtual
@@ -171,17 +167,14 @@ export function AdicionarMotoPage() {
         / <span style={{ color: 'var(--text)', fontWeight: 700 }}>Adicionar Nova Moto</span>
       </div>
 
-      {/* Título & Subtítulo */}
       <h1 style={{ fontSize: '1.9rem', marginBottom: 4 }}>Adicionar Nova Moto</h1>
       <p style={{ fontSize: '0.95rem', marginBottom: 24 }}>
         Preencha os dados para cadastrar seu veículo e encontrar peças compatíveis mais rápido.
       </p>
 
-      {/* Card do Formulário em Duas Colunas */}
       <div className="card" style={{ padding: 28 }}>
         <form onSubmit={handleAddMoto}>
           <div className="add-moto-grid">
-            {/* Coluna Esquerda: Foto da Moto Dropzone */}
             <div>
               <label className="field-label-mono" style={{ display: 'block', marginBottom: 8 }}>
                 Foto da Moto
@@ -237,7 +230,6 @@ export function AdicionarMotoPage() {
                 </label>
               )}
 
-              {/* Opção alternativa de colar URL */}
               <div style={{ marginTop: 12 }}>
                 <input
                   type="url"
@@ -253,9 +245,7 @@ export function AdicionarMotoPage() {
               </div>
             </div>
 
-            {/* Coluna Direita: Dados do Veículo */}
             <div className="form">
-              {/* Linha 1: Marca e Modelo */}
               <div className="add-moto-row">
                 <div>
                   <label htmlFor="moto-marca" className="field-label-mono" style={{ display: 'block', marginBottom: 6 }}>
@@ -357,7 +347,6 @@ export function AdicionarMotoPage() {
                 </div>
               )}
 
-              {/* Linha 2: Ano */}
               <div>
                 <label htmlFor="moto-ano" className="field-label-mono" style={{ display: 'block', marginBottom: 6 }}>
                   Ano *
@@ -378,7 +367,6 @@ export function AdicionarMotoPage() {
                 </select>
               </div>
 
-              {/* Linha 3: Apelido da Moto */}
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
                   <label className="field-label-mono">Apelido da Moto</label>
@@ -402,7 +390,6 @@ export function AdicionarMotoPage() {
             </div>
           </div>
 
-          {/* Rodapé com Ações alinhadas à direita */}
           <div
             style={{
               borderTop: '1px solid var(--border)',

@@ -32,7 +32,6 @@ public class BuscaRecomendacaoService : IBuscaRecomendacaoService
         int? anoFabricacao = filtros.AnoFabricacao;
         string? motoDescricao = null;
 
-        // Se informou ID da Garagem Virtual, busca o veículo cadastrado
         if (filtros.GaragemVirtualId.HasValue)
         {
             var motoGaragem = await _context.GaragemVirtual
@@ -68,7 +67,6 @@ public class BuscaRecomendacaoService : IBuscaRecomendacaoService
             .AsNoTracking()
             .Where(e => e.Loja != null && e.Loja.Ativa && e.Peca != null);
 
-        // Filtro de estoque disponível
         if (filtros.ApenasEmEstoque)
         {
             query = query.Where(e => e.QuantidadeEstoque > 0);
@@ -97,7 +95,6 @@ public class BuscaRecomendacaoService : IBuscaRecomendacaoService
 
         var hoje = DateOnly.FromDateTime(DateTime.UtcNow);
 
-        // Filtro de promoção
         if (filtros.ApenasPromocoes)
         {
             query = query.Where(e => e.EmPromocao &&
@@ -118,7 +115,6 @@ public class BuscaRecomendacaoService : IBuscaRecomendacaoService
                     : e.PrecoVenda) <= max);
         }
 
-        // Filtro de marca/fabricante no banco
         if (!string.IsNullOrWhiteSpace(filtros.Marca))
         {
             var marcas = filtros.Marca.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -134,7 +130,6 @@ public class BuscaRecomendacaoService : IBuscaRecomendacaoService
         }
 
         // Princípio 1: Compatibilidade antes de recomendação
-        // Se houver motocicleta selecionada, filtrar apenas peças estritamente compatíveis
         bool filtroCompatibilidadeAtivo = modeloMotoId.HasValue;
         if (filtroCompatibilidadeAtivo)
         {

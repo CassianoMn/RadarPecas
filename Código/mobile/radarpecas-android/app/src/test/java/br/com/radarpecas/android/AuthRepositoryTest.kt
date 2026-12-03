@@ -217,6 +217,49 @@ class AuthRepositoryTest {
         assertEquals(ApiResult.Success(profile), profileResult)
     }
 
+    @Test
+    fun deleteAccountLimpaSessaoEMotoAtivaEmSucesso() = runTest {
+        val original = sessaoFixture()
+        val sessions = InMemorySessionHolder(original)
+        val activeMotoStore = InMemoryActiveMotoStorage(motoFixture())
+        val api = FakeRadarPecasApi().apply {
+            onDeleteAccount = { req ->
+                assertEquals("SenhaForte123", req.senhaAtual)
+                respostaOk(true)
+            }
+        }
+        val repository = AuthRepository(api, sessions, activeMotoStore)
+
+        val resultado = repository.deleteAccount("SenhaForte123")
+
+        assertEquals(ApiResult.Success(true), resultado)
+        assertNull(sessions.getSession())
+        assertNull(repository.session.value)
+        assertNull(activeMotoStore.activeMoto.value)
+    }
+
+    @Test
+    fun deleteAccountPreservaSessaoQuandoSenhaIncorreta() = runTest {
+        val original = sessaoFixture()
+        val sessions = InMemorySessionHolder(original)
+        val activeMotoStore = InMemoryActiveMotoStorage(motoFixture())
+        val api = FakeRadarPecasApi().apply {
+            onDeleteAccount = {
+                throw httpException(422, """{"success":false,"message":"A senha atual informada está incorreta."}""")
+            }
+        }
+        val repository = AuthRepository(api, sessions, activeMotoStore)
+
+        val resultado = repository.deleteAccount("SenhaErrada")
+
+        assertEquals(
+            ApiResult.Error("A senha atual informada está incorreta.", httpCode = 422),
+            resultado,
+        )
+        assertEquals(original, sessions.getSession())
+        assertEquals(original, repository.session.value)
+    }
+
     private fun httpException(code: Int, body: String) = HttpException(
         Response.error<Unit>(code, body.toResponseBody("application/json".toMediaType())),
     )

@@ -1,11 +1,13 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { CSSProperties, FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Clock, MapPin } from 'lucide-react';
 import { api } from '../lib/api';
 import { formatHorariosFuncionamento } from '../lib/formatters';
 import type { Loja } from '../types';
-import { EmptyState, FilterIcon, MicIcon, SearchIcon, StarIcon } from '../components/ui';
+import { EmptyState, FilterIcon, SearchIcon, StarIcon } from '../components/ui';
+import { VoiceSearchButton, VoiceSearchFeedback } from '../components/VoiceSearchButton';
+import { useVoiceSearch } from '../hooks/useVoiceSearch';
 import { Skeleton } from '../components/Skeleton';
 import { getStoredUserCoords, setStoredUserCoords } from '../lib/location';
 import { buildLojasApiPath, consumeWarmLojas } from '../lib/buscaWarmup';
@@ -97,6 +99,19 @@ export function HomePage() {
     }
   }
 
+  const handleVoiceResult = useCallback(
+    (spokenTerm: string) => {
+      const clean = spokenTerm.trim();
+      setSearchTerm(clean);
+      if (clean) {
+        navigate(`/busca?termo=${encodeURIComponent(clean)}`);
+      }
+    },
+    [navigate]
+  );
+
+  const voice = useVoiceSearch({ onResult: handleVoiceResult });
+
   function handleCategoryClick(cat: string) {
     if (selectedCategory === cat) {
       setSelectedCategory(null);
@@ -127,51 +142,43 @@ export function HomePage() {
 
   return (
     <div className="explore-container">
-      {/* PAINEL LATERAL ESQUERDO */}
       <aside className="explore-sidebar">
-        {/* Barra de busca */}
-        <form onSubmit={handleSearchSubmit} style={{ position: 'relative' }}>
-          <span style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }}>
-            <SearchIcon size={18} />
-          </span>
-          <input
-            type="search"
-            aria-label="Buscar peças, marcas ou lojas"
-            placeholder="Buscar peças, marcas ou lojas..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            style={{
-              width: '100%',
-              padding: '11px 40px 11px 40px',
-              borderRadius: 'var(--radius-pill)',
-              border: '1px solid var(--border-strong)',
-              fontSize: '1rem',
-              outline: 'none',
-              background: 'var(--surface)',
-            }}
+        <div>
+          <form onSubmit={handleSearchSubmit} style={{ position: 'relative' }}>
+            <span style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }}>
+              <SearchIcon size={18} />
+            </span>
+            <input
+              type="search"
+              aria-label="Buscar peças, marcas ou lojas"
+              placeholder="Buscar peças, marcas ou lojas..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              style={{
+                width: '100%',
+                padding: '11px 44px 11px 40px',
+                borderRadius: 'var(--radius-pill)',
+                border: '1px solid var(--border-strong)',
+                fontSize: '1rem',
+                outline: 'none',
+                background: 'var(--surface)',
+              }}
+            />
+            <VoiceSearchButton
+              isSupported={voice.isSupported}
+              isListening={voice.isListening}
+              onClick={voice.toggle}
+              iconSize={18}
+            />
+          </form>
+          <VoiceSearchFeedback
+            isListening={voice.isListening}
+            transcript={voice.transcript}
+            error={voice.error}
+            onDismissError={voice.clearError}
           />
-          <button
-            type="button"
-            style={{
-              position: 'absolute',
-              right: 12,
-              top: '50%',
-              transform: 'translateY(-50%)',
-              background: 'none',
-              border: 'none',
-              color: 'var(--text-muted)',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-            }}
-            title="Buscar por voz"
-            aria-label="Buscar por voz"
-          >
-            <MicIcon size={18} />
-          </button>
-        </form>
+        </div>
 
-        {/* Linha de Chips / Categorias */}
         <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4, scrollbarWidth: 'none' }}>
           <button
             type="button"
@@ -208,7 +215,6 @@ export function HomePage() {
           ))}
         </div>
 
-        {/* Título de Seção */}
         <div>
           <span
             style={{
@@ -248,26 +254,28 @@ export function HomePage() {
           <EmptyState text="Nenhuma loja parceira cadastrada na região no momento." />
         )}
 
-        {/* Lista de Cards de Lojas Reais */}
         {!loading && lojas.length > 0 && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            {lojas.slice(0, 8).map((loja) => {
+            {lojas.slice(0, 8).map((loja, index) => {
               const isSelected = selectedLojaId === loja.id;
 
               return (
                 <div
                   key={loja.id}
                   onClick={() => handleCardClick(loja)}
-                  style={{
-                    background: 'var(--surface)',
-                    border: isSelected ? '2px solid var(--primary)' : '1px solid var(--border)',
-                    borderRadius: 'var(--radius-lg)',
-                    padding: 14,
-                    boxShadow: isSelected ? 'var(--shadow)' : 'var(--shadow-sm)',
-                    cursor: 'pointer',
-                    position: 'relative',
-                    transition: 'all 0.15s ease',
-                  }}
+                  className="home-store-card stagger-item"
+                  style={
+                    {
+                      '--stagger-index': Math.min(index, 8),
+                      background: 'var(--surface)',
+                      border: isSelected ? '2px solid var(--primary)' : '1px solid var(--border)',
+                      borderRadius: 'var(--radius-lg)',
+                      padding: 14,
+                      boxShadow: isSelected ? 'var(--shadow)' : 'var(--shadow-sm)',
+                      cursor: 'pointer',
+                      position: 'relative',
+                    } as CSSProperties
+                  }
                 >
                   <div style={{ position: 'absolute', top: 12, right: 12 }}>
                     <div
@@ -331,7 +339,6 @@ export function HomePage() {
         )}
       </aside>
 
-      {/* PAINEL DIREITO: MAPA INTERATIVO CARREGADO SOB DEMANDA */}
       <div className="explore-map-wrapper">
         <Suspense fallback={<div className="explore-map-skeleton" aria-label="Carregando mapa interativo..." />}>
           <MapaExplorar

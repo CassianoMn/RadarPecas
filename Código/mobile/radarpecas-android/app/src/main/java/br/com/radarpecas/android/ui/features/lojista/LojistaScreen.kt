@@ -315,6 +315,9 @@ fun LojistaScreen(
                             onBuscarSugestoes = viewModel::buscarSugestoesEndereco,
                             onLimparSugestoes = viewModel::limparSugestoesEndereco,
                             onSalvarPerfil = viewModel::atualizarPerfilLoja,
+                            onDesativarLoja = { viewModel.desativarLoja() },
+                            onReativarLoja = { viewModel.reativarLoja() },
+                            onExcluirLoja = { viewModel.excluirLoja() },
                         )
                     }
                 }
@@ -703,7 +706,6 @@ private fun EditarEstoqueBottomSheet(
                 }
             }
 
-            // Foto da peça
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -742,7 +744,6 @@ private fun EditarEstoqueBottomSheet(
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-            // Quantidade com botões - / + e campo numérico sincronizado
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,

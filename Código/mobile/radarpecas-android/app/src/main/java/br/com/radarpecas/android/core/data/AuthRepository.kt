@@ -4,6 +4,7 @@ import br.com.radarpecas.android.core.auth.AuthSession
 import br.com.radarpecas.android.core.auth.SecureSessionStore
 import br.com.radarpecas.android.core.network.ApiResponse
 import br.com.radarpecas.android.core.network.ApiResult
+import br.com.radarpecas.android.core.network.DeleteAccountRequest
 import br.com.radarpecas.android.core.network.LoginRequest
 import br.com.radarpecas.android.core.network.LoginResponse
 import br.com.radarpecas.android.core.network.RadarPecasApi
@@ -51,6 +52,22 @@ class AuthRepository private constructor(
 
     suspend fun updateProfile(request: UpdateProfileRequest): ApiResult<UserProfileDto> =
         loadProfile { api.updateProfile(request) }
+
+    suspend fun deleteAccount(senhaAtual: String): ApiResult<Boolean> {
+        val version = synchronized(sessionLock) { sessionVersion }
+        val result = safeApiCall { api.deleteAccount(DeleteAccountRequest(senhaAtual)) }
+        if (result is ApiResult.Success) {
+            synchronized(sessionLock) {
+                if (version == sessionVersion) {
+                    sessionVersion++
+                    sessions.clear()
+                    activeMotoStore.clear()
+                    mutableSession.value = null
+                }
+            }
+        }
+        return result
+    }
 
     fun logout() {
         synchronized(sessionLock) {

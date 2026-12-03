@@ -15,8 +15,19 @@ public class AvaliacaoService : IAvaliacaoService
         _context = context;
     }
 
-    public async Task<ApiResponse<AvaliacoesResumoResponse>> ObterAvaliacoesLojaAsync(Guid lojaId, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<AvaliacoesResumoResponse>> ObterAvaliacoesLojaAsync(Guid lojaId, Guid? solicitanteUsuarioId = null, CancellationToken cancellationToken = default)
     {
+        var lojaVisivel = await _context.Lojas
+            .AsNoTracking()
+            .AnyAsync(
+                l => l.Id == lojaId && (l.Ativa || (solicitanteUsuarioId.HasValue && l.UsuarioId == solicitanteUsuarioId.Value)),
+                cancellationToken);
+
+        if (!lojaVisivel)
+        {
+            return ApiResponse<AvaliacoesResumoResponse>.Fail("Loja não encontrada.");
+        }
+
         var avaliacoes = await _context.AvaliacoesLoja
             .AsNoTracking()
             .Include(a => a.Usuario)
@@ -59,13 +70,12 @@ public class AvaliacaoService : IAvaliacaoService
             return ApiResponse<AvaliacaoResponse>.Fail("A nota da avaliação deve estar entre 1 e 5 estrelas.");
         }
 
-        var lojaExiste = await _context.Lojas.AnyAsync(l => l.Id == lojaId, cancellationToken);
+        var lojaExiste = await _context.Lojas.AnyAsync(l => l.Id == lojaId && l.Ativa, cancellationToken);
         if (!lojaExiste)
         {
             return ApiResponse<AvaliacaoResponse>.Fail("Loja não encontrada.");
         }
 
-        // Verifica se o usuário já avaliou esta loja (atualiza ou insere)
         var avaliacaoExistente = await _context.AvaliacoesLoja
             .Include(a => a.Usuario)
             .FirstOrDefaultAsync(a => a.LojaId == lojaId && a.UsuarioId == usuarioId, cancellationToken);

@@ -20,11 +20,22 @@ public class EstoqueService : IEstoqueService
         _geolocationService = geolocationService;
     }
 
-    public async Task<ApiResponse<PagedResult<EstoqueItemResponse>>> ListarEstoqueLojaAsync(Guid lojaId, string? busca = null, bool? apenasPromocao = null, int page = 1, int pageSize = 10, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<PagedResult<EstoqueItemResponse>>> ListarEstoqueLojaAsync(Guid lojaId, string? busca = null, bool? apenasPromocao = null, int page = 1, int pageSize = 10, Guid? solicitanteUsuarioId = null, CancellationToken cancellationToken = default)
     {
         if (page < 1) page = 1;
         if (pageSize < 1) pageSize = 10;
         if (pageSize > 100) pageSize = 100;
+
+        var lojaVisivel = await _context.Lojas
+            .AsNoTracking()
+            .AnyAsync(
+                l => l.Id == lojaId && (l.Ativa || (solicitanteUsuarioId.HasValue && l.UsuarioId == solicitanteUsuarioId.Value)),
+                cancellationToken);
+
+        if (!lojaVisivel)
+        {
+            return ApiResponse<PagedResult<EstoqueItemResponse>>.Fail("Loja não encontrada.");
+        }
 
         var query = _context.EstoqueLojas
             .AsNoTracking()
@@ -199,7 +210,7 @@ public class EstoqueService : IEstoqueService
             .Include(x => x.Estatisticas)
             .FirstOrDefaultAsync(x => x.Id == estoqueId, cancellationToken);
 
-        if (e == null || e.Peca == null || e.Loja == null)
+        if (e == null || e.Peca == null || e.Loja == null || !e.Loja.Ativa)
         {
             return ApiResponse<OfertaDetalheResponse>.Fail("Oferta não encontrada.");
         }

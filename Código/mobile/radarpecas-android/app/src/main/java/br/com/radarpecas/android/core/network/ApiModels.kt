@@ -87,6 +87,11 @@ data class UpdateProfileRequest(
 )
 
 @Serializable
+data class DeleteAccountRequest(
+    val senhaAtual: String,
+)
+
+@Serializable
 data class UserProfileDto(
     val id: String,
     val nome: String,
@@ -307,7 +312,6 @@ data class CreateModeloMotoRequest(
 @Serializable
 data class SimpleSuccessResponse(val success: Boolean = false)
 
-// Módulo do Lojista
 @Serializable
 data class OfertaMaisAcessadaDto(
     val estoqueId: String,
