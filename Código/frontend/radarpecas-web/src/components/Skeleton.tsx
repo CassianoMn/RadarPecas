@@ -65,18 +65,6 @@ export function StoreCardSkeleton() {
   );
 }
 
-export function TableRowSkeleton({ columns = 5 }: { columns?: number }) {
-  return (
-    <tr aria-hidden="true">
-      {Array.from({ length: columns }).map((_, idx) => (
-        <td key={idx} style={{ padding: '14px 16px' }}>
-          <Skeleton width={idx === 0 ? '80%' : '60%'} height={16} />
-        </td>
-      ))}
-    </tr>
-  );
-}
-
 export function PageSkeleton() {
   return (
     <div className="content-wrap" aria-busy="true" aria-label="Carregando conteúdo">

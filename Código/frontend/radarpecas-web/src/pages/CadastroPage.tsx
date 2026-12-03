@@ -62,7 +62,7 @@ export function CadastroPage() {
       setBuscandoEndereco(true);
       try {
         const res = await api<LocalizacaoSugestao[]>(
-          `/geocoding/sugestoes?q=${encodeURIComponent(q)}&limite=5`,
+          `/geocoding/sugestoes?query=${encodeURIComponent(q)}&limite=5`,
           { signal: controller.signal }
         );
         setSugestoesEndereco(res ?? []);

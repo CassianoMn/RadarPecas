@@ -24,7 +24,12 @@ export function LoginPage() {
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
 
-  const from = (location.state as { from?: { pathname: string } })?.from?.pathname || '/';
+  const rawFrom = (location.state as { from?: string | { pathname?: string } } | null)?.from;
+  const from = typeof rawFrom === 'string' && rawFrom.startsWith('/')
+    ? rawFrom
+    : typeof rawFrom === 'object' && rawFrom?.pathname?.startsWith('/')
+      ? rawFrom.pathname
+      : '/';
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -32,7 +37,7 @@ export function LoginPage() {
     setSending(true);
     try {
       const loggedUser = await login(email, senha, lembrarMe);
-      if (loggedUser.tipoUsuario === 'LOJISTA' && from === '/') {
+      if (loggedUser.tipoUsuario.toUpperCase() === 'LOJISTA' && from === '/') {
         navigate('/lojista', { replace: true });
       } else {
         navigate(from, { replace: true });

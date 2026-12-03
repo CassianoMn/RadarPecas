@@ -1,7 +1,7 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertTriangle, X } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import { useAuth } from '../auth/useAuth';
 import { useActiveMoto } from '../context/useActiveMoto';
 import { api, ApiError } from '../lib/api';
@@ -15,15 +15,15 @@ import {
   Field,
   LockIcon,
   MailIcon,
+  Modal,
   TextInput,
   UserIcon,
 } from '../components/ui';
 
 export function PerfilPage() {
-  const { user, updateProfile, deleteAccount, refreshUser, logout } = useAuth();
+  const { user, updateProfile, deleteAccount, logout } = useAuth();
   const { activeMoto } = useActiveMoto();
   const navigate = useNavigate();
-  const deleteTitleId = useId();
 
   const [nome, setNome] = useState(user?.nome ?? '');
   const [email, setEmail] = useState(user?.email ?? '');
@@ -105,7 +105,6 @@ export function PerfilPage() {
       setSenhaAtual('');
       setNovaSenha('');
       setConfirmarNovaSenha('');
-      await refreshUser();
     } catch (err) {
       setErrorMsg(
         err instanceof ApiError
@@ -148,19 +147,6 @@ export function PerfilPage() {
     if (deletingAccount) return;
     setDeleteModalOpen(false);
   }
-
-  useEffect(() => {
-    if (!deleteModalOpen) return undefined;
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape' && !deletingAccount) {
-        setDeleteModalOpen(false);
-      }
-    }
-
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [deleteModalOpen, deletingAccount]);
 
   async function handleConfirmDeleteAccount(e: FormEvent) {
     e.preventDefault();
@@ -248,7 +234,7 @@ export function PerfilPage() {
       )}
 
       <div className="perfil-grid">
-        <main className="perfil-main-column">
+        <div className="perfil-main-column">
           <form onSubmit={handleSubmit} className="perfil-form" noValidate>
             <section className="perfil-section-card">
               <div className="perfil-section-header">
@@ -395,7 +381,7 @@ export function PerfilPage() {
               </Button>
             </div>
           </form>
-        </main>
+        </div>
 
         <aside className="perfil-sidebar">
           <div className="perfil-side-card">
@@ -475,106 +461,85 @@ export function PerfilPage() {
         </aside>
       </div>
 
-      {deleteModalOpen && (
-        <div className="modal-backdrop" onClick={closeDeleteModal}>
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={deleteTitleId}
-            className="modal-card"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="modal-header">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <AlertTriangle size={22} color="var(--accent-red)" aria-hidden="true" />
-                <h3 id={deleteTitleId} className="modal-title">
-                  Excluir conta permanentemente
-                </h3>
-              </div>
+      <Modal
+        open={deleteModalOpen}
+        onClose={closeDeleteModal}
+        disabled={deletingAccount}
+        title="Excluir conta permanentemente"
+        icon={<AlertTriangle size={22} color="var(--accent-red)" aria-hidden="true" />}
+        closeLabel="Fechar confirmação de exclusão de conta"
+      >
+        <p style={{ fontSize: '0.9rem', lineHeight: 1.5, marginBottom: 14 }}>
+          Em conformidade com a LGPD, todos os seus dados cadastrais, veículos da Garagem
+          Virtual e avaliações publicadas serão removidos permanentemente.
+          {user?.tipoUsuario.toUpperCase() === 'LOJISTA'
+            ? ' Como esta é uma conta de lojista, a loja vinculada, o estoque e as estatísticas também serão excluídos.'
+            : ''}
+        </p>
+
+        <form onSubmit={handleConfirmDeleteAccount} className="form" noValidate>
+          <Field label="Confirme sua senha atual">
+            <div className="input-with-icon-wrap">
+              <span className="input-icon-left" aria-hidden="true">
+                <LockIcon size={16} />
+              </span>
+              <TextInput
+                type={showDeletePassword ? 'text' : 'password'}
+                value={deletePassword}
+                onChange={(e) => setDeletePassword(e.target.value)}
+                placeholder="Digite sua senha atual"
+                autoComplete="current-password"
+                disabled={deletingAccount}
+                required
+              />
               <button
                 type="button"
-                className="modal-close-btn"
-                onClick={closeDeleteModal}
-                disabled={deletingAccount}
-                aria-label="Fechar confirmação de exclusão de conta"
+                className="password-eye-toggle"
+                onClick={() => setShowDeletePassword((v) => !v)}
+                aria-label={
+                  showDeletePassword ? 'Ocultar senha atual' : 'Mostrar senha atual'
+                }
               >
-                <X size={18} aria-hidden="true" />
+                {showDeletePassword ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
               </button>
             </div>
+          </Field>
 
-            <p style={{ fontSize: '0.9rem', lineHeight: 1.5, marginBottom: 14 }}>
-              Em conformidade com a LGPD, todos os seus dados cadastrais, veículos da Garagem
-              Virtual e avaliações publicadas serão removidos permanentemente.
-              {user?.tipoUsuario === 'LOJISTA'
-                ? ' Como esta é uma conta de lojista, a loja vinculada, o estoque e as estatísticas também serão excluídos.'
-                : ''}
-            </p>
+          <label className="danger-confirm-checkbox">
+            <input
+              type="checkbox"
+              checked={deleteConfirmChecked}
+              onChange={(e) => setDeleteConfirmChecked(e.target.checked)}
+              disabled={deletingAccount}
+            />
+            <span>Entendo que esta ação é permanente e não pode ser desfeita.</span>
+          </label>
 
-            <form onSubmit={handleConfirmDeleteAccount} className="form" noValidate>
-              <Field label="Confirme sua senha atual">
-                <div className="input-with-icon-wrap">
-                  <span className="input-icon-left" aria-hidden="true">
-                    <LockIcon size={16} />
-                  </span>
-                  <TextInput
-                    type={showDeletePassword ? 'text' : 'password'}
-                    value={deletePassword}
-                    onChange={(e) => setDeletePassword(e.target.value)}
-                    placeholder="Digite sua senha atual"
-                    autoComplete="current-password"
-                    disabled={deletingAccount}
-                    required
-                  />
-                  <button
-                    type="button"
-                    className="password-eye-toggle"
-                    onClick={() => setShowDeletePassword((v) => !v)}
-                    aria-label={
-                      showDeletePassword ? 'Ocultar senha atual' : 'Mostrar senha atual'
-                    }
-                  >
-                    {showDeletePassword ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
-                  </button>
-                </div>
-              </Field>
+          {deleteError && (
+            <div className="perfil-alert-error" role="alert" style={{ marginBottom: 0 }}>
+              <span>{deleteError}</span>
+            </div>
+          )}
 
-              <label className="danger-confirm-checkbox">
-                <input
-                  type="checkbox"
-                  checked={deleteConfirmChecked}
-                  onChange={(e) => setDeleteConfirmChecked(e.target.checked)}
-                  disabled={deletingAccount}
-                />
-                <span>Entendo que esta ação é permanente e não pode ser desfeita.</span>
-              </label>
-
-              {deleteError && (
-                <div className="perfil-alert-error" role="alert" style={{ marginBottom: 0 }}>
-                  <span>{deleteError}</span>
-                </div>
-              )}
-
-              <div className="modal-actions">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={closeDeleteModal}
-                  disabled={deletingAccount}
-                >
-                  Cancelar
-                </Button>
-                <Button
-                  type="submit"
-                  className="btn-danger-solid"
-                  disabled={deletingAccount || !deletePassword || !deleteConfirmChecked}
-                >
-                  {deletingAccount ? 'Excluindo conta...' : 'Excluir conta permanentemente'}
-                </Button>
-              </div>
-            </form>
+          <div className="modal-actions">
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={closeDeleteModal}
+              disabled={deletingAccount}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              className="btn-danger-solid"
+              disabled={deletingAccount || !deletePassword || !deleteConfirmChecked}
+            >
+              {deletingAccount ? 'Excluindo conta...' : 'Excluir conta permanentemente'}
+            </Button>
           </div>
-        </div>
-      )}
+        </form>
+      </Modal>
     </div>
   );
 }

@@ -1,29 +1,24 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, CheckCircle2, Loader2, Power, Store } from 'lucide-react';
+import '../styles/lojista.css';
 import { useAuth } from '../auth/useAuth';
-import { Button, ErrorState, Field, TextInput } from '../components/ui';
+import { Button, ErrorState, Field, Loading, TextInput } from '../components/ui';
 import { api, ApiError } from '../lib/api';
 import {
   DEFAULT_HORARIOS_LOJA,
+  formatLocalDateIso,
   type HorarioDia,
   isOfertaExpirandoEmBreve,
   parseHorariosEditor,
 } from '../lib/formatters';
 import { processarImagemUpload, validarUrlImagemInput } from '../lib/imageUpload';
 import type { Loja, ModeloMoto, Peca } from '../types';
-import { LojistaCriarOfertaTab } from './lojista/LojistaCriarOfertaTab';
 import { LojistaEditarFotoModal } from './lojista/LojistaEditarFotoModal';
-import { type FiltroStatusEstoque, LojistaEstoqueTab } from './lojista/LojistaEstoqueTab';
-import {
-  type FiltroProcuradosTab,
-  LojistaMaisProcuradosTab,
-  type ProcuradoNormalizado,
-} from './lojista/LojistaMaisProcuradosTab';
-import { LojistaNovoProdutoTab } from './lojista/LojistaNovoProdutoTab';
-import { type FiltroOfertasTab, LojistaOfertasTab } from './lojista/LojistaOfertasTab';
-import { LojistaPerfilTab } from './lojista/LojistaPerfilTab';
+import type { FiltroStatusEstoque } from './lojista/LojistaEstoqueTab';
+import type { FiltroProcuradosTab, ProcuradoNormalizado } from './lojista/LojistaMaisProcuradosTab';
+import type { FiltroOfertasTab } from './lojista/LojistaOfertasTab';
 import { LojistaResumoTab } from './lojista/LojistaResumoTab';
 import { LojistaSidebar } from './lojista/LojistaSidebar';
 import {
@@ -34,6 +29,31 @@ import {
   type LojistaTab,
   getCategoriaEstoque,
 } from './lojista/lojistaTypes';
+
+const LojistaNovoProdutoTab = lazy(() =>
+  import('./lojista/LojistaNovoProdutoTab').then((m) => ({ default: m.LojistaNovoProdutoTab })),
+);
+const LojistaEstoqueTab = lazy(() =>
+  import('./lojista/LojistaEstoqueTab').then((m) => ({ default: m.LojistaEstoqueTab })),
+);
+const LojistaOfertasTab = lazy(() =>
+  import('./lojista/LojistaOfertasTab').then((m) => ({ default: m.LojistaOfertasTab })),
+);
+const LojistaCriarOfertaTab = lazy(() =>
+  import('./lojista/LojistaCriarOfertaTab').then((m) => ({ default: m.LojistaCriarOfertaTab })),
+);
+const LojistaMaisProcuradosTab = lazy(() =>
+  import('./lojista/LojistaMaisProcuradosTab').then((m) => ({ default: m.LojistaMaisProcuradosTab })),
+);
+const LojistaPerfilTab = lazy(() =>
+  import('./lojista/LojistaPerfilTab').then((m) => ({ default: m.LojistaPerfilTab })),
+);
+
+function escapeCsvCell(value: string | number | boolean | null | undefined): string {
+  const raw = value == null ? '' : String(value);
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
 
 export type {
   DashboardLojistaResponse,
@@ -107,11 +127,11 @@ export function LojistaPage() {
   const [ofertaBuscaProduto, setOfertaBuscaProduto] = useState('');
   const [ofertaDescontoPct, setOfertaDescontoPct] = useState('20');
   const [ofertaPrecoPromo, setOfertaPrecoPromo] = useState('');
-  const [ofertaDataInicio, setOfertaDataInicio] = useState(() => new Date().toISOString().slice(0, 10));
+  const [ofertaDataInicio, setOfertaDataInicio] = useState(() => formatLocalDateIso(new Date()));
   const [ofertaDataFim, setOfertaDataFim] = useState(() => {
     const d = new Date();
     d.setDate(d.getDate() + 7);
-    return d.toISOString().slice(0, 10);
+    return formatLocalDateIso(d);
   });
   const [ofertaDestaqueMapa, setOfertaDestaqueMapa] = useState(true);
   const [ofertaSaving, setOfertaSaving] = useState(false);
@@ -141,9 +161,20 @@ export function LojistaPage() {
     }
   }
 
+  const successTimerRef = useRef<number | null>(null);
+  useEffect(() => {
+    return () => {
+      if (successTimerRef.current != null) window.clearTimeout(successTimerRef.current);
+    };
+  }, []);
+
   const notifySuccess = (msg: string) => {
+    if (successTimerRef.current != null) window.clearTimeout(successTimerRef.current);
     setSuccessMsg(msg);
-    setTimeout(() => setSuccessMsg(''), 4000);
+    successTimerRef.current = window.setTimeout(() => {
+      setSuccessMsg('');
+      successTimerRef.current = null;
+    }, 4000);
   };
 
   const carregarTudo = useCallback(
@@ -261,15 +292,15 @@ export function LojistaPage() {
         : null;
 
       const hoje = new Date();
-      const todayStr = hoje.toISOString().slice(0, 10);
+      const todayStr = formatLocalDateIso(hoje);
       hoje.setDate(hoje.getDate() + 7);
-      const nextWeekStr = hoje.toISOString().slice(0, 10);
+      const nextWeekStr = formatLocalDateIso(hoje);
 
       await api(`/estoque/${item.id}`, {
         method: 'PUT',
         body: JSON.stringify({
           quantidadeEstoque: Math.max(0, novaQuantidade),
-          alertaEstoqueMinimo: 3,
+          alertaEstoqueMinimo: item.alertaEstoqueMinimo ?? 3,
           precoVenda: Math.max(0.01, novoPreco),
         }),
       });
@@ -378,8 +409,10 @@ export function LojistaPage() {
       const promoNum = npEmPromocao
         ? Number(npPrecoPromo) || Number((precoNum * 0.85).toFixed(2))
         : null;
-      const todayStr = new Date().toISOString().slice(0, 10);
-      const nextWeekStr = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+      const hoje = new Date();
+      const todayStr = formatLocalDateIso(hoje);
+      hoje.setDate(hoje.getDate() + 7);
+      const nextWeekStr = formatLocalDateIso(hoje);
 
       await api('/estoque', {
         method: 'POST',
@@ -622,18 +655,28 @@ export function LojistaPage() {
     }
   }
 
-  async function handleDesativarLoja(): Promise<string | null> {
+  async function handleAlterarStatusLoja(ativar: boolean): Promise<string | null> {
     if (!loja || lojaActionLoading) return null;
     setLojaActionLoading(true);
     setError('');
     try {
-      const updated = await api<Loja>(`/lojas/${loja.id}/desativar`, { method: 'PATCH' });
+      const acao = ativar ? 'reativar' : 'desativar';
+      const updated = await api<Loja>(`/lojas/${loja.id}/${acao}`, { method: 'PATCH' });
       setLoja(updated);
       void refreshUser();
-      notifySuccess('Loja desativada com sucesso. Ela está oculta das buscas públicas.');
+      notifySuccess(
+        ativar
+          ? 'Loja reativada com sucesso e visível novamente no Radar.'
+          : 'Loja desativada com sucesso. Ela está oculta das buscas públicas.',
+      );
       return null;
     } catch (err) {
-      const msg = err instanceof ApiError ? err.message : 'Não foi possível desativar a loja.';
+      const msg =
+        err instanceof ApiError
+          ? err.message
+          : ativar
+            ? 'Não foi possível reativar a loja.'
+            : 'Não foi possível desativar a loja.';
       setError(msg);
       return msg;
     } finally {
@@ -641,24 +684,8 @@ export function LojistaPage() {
     }
   }
 
-  async function handleReativarLoja(): Promise<string | null> {
-    if (!loja || lojaActionLoading) return null;
-    setLojaActionLoading(true);
-    setError('');
-    try {
-      const updated = await api<Loja>(`/lojas/${loja.id}/reativar`, { method: 'PATCH' });
-      setLoja(updated);
-      void refreshUser();
-      notifySuccess('Loja reativada com sucesso e visível novamente no Radar.');
-      return null;
-    } catch (err) {
-      const msg = err instanceof ApiError ? err.message : 'Não foi possível reativar a loja.';
-      setError(msg);
-      return msg;
-    } finally {
-      setLojaActionLoading(false);
-    }
-  }
+  const handleDesativarLoja = () => handleAlterarStatusLoja(false);
+  const handleReativarLoja = () => handleAlterarStatusLoja(true);
 
   async function handleExcluirLoja(): Promise<string | null> {
     if (!loja || lojaActionLoading) return null;
@@ -722,15 +749,23 @@ export function LojistaPage() {
 
   function exportarInventarioCsv() {
     const headers = ['ID,Produto,Categoria,SKU,Estoque,Preco,EmPromocao,PrecoPromocional'];
-    const rows = estoque.map(
-      (i) =>
-        `${i.id},"${i.nomePeca.replace(/"/g, '""')}","${getCategoriaEstoque(i)}","${i.sku || ''}",${i.quantidadeEstoque},${i.precoVenda},${i.emPromocao},${i.precoPromocional ?? ''}`,
+    const rows = estoque.map((i) =>
+      [
+        escapeCsvCell(i.id),
+        escapeCsvCell(i.nomePeca),
+        escapeCsvCell(getCategoriaEstoque(i)),
+        escapeCsvCell(i.sku || ''),
+        i.quantidadeEstoque,
+        i.precoVenda,
+        i.emPromocao,
+        i.precoPromocional ?? '',
+      ].join(','),
     );
     const blob = new Blob([headers.concat(rows).join('\n')], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `inventario-${loja?.nomeFantasia || 'loja'}.csv`;
+    a.download = `inventario-${(loja?.nomeFantasia || 'loja').replace(/[^a-zA-Z0-9_-]+/g, '-')}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -1034,6 +1069,7 @@ export function LojistaPage() {
         )}
 
         <div key={activeTab} className="tab-transition-enter">
+        <Suspense fallback={<Loading text="Carregando aba..." />}>
         {activeTab === 'resumo' && (
           <LojistaResumoTab
             dashboard={dashboard}
@@ -1220,6 +1256,7 @@ export function LojistaPage() {
             onSubmit={handleSalvarPerfil}
           />
         )}
+        </Suspense>
         </div>
       </div>
 

@@ -1,5 +1,23 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react';
-import { Loader2, Search } from 'lucide-react';
+import { useEffect, useId } from 'react';
+import type { ButtonHTMLAttributes, CSSProperties, InputHTMLAttributes, ReactNode } from 'react';
+import {
+  ArrowLeft,
+  Camera,
+  Check,
+  Eye,
+  EyeOff,
+  Filter,
+  Loader2,
+  Lock,
+  Mail,
+  Mic,
+  Pencil,
+  Search,
+  Star,
+  Trash2,
+  User,
+  X,
+} from 'lucide-react';
 
 import radarLogoWebp128 from '../assets/radarPecasLogo-128.webp';
 import radarLogoWebp256 from '../assets/radarPecasLogo-256.webp';
@@ -33,174 +51,24 @@ export function RadarLogo({ size = 36 }: { size?: number }) {
   );
 }
 
-export function SearchIcon({ size = 18 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="11" cy="11" r="8" />
-      <line x1="21" y1="21" x2="16.65" y2="16.65" />
-    </svg>
-  );
-}
+export const SearchIcon = ({ size = 18 }: { size?: number }) => <Search size={size} strokeWidth={2.2} aria-hidden="true" />;
+export const MicIcon = ({ size = 18 }: { size?: number }) => <Mic size={size} aria-hidden="true" />;
+export const FilterIcon = ({ size = 16 }: { size?: number }) => <Filter size={size} aria-hidden="true" />;
+export const ArrowLeftIcon = ({ size = 20 }: { size?: number }) => <ArrowLeft size={size} strokeWidth={2.5} aria-hidden="true" />;
+export const StarIcon = ({ size = 16, filled = true }: { size?: number; filled?: boolean }) => (
+  <Star size={size} fill={filled ? 'var(--accent-gold)' : 'none'} color="var(--accent-gold)" aria-hidden="true" />
+);
+export const CameraPlusIcon = ({ size = 32 }: { size?: number }) => <Camera size={size} aria-hidden="true" />;
+export const CheckIcon = ({ size = 16 }: { size?: number }) => <Check size={size} strokeWidth={2.5} aria-hidden="true" />;
+export const TrashIcon = ({ size = 16 }: { size?: number }) => <Trash2 size={size} aria-hidden="true" />;
+export const EditIcon = ({ size = 16 }: { size?: number }) => <Pencil size={size} aria-hidden="true" />;
+export const MailIcon = ({ size = 18 }: { size?: number }) => <Mail size={size} aria-hidden="true" />;
+export const LockIcon = ({ size = 18 }: { size?: number }) => <Lock size={size} aria-hidden="true" />;
+export const UserIcon = ({ size = 18 }: { size?: number }) => <User size={size} aria-hidden="true" />;
+export const EyeIcon = ({ size = 18 }: { size?: number }) => <Eye size={size} aria-hidden="true" />;
+export const EyeOffIcon = ({ size = 18 }: { size?: number }) => <EyeOff size={size} aria-hidden="true" />;
 
-export function MicIcon({ size = 18 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
-      <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-      <line x1="12" y1="19" x2="12" y2="23" />
-      <line x1="8" y1="23" x2="16" y2="23" />
-    </svg>
-  );
-}
-
-export function FilterIcon({ size = 16 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-    </svg>
-  );
-}
-
-export function ArrowLeftIcon({ size = 20 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-      <line x1="19" y1="12" x2="5" y2="12" />
-      <polyline points="12 19 5 12 12 5" />
-    </svg>
-  );
-}
-
-export function MapPinIcon({ size = 16 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-      <circle cx="12" cy="10" r="3" />
-    </svg>
-  );
-}
-
-export function StarIcon({ size = 16, filled = true }: { size?: number; filled?: boolean }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill={filled ? 'var(--accent-gold)' : 'none'} stroke="var(--accent-gold)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-    </svg>
-  );
-}
-
-export function CameraPlusIcon({ size = 32 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-      <circle cx="12" cy="13" r="4" />
-      <line x1="19" y1="5" x2="19" y2="1" />
-      <line x1="17" y1="3" x2="21" y2="3" />
-    </svg>
-  );
-}
-
-export function CheckIcon({ size = 16 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-      <polyline points="20 6 9 17 4 12" />
-    </svg>
-  );
-}
-
-export function TrashIcon({ size = 16 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <polyline points="3 6 5 6 21 6" />
-      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-    </svg>
-  );
-}
-
-export function EditIcon({ size = 16 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-    </svg>
-  );
-}
-
-export function MailIcon({ size = 18 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="3" y="5" width="18" height="14" rx="2" />
-      <polyline points="3 7 12 13 21 7" />
-    </svg>
-  );
-}
-
-export function LockIcon({ size = 18 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="5" y="11" width="14" height="10" rx="2" />
-      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-    </svg>
-  );
-}
-
-export function UserIcon({ size = 18 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-      <circle cx="12" cy="7" r="4" />
-    </svg>
-  );
-}
-
-export function EyeIcon({ size = 18 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-      <circle cx="12" cy="12" r="3" />
-    </svg>
-  );
-}
-
-export function EyeOffIcon({ size = 18 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
-      <line x1="1" y1="1" x2="23" y2="23" />
-    </svg>
-  );
-}
-
-export function GoogleIcon({ size = 20 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24">
-      <path
-        fill="#4285F4"
-        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"
-      />
-      <path
-        fill="#34A853"
-        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.34 24 12 24z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.98 0 12s.45 3.82 1.25 5.42l4.03-3.15z"
-      />
-      <path
-        fill="#EA4335"
-        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.34 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"
-      />
-    </svg>
-  );
-}
-
-export function AppleIcon({ size = 20 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
-      <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.37c.62-.75 1.04-1.8 0.92-2.85-.9.04-2 .6-2.65 1.35-.58.67-.99 1.73-.86 2.76 1.01.08 2.05-.51 2.59-1.26z" />
-    </svg>
-  );
-}
-
-type ButtonVariant = 'primary' | 'ghost' | 'outline' | 'pill' | 'danger';
+type ButtonVariant = 'primary' | 'ghost' | 'outline' | 'danger';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
@@ -212,7 +80,6 @@ export function Button({ variant = 'primary', block = false, className = '', ...
     'btn',
     variant === 'ghost' && 'btn-ghost',
     variant === 'outline' && 'btn-outline',
-    variant === 'pill' && 'btn-pill',
     variant === 'danger' && 'btn-danger',
     block && 'btn-block',
     className,
@@ -281,7 +148,7 @@ export function Card({
   title?: string;
   children: ReactNode;
   footer?: ReactNode;
-  style?: React.CSSProperties;
+  style?: CSSProperties;
 }) {
   return (
     <article className="card" style={style}>
@@ -289,6 +156,87 @@ export function Card({
       <div>{children}</div>
       {footer ? <div style={{ marginTop: 14 }}>{footer}</div> : null}
     </article>
+  );
+}
+
+interface ModalProps {
+  open: boolean;
+  onClose: () => void;
+  title: ReactNode;
+  subtitle?: ReactNode;
+  icon?: ReactNode;
+  disabled?: boolean;
+  closeLabel?: string;
+  backdropClassName?: string;
+  cardClassName?: string;
+  cardStyle?: CSSProperties;
+  children: ReactNode;
+}
+
+export function Modal({
+  open,
+  onClose,
+  title,
+  subtitle,
+  icon,
+  disabled = false,
+  closeLabel = 'Fechar',
+  backdropClassName = 'modal-backdrop',
+  cardClassName = 'modal-card',
+  cardStyle,
+  children,
+}: ModalProps) {
+  const titleId = useId();
+
+  useEffect(() => {
+    if (!open) return undefined;
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !disabled) onClose();
+    }
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [open, disabled, onClose]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      className={backdropClassName}
+      onClick={() => {
+        if (!disabled) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className={cardClassName}
+        style={cardStyle}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="modal-header">
+          <div style={{ display: 'flex', alignItems: subtitle ? 'flex-start' : 'center', gap: 10, minWidth: 0 }}>
+            {icon}
+            <div style={{ minWidth: 0 }}>
+              <h3 id={titleId} className="modal-title">
+                {title}
+              </h3>
+              {subtitle}
+            </div>
+          </div>
+          <button
+            type="button"
+            className="modal-close-btn"
+            onClick={onClose}
+            disabled={disabled}
+            aria-label={closeLabel}
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
   );
 }
 

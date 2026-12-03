@@ -3,6 +3,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Crosshair, Loader2, MapPin, Minus, Plus, X } from 'lucide-react';
 import { api } from '../lib/api';
+import { escapeHtml } from '../lib/formatters';
 import type { Loja, LocalizacaoSugestao } from '../types';
 import { SearchIcon } from './ui';
 import { getStoredUserCoords, setStoredUserCoords } from '../lib/location';
@@ -13,15 +14,6 @@ interface MapaExplorarProps {
   onSelectLoja: (lojaId: string) => void;
   onLocationChange: (lat: number, lon: number) => void;
   focusTarget: { lat: number; lon: number; seq: number } | null;
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 }
 
 function formatLocationStandardName(loc: LocalizacaoSugestao): string {
@@ -77,7 +69,7 @@ export default function MapaExplorar({
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
-  const [currentZoom, setCurrentZoom] = useState(14);
+  const [showAllLabels, setShowAllLabels] = useState(true);
 
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -111,7 +103,7 @@ export default function MapaExplorar({
     }).addTo(map);
 
     map.on('zoomend', () => {
-      setCurrentZoom(map.getZoom());
+      setShowAllLabels(map.getZoom() >= 14);
     });
 
     const markersGroup = L.layerGroup().addTo(map);
@@ -181,7 +173,7 @@ export default function MapaExplorar({
       if (loja.latitude == null || loja.longitude == null) return;
       const lat = loja.latitude;
       const lng = loja.longitude;
-      const showLabel = currentZoom >= 14 || index < 5 || selectedLojaId === loja.id;
+      const showLabel = showAllLabels || index < 5 || selectedLojaId === loja.id;
 
       const storePinIcon = L.divIcon({
         className: 'leaflet-custom-marker-store',
@@ -232,7 +224,7 @@ export default function MapaExplorar({
 
       markersGroup.addLayer(marker);
     });
-  }, [lojas, currentZoom, selectedLojaId, onSelectLoja]);
+  }, [lojas, showAllLabels, selectedLojaId, onSelectLoja]);
 
   useEffect(() => {
     if (justSelectedRef.current) {

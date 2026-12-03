@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import {
   AlertTriangle,
@@ -15,10 +15,9 @@ import {
   Store,
   Trash2,
   Upload,
-  X,
 } from 'lucide-react';
 import { SmartImage } from '../../components/SmartImage';
-import { Button, Field, TextInput } from '../../components/ui';
+import { Button, Field, Modal, TextInput } from '../../components/ui';
 import { DEFAULT_HORARIOS_LOJA, type HorarioDia } from '../../lib/formatters';
 import type { User } from '../../auth/AuthContext';
 import type { Loja } from '../../types';
@@ -92,44 +91,15 @@ export function LojistaPerfilTab({
   const [modalExcluirOpen, setModalExcluirOpen] = useState(false);
   const [confirmExcluirChecked, setConfirmExcluirChecked] = useState(false);
   const [acaoLojaErro, setAcaoLojaErro] = useState('');
-  const lightboxTitleId = useId();
-  const desativarTitleId = useId();
-  const excluirTitleId = useId();
   const isPerfilDataUrl = pfFotoPerfilUrl.trim().toLowerCase().startsWith('data:');
+  const fotoPerfilExibida = editandoPerfil ? pfFotoPerfilUrl : loja?.fotoPerfilUrl || '';
   const lojaEstaAtiva = loja?.ativa !== false;
-
-  useEffect(() => {
-    if (fotoAmpliadaIdx === null) return undefined;
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        setFotoAmpliadaIdx(null);
-      }
-    }
-
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [fotoAmpliadaIdx]);
 
   useEffect(() => {
     if (fotoAmpliadaIdx !== null && !pfFotos[fotoAmpliadaIdx]) {
       setFotoAmpliadaIdx(null);
     }
   }, [fotoAmpliadaIdx, pfFotos]);
-
-  useEffect(() => {
-    if (!modalDesativarOpen && !modalExcluirOpen) return undefined;
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape' && !lojaActionLoading) {
-        setModalDesativarOpen(false);
-        setModalExcluirOpen(false);
-      }
-    }
-
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [modalDesativarOpen, modalExcluirOpen, lojaActionLoading]);
 
   async function handleConfirmDesativar() {
     setAcaoLojaErro('');
@@ -204,9 +174,9 @@ export function LojistaPerfilTab({
               }}
             >
               <div className="lojista-avatar-box">
-                {pfFotoPerfilUrl || loja?.fotoPerfilUrl ? (
+                {fotoPerfilExibida ? (
                   <SmartImage
-                    src={pfFotoPerfilUrl || loja?.fotoPerfilUrl || ''}
+                    src={fotoPerfilExibida}
                     alt={loja?.nomeFantasia || 'Foto de Perfil'}
                     width={96}
                     height={96}
@@ -243,7 +213,7 @@ export function LojistaPerfilTab({
                     />
                   </label>
 
-                  {(pfFotoPerfilUrl || loja?.fotoPerfilUrl) && (
+                  {pfFotoPerfilUrl && (
                     <button
                       type="button"
                       onClick={() => setPfFotoPerfilUrl('')}
@@ -262,12 +232,14 @@ export function LojistaPerfilTab({
               <h2 style={{ margin: 0, fontSize: '1.5rem', color: 'var(--text)', overflowWrap: 'anywhere' }}>
                 {loja?.nomeFantasia || user?.nome}
               </h2>
-              <div
-                className="lojista-mono"
-                style={{ color: 'var(--text-muted)', fontSize: '0.84rem', marginTop: 4, overflowWrap: 'anywhere' }}
-              >
-                CNPJ: {loja?.cnpj || '12.345.678/0001-90'}
-              </div>
+              {loja?.cnpj && (
+                <div
+                  className="lojista-mono"
+                  style={{ color: 'var(--text-muted)', fontSize: '0.84rem', marginTop: 4, overflowWrap: 'anywhere' }}
+                >
+                  CNPJ: {loja.cnpj}
+                </div>
+              )}
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
                 <span
                   className={`lojista-pill-badge ${lojaEstaAtiva ? 'lojista-pill-badge--teal' : 'lojista-pill-badge--danger'}`}
@@ -394,8 +366,7 @@ export function LojistaPerfilTab({
                       overflowWrap: 'anywhere',
                     }}
                   >
-                    {loja?.enderecoCompleto ||
-                      'Av. dos Bandeirantes, 1450 - Vila Olímpia, São Paulo - SP'}
+                    {loja?.enderecoCompleto || 'Endereço não informado'}
                   </div>
                 </div>
               </div>
@@ -418,13 +389,13 @@ export function LojistaPerfilTab({
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     <Phone size={16} color="var(--primary)" style={{ flexShrink: 0 }} />
                     <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-                      {loja?.telefoneContato || '(11) 98765-4321'} (WhatsApp)
+                      {loja?.telefoneContato ? `${loja.telefoneContato} (WhatsApp)` : 'Telefone não informado'}
                     </span>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     <Mail size={16} color="var(--primary)" style={{ flexShrink: 0 }} />
                     <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-                      {loja?.emailContato || user?.email || 'contato@motopecas.com.br'}
+                      {loja?.emailContato || user?.email || 'E-mail não informado'}
                     </span>
                   </div>
                 </div>
@@ -786,174 +757,106 @@ export function LojistaPerfilTab({
         onAdd={onAdicionarFotoGaleria}
       />
 
-      {modalDesativarOpen && (
-        <div
-          className="lojista-modal-backdrop"
-          onClick={() => {
-            if (!lojaActionLoading) setModalDesativarOpen(false);
-          }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={desativarTitleId}
-            className="card lojista-modal-card"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="modal-header">
-              <h3 id={desativarTitleId} className="modal-title">
-                Desativar loja no Radar?
-              </h3>
-              <button
-                type="button"
-                className="modal-close-btn"
-                disabled={lojaActionLoading}
-                onClick={() => setModalDesativarOpen(false)}
-                aria-label="Fechar confirmação de desativação"
-              >
-                <X size={18} aria-hidden="true" />
-              </button>
-            </div>
-            <p style={{ fontSize: '0.9rem', lineHeight: 1.5 }}>
-              A loja <strong>{loja?.nomeFantasia}</strong> deixará de aparecer no mapa e nos
-              resultados de busca, mas seu estoque, métricas e avaliações serão mantidos. Você pode
-              reativá-la a qualquer momento.
-            </p>
-            {acaoLojaErro && (
-              <div className="perfil-alert-error" role="alert" style={{ marginBottom: 0 }}>
-                <span>{acaoLojaErro}</span>
-              </div>
-            )}
-            <div className="modal-actions">
-              <Button
-                type="button"
-                variant="ghost"
-                disabled={lojaActionLoading}
-                onClick={() => setModalDesativarOpen(false)}
-              >
-                Cancelar
-              </Button>
-              <Button
-                type="button"
-                variant="danger"
-                disabled={lojaActionLoading}
-                onClick={() => void handleConfirmDesativar()}
-              >
-                {lojaActionLoading ? 'Desativando...' : 'Confirmar desativação'}
-              </Button>
-            </div>
+      <Modal
+        open={modalDesativarOpen}
+        onClose={() => setModalDesativarOpen(false)}
+        disabled={lojaActionLoading}
+        title="Desativar loja no Radar?"
+        closeLabel="Fechar confirmação de desativação"
+        backdropClassName="lojista-modal-backdrop"
+        cardClassName="card lojista-modal-card"
+      >
+        <p style={{ fontSize: '0.9rem', lineHeight: 1.5 }}>
+          A loja <strong>{loja?.nomeFantasia}</strong> deixará de aparecer no mapa e nos
+          resultados de busca, mas seu estoque, métricas e avaliações serão mantidos. Você pode
+          reativá-la a qualquer momento.
+        </p>
+        {acaoLojaErro && (
+          <div className="perfil-alert-error" role="alert" style={{ marginBottom: 0 }}>
+            <span>{acaoLojaErro}</span>
           </div>
-        </div>
-      )}
-
-      {modalExcluirOpen && (
-        <div
-          className="lojista-modal-backdrop"
-          onClick={() => {
-            if (!lojaActionLoading) setModalExcluirOpen(false);
-          }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={excluirTitleId}
-            className="card lojista-modal-card"
-            onClick={(e) => e.stopPropagation()}
+        )}
+        <div className="modal-actions">
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={lojaActionLoading}
+            onClick={() => setModalDesativarOpen(false)}
           >
-            <div className="modal-header">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <AlertTriangle size={20} color="var(--accent-red)" aria-hidden="true" />
-                <h3 id={excluirTitleId} className="modal-title">
-                  Excluir loja permanentemente?
-                </h3>
-              </div>
-              <button
-                type="button"
-                className="modal-close-btn"
-                disabled={lojaActionLoading}
-                onClick={() => setModalExcluirOpen(false)}
-                aria-label="Fechar confirmação de exclusão da loja"
-              >
-                <X size={18} aria-hidden="true" />
-              </button>
-            </div>
-            <p style={{ fontSize: '0.9rem', lineHeight: 1.5, marginBottom: 14 }}>
-              Esta ação apagará permanentemente a loja <strong>{loja?.nomeFantasia}</strong>, todo o
-              estoque cadastrado, ofertas promocionais, métricas e avaliações recebidas. Sua conta
-              de usuário continuará ativa.
-            </p>
-            <label className="danger-confirm-checkbox">
-              <input
-                type="checkbox"
-                checked={confirmExcluirChecked}
-                onChange={(e) => setConfirmExcluirChecked(e.target.checked)}
-                disabled={lojaActionLoading}
-              />
-              <span>
-                Confirmo que desejo excluir permanentemente a loja e todo o seu estoque.
-              </span>
-            </label>
-            {acaoLojaErro && (
-              <div className="perfil-alert-error" role="alert" style={{ marginTop: 12, marginBottom: 0 }}>
-                <span>{acaoLojaErro}</span>
-              </div>
-            )}
-            <div className="modal-actions">
-              <Button
-                type="button"
-                variant="ghost"
-                disabled={lojaActionLoading}
-                onClick={() => setModalExcluirOpen(false)}
-              >
-                Cancelar
-              </Button>
-              <Button
-                type="button"
-                className="btn-danger-solid"
-                disabled={lojaActionLoading || !confirmExcluirChecked}
-                onClick={() => void handleConfirmExcluir()}
-              >
-                {lojaActionLoading ? 'Excluindo...' : 'Excluir loja permanentemente'}
-              </Button>
-            </div>
+            Cancelar
+          </Button>
+          <Button
+            type="button"
+            variant="danger"
+            disabled={lojaActionLoading}
+            onClick={() => void handleConfirmDesativar()}
+          >
+            {lojaActionLoading ? 'Desativando...' : 'Confirmar desativação'}
+          </Button>
+        </div>
+      </Modal>
+
+      <Modal
+        open={modalExcluirOpen}
+        onClose={() => setModalExcluirOpen(false)}
+        disabled={lojaActionLoading}
+        title="Excluir loja permanentemente?"
+        icon={<AlertTriangle size={20} color="var(--accent-red)" aria-hidden="true" />}
+        closeLabel="Fechar confirmação de exclusão da loja"
+        backdropClassName="lojista-modal-backdrop"
+        cardClassName="card lojista-modal-card"
+      >
+        <p style={{ fontSize: '0.9rem', lineHeight: 1.5, marginBottom: 14 }}>
+          Esta ação apagará permanentemente a loja <strong>{loja?.nomeFantasia}</strong>, todo o
+          estoque cadastrado, ofertas promocionais, métricas e avaliações recebidas. Sua conta
+          de usuário continuará ativa.
+        </p>
+        <label className="danger-confirm-checkbox">
+          <input
+            type="checkbox"
+            checked={confirmExcluirChecked}
+            onChange={(e) => setConfirmExcluirChecked(e.target.checked)}
+            disabled={lojaActionLoading}
+          />
+          <span>
+            Confirmo que desejo excluir permanentemente a loja e todo o seu estoque.
+          </span>
+        </label>
+        {acaoLojaErro && (
+          <div className="perfil-alert-error" role="alert" style={{ marginTop: 12, marginBottom: 0 }}>
+            <span>{acaoLojaErro}</span>
           </div>
-        </div>
-      )}
-
-      {fotoAmpliadaIdx !== null && pfFotos[fotoAmpliadaIdx] && (
-        <div
-          className="lojista-modal-backdrop"
-          onClick={() => setFotoAmpliadaIdx(null)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={lightboxTitleId}
-            className="card lojista-modal-card lojista-gallery-lightbox-card"
-            onClick={(e) => e.stopPropagation()}
+        )}
+        <div className="modal-actions">
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={lojaActionLoading}
+            onClick={() => setModalExcluirOpen(false)}
           >
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                gap: 12,
-                marginBottom: 12,
-              }}
-            >
-              <strong id={lightboxTitleId} style={{ fontSize: '1.05rem', color: 'var(--text)' }}>
-                Foto {fotoAmpliadaIdx + 1} de {pfFotos.length}
-              </strong>
-              <button
-                type="button"
-                onClick={() => setFotoAmpliadaIdx(null)}
-                aria-label="Fechar visualização ampliada"
-                className="lojista-icon-ghost-btn"
-                style={{ padding: 6 }}
-              >
-                <X size={18} aria-hidden="true" />
-              </button>
-            </div>
+            Cancelar
+          </Button>
+          <Button
+            type="button"
+            className="btn-danger-solid"
+            disabled={lojaActionLoading || !confirmExcluirChecked}
+            onClick={() => void handleConfirmExcluir()}
+          >
+            {lojaActionLoading ? 'Excluindo...' : 'Excluir loja permanentemente'}
+          </Button>
+        </div>
+      </Modal>
+
+      <Modal
+        open={fotoAmpliadaIdx !== null && Boolean(pfFotos[fotoAmpliadaIdx])}
+        onClose={() => setFotoAmpliadaIdx(null)}
+        title={fotoAmpliadaIdx !== null ? `Foto ${fotoAmpliadaIdx + 1} de ${pfFotos.length}` : ''}
+        closeLabel="Fechar visualização ampliada"
+        backdropClassName="lojista-modal-backdrop"
+        cardClassName="card lojista-modal-card lojista-gallery-lightbox-card"
+      >
+        {fotoAmpliadaIdx !== null && pfFotos[fotoAmpliadaIdx] && (
+          <>
             <div className="lojista-gallery-lightbox-frame">
               <SmartImage
                 src={pfFotos[fotoAmpliadaIdx]}
@@ -981,9 +884,9 @@ export function LojistaPerfilTab({
                 Fechar
               </Button>
             </div>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </Modal>
     </div>
   );
 }
