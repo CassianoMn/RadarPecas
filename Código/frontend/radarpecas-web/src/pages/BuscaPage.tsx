@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Flame, MapPin, Search, SlidersHorizontal, X } from 'lucide-react';
 import { api } from '../lib/api';
@@ -6,6 +7,8 @@ import { formatMoneyBR } from '../lib/formatters';
 import { useActiveMoto } from '../context/useActiveMoto';
 import type { BuscaResultado, OfertaBuscaItem } from '../types';
 import { CheckIcon, ErrorState } from '../components/ui';
+import { VoiceSearchButton, VoiceSearchFeedback } from '../components/VoiceSearchButton';
+import { useVoiceSearch } from '../hooks/useVoiceSearch';
 import { FiltrosOfertas } from '../components/FiltrosOfertas';
 import type { DistanciaPill } from '../components/FiltrosOfertas';
 import { FilterSheet } from '../components/FilterSheet';
@@ -39,6 +42,8 @@ export function BuscaPage() {
   const distanciaPill = parseDistancia(searchParams.get('distancia'));
   const ordenacao = searchParams.get('ordenacao') || 'menor_distancia';
   const urlPage = parsePage(searchParams.get('page'));
+  const [termoDraft, setTermoDraft] = useState<{ base: string; value: string } | null>(null);
+  const inlineSearch = termoDraft && termoDraft.base === termo ? termoDraft.value : termo;
 
   // Slider de preço com estado local imediato + debounce de 250ms para URL/API
   const [precoSlider, setPrecoSlider] = useState<number>(precoMaximo);
@@ -100,6 +105,25 @@ export function BuscaPage() {
     },
     [setSearchParams]
   );
+
+  const applySearchTerm = useCallback(
+    (rawTerm: string) => {
+      const clean = rawTerm.trim();
+      setTermoDraft(null);
+      updateUrlParams((next) => {
+        if (clean) next.set('termo', clean);
+        else next.delete('termo');
+      });
+    },
+    [updateUrlParams]
+  );
+
+  const handleInlineSearchSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    applySearchTerm(inlineSearch);
+  };
+
+  const voice = useVoiceSearch({ onResult: applySearchTerm });
 
   // Debounce de 250ms ao arrastar o slider de preço
   useEffect(() => {
@@ -351,6 +375,40 @@ export function BuscaPage() {
 
       {/* ÁREA PRINCIPAL COM OS RESULTADOS */}
       <div className="search-results-col">
+        <div className="busca-inline-search-wrap">
+          <form
+            onSubmit={handleInlineSearchSubmit}
+            className="busca-inline-search-form"
+            role="search"
+          >
+            <span className="busca-inline-search-icon" aria-hidden="true">
+              <Search size={17} />
+            </span>
+            <input
+              type="search"
+              className="busca-inline-search-input"
+              aria-label="Refinar busca de peças"
+              placeholder="Buscar peças, marcas ou modelos..."
+              value={inlineSearch}
+              onChange={(e) =>
+                setTermoDraft({ base: termo, value: e.target.value })
+              }
+            />
+            <VoiceSearchButton
+              isSupported={voice.isSupported}
+              isListening={voice.isListening}
+              onClick={voice.toggle}
+              iconSize={17}
+            />
+          </form>
+          <VoiceSearchFeedback
+            isListening={voice.isListening}
+            transcript={voice.transcript}
+            error={voice.error}
+            onDismissError={voice.clearError}
+          />
+        </div>
+
         {/* Barra sticky mobile: Filtros + Ordenação + Contagem */}
         <div className="mobile-search-sticky">
           <div className="mobile-search-controls-row">

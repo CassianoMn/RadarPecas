@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
   Link,
@@ -10,9 +10,11 @@ import {
 import { UserCircle, WifiOff } from 'lucide-react';
 import { useAuth } from '../auth/useAuth';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
+import { useVoiceSearch } from '../hooks/useVoiceSearch';
 import { prefetchRoute } from '../lib/routePrefetch';
 import { MobileTabBar } from './MobileTabBar';
 import { ThemeSelector } from './ThemeSelector';
+import { VoiceSearchButton, VoiceSearchFeedback } from './VoiceSearchButton';
 import { ArrowLeftIcon, RadarLogo, SearchIcon } from './ui';
 
 export function Layout() {
@@ -119,6 +121,19 @@ export function Layout() {
     }
   }
 
+  const handleTopVoiceResult = useCallback(
+    (spokenTerm: string) => {
+      const clean = spokenTerm.trim();
+      setTopSearch(clean);
+      if (clean) {
+        navigate(`/busca?termo=${encodeURIComponent(clean)}`);
+      }
+    },
+    [navigate]
+  );
+
+  const voice = useVoiceSearch({ onResult: handleTopVoiceResult });
+
   function handleGoBack() {
     if (window.history.length > 1) {
       navigate(-1);
@@ -202,7 +217,7 @@ export function Layout() {
         {!isHome && !isAuthPage && (
           <form
             onSubmit={handleTopSearchSubmit}
-            className="topbar-search-form"
+            className={`topbar-search-form ${!isLojistaPanel ? 'topbar-search-form--with-voice' : ''}`}
             role="search"
           >
             <span className="topbar-search-icon" aria-hidden="true">
@@ -218,6 +233,23 @@ export function Layout() {
               onChange={(e) => setTopSearch(e.target.value)}
               aria-label="Buscar peças rapidamente"
             />
+            {!isLojistaPanel && (
+              <>
+                <VoiceSearchButton
+                  isSupported={voice.isSupported}
+                  isListening={voice.isListening}
+                  onClick={voice.toggle}
+                  iconSize={16}
+                />
+                <VoiceSearchFeedback
+                  isListening={voice.isListening}
+                  transcript={voice.transcript}
+                  error={voice.error}
+                  onDismissError={voice.clearError}
+                  compact
+                />
+              </>
+            )}
           </form>
         )}
 

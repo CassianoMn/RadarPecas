@@ -5,7 +5,9 @@ import { Clock, MapPin } from 'lucide-react';
 import { api } from '../lib/api';
 import { formatHorariosFuncionamento } from '../lib/formatters';
 import type { Loja } from '../types';
-import { EmptyState, FilterIcon, MicIcon, SearchIcon, StarIcon } from '../components/ui';
+import { EmptyState, FilterIcon, SearchIcon, StarIcon } from '../components/ui';
+import { VoiceSearchButton, VoiceSearchFeedback } from '../components/VoiceSearchButton';
+import { useVoiceSearch } from '../hooks/useVoiceSearch';
 import { Skeleton } from '../components/Skeleton';
 import { getStoredUserCoords, setStoredUserCoords } from '../lib/location';
 import { buildLojasApiPath, consumeWarmLojas } from '../lib/buscaWarmup';
@@ -97,6 +99,19 @@ export function HomePage() {
     }
   }
 
+  const handleVoiceResult = useCallback(
+    (spokenTerm: string) => {
+      const clean = spokenTerm.trim();
+      setSearchTerm(clean);
+      if (clean) {
+        navigate(`/busca?termo=${encodeURIComponent(clean)}`);
+      }
+    },
+    [navigate]
+  );
+
+  const voice = useVoiceSearch({ onResult: handleVoiceResult });
+
   function handleCategoryClick(cat: string) {
     if (selectedCategory === cat) {
       setSelectedCategory(null);
@@ -130,46 +145,41 @@ export function HomePage() {
       {/* PAINEL LATERAL ESQUERDO */}
       <aside className="explore-sidebar">
         {/* Barra de busca */}
-        <form onSubmit={handleSearchSubmit} style={{ position: 'relative' }}>
-          <span style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }}>
-            <SearchIcon size={18} />
-          </span>
-          <input
-            type="search"
-            aria-label="Buscar peças, marcas ou lojas"
-            placeholder="Buscar peças, marcas ou lojas..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            style={{
-              width: '100%',
-              padding: '11px 40px 11px 40px',
-              borderRadius: 'var(--radius-pill)',
-              border: '1px solid var(--border-strong)',
-              fontSize: '1rem',
-              outline: 'none',
-              background: 'var(--surface)',
-            }}
+        <div>
+          <form onSubmit={handleSearchSubmit} style={{ position: 'relative' }}>
+            <span style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }}>
+              <SearchIcon size={18} />
+            </span>
+            <input
+              type="search"
+              aria-label="Buscar peças, marcas ou lojas"
+              placeholder="Buscar peças, marcas ou lojas..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              style={{
+                width: '100%',
+                padding: '11px 44px 11px 40px',
+                borderRadius: 'var(--radius-pill)',
+                border: '1px solid var(--border-strong)',
+                fontSize: '1rem',
+                outline: 'none',
+                background: 'var(--surface)',
+              }}
+            />
+            <VoiceSearchButton
+              isSupported={voice.isSupported}
+              isListening={voice.isListening}
+              onClick={voice.toggle}
+              iconSize={18}
+            />
+          </form>
+          <VoiceSearchFeedback
+            isListening={voice.isListening}
+            transcript={voice.transcript}
+            error={voice.error}
+            onDismissError={voice.clearError}
           />
-          <button
-            type="button"
-            style={{
-              position: 'absolute',
-              right: 12,
-              top: '50%',
-              transform: 'translateY(-50%)',
-              background: 'none',
-              border: 'none',
-              color: 'var(--text-muted)',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-            }}
-            title="Buscar por voz"
-            aria-label="Buscar por voz"
-          >
-            <MicIcon size={18} />
-          </button>
-        </form>
+        </div>
 
         {/* Linha de Chips / Categorias */}
         <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4, scrollbarWidth: 'none' }}>
