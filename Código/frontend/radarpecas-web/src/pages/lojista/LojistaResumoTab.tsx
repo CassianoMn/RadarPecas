@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { AlertTriangle, Camera, ChevronRight, PackageCheck, Plus, Radar, TrendingUp } from 'lucide-react';
 import { SmartImage } from '../../components/SmartImage';
 import { Button } from '../../components/ui';
@@ -69,7 +70,10 @@ export function LojistaResumoTab({
 
       {/* 4 KPI Cards */}
       <div className="lojista-kpi-grid">
-        <div className="card lojista-kpi-card">
+        <div
+          className="card lojista-kpi-card stagger-item"
+          style={{ '--stagger-index': 0 } as CSSProperties}
+        >
           <div className="lojista-kpi-header">
             <span>Total Produtos</span>
             <PackageCheck size={16} color="var(--text-muted)" />
@@ -79,7 +83,10 @@ export function LojistaResumoTab({
           </div>
         </div>
 
-        <div className="card lojista-kpi-card">
+        <div
+          className="card lojista-kpi-card stagger-item"
+          style={{ '--stagger-index': 1 } as CSSProperties}
+        >
           <div className="lojista-kpi-header">
             <span>Itens Baixo Estoque</span>
             <AlertTriangle size={16} color="var(--accent-red)" />
@@ -91,7 +98,10 @@ export function LojistaResumoTab({
           </div>
         </div>
 
-        <div className="card lojista-kpi-card">
+        <div
+          className="card lojista-kpi-card stagger-item"
+          style={{ '--stagger-index': 2 } as CSSProperties}
+        >
           <div className="lojista-kpi-header">
             <span>Buscas no Radar (24h)</span>
             <Radar size={16} color="var(--primary)" />
@@ -102,7 +112,10 @@ export function LojistaResumoTab({
           </div>
         </div>
 
-        <div className="card lojista-kpi-card">
+        <div
+          className="card lojista-kpi-card stagger-item"
+          style={{ '--stagger-index': 3 } as CSSProperties}
+        >
           <div className="lojista-kpi-header">
             <span>Ofertas Ativas</span>
             <button

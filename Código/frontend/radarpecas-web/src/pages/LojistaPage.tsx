@@ -898,7 +898,7 @@ export function LojistaPage() {
   if (loading) {
     return (
       <div className="lojista-loading-wrap">
-        <Loader2 size={20} color="var(--primary)" />
+        <Loader2 size={20} color="var(--primary)" className="icon-spin" />
         <span style={{ fontWeight: 600 }}>Carregando Painel de Gestão Lojista...</span>
       </div>
     );
@@ -1040,6 +1040,7 @@ export function LojistaPage() {
           </div>
         )}
 
+        <div key={activeTab} className="tab-transition-enter">
         {activeTab === 'resumo' && (
           <LojistaResumoTab
             dashboard={dashboard}
@@ -1226,6 +1227,7 @@ export function LojistaPage() {
             onSubmit={handleSalvarPerfil}
           />
         )}
+        </div>
       </div>
 
       <LojistaEditarFotoModal

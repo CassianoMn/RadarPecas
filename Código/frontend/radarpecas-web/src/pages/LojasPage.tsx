@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { Crosshair, MapPin, Star } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
@@ -166,11 +167,15 @@ export function LojasPage() {
       {/* Grid de 4 Colunas com os Cards de Lojas */}
       {!loading && !error && lojas.length > 0 && (
         <div className="stores-catalog-grid">
-          {lojas.map((loja) => {
+          {lojas.map((loja, index) => {
             const isNew = loja.totalAvaliacoes === 0;
 
             return (
-              <article key={loja.id} className="store-catalog-card">
+              <article
+                key={loja.id}
+                className="store-catalog-card stagger-item"
+                style={{ '--stagger-index': Math.min(index, 8) } as CSSProperties}
+              >
                 {/* Foto / Imagem da Loja com Badge de Avaliação */}
                 <div className="store-catalog-img-wrap">
                   <SmartImage

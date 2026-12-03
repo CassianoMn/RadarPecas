@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { CSSProperties, FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Clock, MapPin } from 'lucide-react';
 import { api } from '../lib/api';
@@ -261,23 +261,26 @@ export function HomePage() {
         {/* Lista de Cards de Lojas Reais */}
         {!loading && lojas.length > 0 && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            {lojas.slice(0, 8).map((loja) => {
+            {lojas.slice(0, 8).map((loja, index) => {
               const isSelected = selectedLojaId === loja.id;
 
               return (
                 <div
                   key={loja.id}
                   onClick={() => handleCardClick(loja)}
-                  style={{
-                    background: 'var(--surface)',
-                    border: isSelected ? '2px solid var(--primary)' : '1px solid var(--border)',
-                    borderRadius: 'var(--radius-lg)',
-                    padding: 14,
-                    boxShadow: isSelected ? 'var(--shadow)' : 'var(--shadow-sm)',
-                    cursor: 'pointer',
-                    position: 'relative',
-                    transition: 'all 0.15s ease',
-                  }}
+                  className="home-store-card stagger-item"
+                  style={
+                    {
+                      '--stagger-index': Math.min(index, 8),
+                      background: 'var(--surface)',
+                      border: isSelected ? '2px solid var(--primary)' : '1px solid var(--border)',
+                      borderRadius: 'var(--radius-lg)',
+                      padding: 14,
+                      boxShadow: isSelected ? 'var(--shadow)' : 'var(--shadow-sm)',
+                      cursor: 'pointer',
+                      position: 'relative',
+                    } as CSSProperties
+                  }
                 >
                   <div style={{ position: 'absolute', top: 12, right: 12 }}>
                     <div

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { CSSProperties, FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Flame, MapPin, Search, SlidersHorizontal, X } from 'lucide-react';
 import { api } from '../lib/api';
@@ -650,7 +650,11 @@ export function BuscaPage() {
                     const showCompativel = Boolean(activeMoto && item.compativel);
 
                     return (
-                      <article key={item.estoqueId} className="product-card">
+                      <article
+                        key={item.estoqueId}
+                        className="product-card stagger-item"
+                        style={{ '--stagger-index': Math.min(index, 8) } as CSSProperties}
+                      >
                         {/* Foto do Produto com Badges sobrepostos */}
                         <div className="product-card-img-wrap">
                           {showCompativel && (

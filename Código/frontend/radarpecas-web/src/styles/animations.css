@@ -1,0 +1,240 @@
+/* ========================================================
+   ANIMAÇÕES E MICROINTERAÇÕES DE INTERFACE (GPU-COMPOSITED)
+   ======================================================== */
+
+@keyframes rpFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes rpFadeScaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes rpDropdownIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes rpBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes rpSheetUp {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes rpBannerIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes rpTabIconPop {
+  0% {
+    transform: scale(0.88);
+  }
+  55% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* Transição entre rotas e abas */
+.page-transition-enter {
+  animation: rpFadeUp var(--duration-base) var(--ease-out-expo) both;
+}
+
+.page-transition-enter--full {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.tab-transition-enter {
+  animation: rpFadeUp var(--duration-base) var(--ease-out-expo) both;
+}
+
+/* Entrada escalonada (limitada ao viewport inicial para não atrasar scroll) */
+.stagger-item {
+  animation: rpFadeUp var(--duration-slow) var(--ease-out-expo) backwards;
+  animation-delay: calc(min(var(--stagger-index, 0), 8) * 35ms);
+}
+
+/* Modais, sheets, dropdowns e banners */
+.modal-backdrop {
+  animation: rpBackdropIn var(--duration-fast) ease-out both;
+}
+
+.modal-card,
+.anim-modal-card {
+  animation: rpFadeScaleIn var(--duration-base) var(--ease-out-expo) both;
+}
+
+.filter-sheet-dialog[open] {
+  animation: rpSheetUp var(--duration-base) var(--ease-out-expo) both;
+}
+
+.filter-sheet-dialog[open]::backdrop {
+  animation: rpBackdropIn var(--duration-fast) ease-out both;
+}
+
+.user-dropdown-menu,
+.theme-selector-menu {
+  transform-origin: top right;
+  animation: rpDropdownIn var(--duration-fast) var(--ease-out-expo) both;
+}
+
+.voice-feedback-bar {
+  transform-origin: top center;
+  animation: rpDropdownIn var(--duration-fast) var(--ease-out-expo) both;
+}
+
+.lojista-success-banner,
+.lojista-inactive-banner,
+.offline-banner,
+.sw-update-banner {
+  animation: rpBannerIn var(--duration-base) var(--ease-out-expo) both;
+}
+
+/* Microinteração de resposta tátil em controles */
+.btn,
+.chip,
+.btn-garage-top,
+.mobile-filter-trigger,
+.active-filter-chip,
+.theme-selector-trigger {
+  transition:
+    transform var(--duration-fast) var(--ease-out-soft),
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
+}
+
+.btn:active:not(:disabled),
+.chip:active:not(:disabled),
+.btn-garage-top:active:not(:disabled),
+.mobile-filter-trigger:active:not(:disabled),
+.active-filter-chip:active:not(:disabled),
+.theme-selector-trigger:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Cartões interativos e elevação em desktop */
+.product-card,
+.store-catalog-card,
+.moto-card-item,
+.recommended-card,
+.lojista-kpi-card,
+.home-store-card {
+  transition:
+    transform var(--duration-fast) var(--ease-out-soft),
+    box-shadow var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
+}
+
+.product-card-img-wrap img,
+.store-catalog-img-wrap img {
+  transition: transform var(--duration-slow) var(--ease-out-expo);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .product-card:hover,
+  .store-catalog-card:hover,
+  .moto-card-item:hover,
+  .recommended-card:hover,
+  .lojista-kpi-card:hover,
+  .home-store-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow);
+  }
+
+  .product-card:hover .product-card-img-wrap img,
+  .store-catalog-card:hover .store-catalog-img-wrap img {
+    transform: scale(1.035);
+  }
+}
+
+/* Feedback da tab bar mobile */
+.mobile-tab-item.active svg {
+  animation: rpTabIconPop var(--duration-slow) var(--ease-spring) both;
+}
+
+/* Acessibilidade: respeitar redução de movimento solicitada pelo sistema */
+@media (prefers-reduced-motion: reduce) {
+  .page-transition-enter,
+  .page-transition-enter--full,
+  .tab-transition-enter,
+  .stagger-item,
+  .modal-backdrop,
+  .modal-card,
+  .anim-modal-card,
+  .filter-sheet-dialog[open],
+  .user-dropdown-menu,
+  .theme-selector-menu,
+  .voice-feedback-bar,
+  .lojista-success-banner,
+  .lojista-inactive-banner,
+  .offline-banner,
+  .sw-update-banner,
+  .mobile-tab-item.active svg {
+    animation: none !important;
+  }
+
+  .product-card:hover,
+  .store-catalog-card:hover,
+  .moto-card-item:hover,
+  .recommended-card:hover,
+  .lojista-kpi-card:hover,
+  .home-store-card:hover,
+  .product-card:hover .product-card-img-wrap img,
+  .store-catalog-img-wrap img,
+  .btn:active:not(:disabled),
+  .chip:active:not(:disabled),
+  .btn-garage-top:active:not(:disabled) {
+    transform: none !important;
+    transition: none !important;
+  }
+}

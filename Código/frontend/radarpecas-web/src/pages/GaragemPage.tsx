@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { Wrench } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
@@ -258,13 +259,14 @@ export function GaragemPage() {
               <h2 style={{ fontSize: '1.1rem', margin: 0 }}>Minhas Motos</h2>
             </div>
 
-            {motos.map((moto) => {
+            {motos.map((moto, index) => {
               const isActive = activeMoto?.id === moto.id;
 
               return (
                 <div
                   key={moto.id}
-                  className={`moto-card-item ${isActive ? 'active' : ''}`}
+                  className={`moto-card-item stagger-item ${isActive ? 'active' : ''}`}
+                  style={{ '--stagger-index': Math.min(index, 8) } as CSSProperties}
                   onClick={() => handleSelectActive(moto)}
                 >
                   {/* Foto da Moto */}
@@ -426,12 +428,18 @@ export function GaragemPage() {
                 {/* Grade 2x2 de Peças */}
                 {!loadingParts && recommendedParts.length > 0 && (
                   <div className="recommended-grid">
-                    {recommendedParts.map((item) => (
+                    {recommendedParts.map((item, index) => (
                       <Link
                         key={item.estoqueId}
                         to={`/ofertas/${item.estoqueId}`}
-                        className="recommended-card"
-                        style={{ textDecoration: 'none', color: 'inherit' }}
+                        className="recommended-card stagger-item"
+                        style={
+                          {
+                            textDecoration: 'none',
+                            color: 'inherit',
+                            '--stagger-index': Math.min(index, 8),
+                          } as CSSProperties
+                        }
                       >
                         <SmartImage
                           src={item.fotoPecaUrl}
@@ -493,6 +501,7 @@ export function GaragemPage() {
       {/* Modal de Edição Rápida */}
       {editingMoto && (
         <div
+          className="modal-backdrop"
           style={{
             position: 'fixed',
             inset: 0,
@@ -504,7 +513,7 @@ export function GaragemPage() {
             padding: 16,
           }}
         >
-          <div className="card" style={{ width: '100%', maxWidth: 440 }}>
+          <div className="card anim-modal-card" style={{ width: '100%', maxWidth: 440 }}>
             <h3>Editar Moto: {editingMoto.marca} {editingMoto.modelo}</h3>
             <form onSubmit={handleSaveEdit} className="form" style={{ marginTop: 14 }}>
               <div>

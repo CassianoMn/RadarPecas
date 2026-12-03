@@ -414,9 +414,11 @@ export function Layout() {
         style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, width: '100%', outline: 'none' }}
       >
         {isFullWidth ? (
-          <Outlet />
+          <div key={location.pathname} className="page-transition-enter page-transition-enter--full">
+            <Outlet />
+          </div>
         ) : (
-          <div className="content-wrap">
+          <div key={location.pathname} className="content-wrap page-transition-enter">
             <Outlet />
           </div>
         )}
