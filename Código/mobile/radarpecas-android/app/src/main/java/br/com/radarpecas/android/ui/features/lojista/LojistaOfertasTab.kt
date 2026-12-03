@@ -38,6 +38,7 @@ import br.com.radarpecas.android.core.network.EstoqueItemDto
 import br.com.radarpecas.android.core.util.formatCurrencyBrl
 import br.com.radarpecas.android.core.util.formatIsoDateBr
 import br.com.radarpecas.android.core.util.isOfertaExpirandoEmBreve
+import br.com.radarpecas.android.core.util.isPromocaoExpirada
 import br.com.radarpecas.android.ui.components.DiscountPercentBadge
 import br.com.radarpecas.android.ui.components.EmptyState
 import br.com.radarpecas.android.ui.components.PromoBadge
@@ -96,7 +97,7 @@ fun LojistaOfertasTab(
 
         item(key = "filtros") {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(FiltroOfertas.entries) { filtro ->
+                items(FiltroOfertas.entries, key = { it.name }) { filtro ->
                     FilterChip(
                         selected = state.filtroOfertas == filtro,
                         onClick = { onFiltroChange(filtro) },
@@ -215,7 +216,7 @@ private fun OfertaLojistaCard(
                             PromoBadge(text = "Expira em breve")
                         } else if (!item.promocaoAtiva) {
                             LojistaStatusPill(
-                                text = "Agendada",
+                                text = if (isPromocaoExpirada(item.dataFimPromocao)) "Expirada" else "Agendada",
                                 containerColor = colors.surfaceVariant,
                                 contentColor = colors.onSurfaceVariant,
                             )

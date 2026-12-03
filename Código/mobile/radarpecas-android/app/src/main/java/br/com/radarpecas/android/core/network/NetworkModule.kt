@@ -14,6 +14,7 @@ import okhttp3.Route
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 object NetworkModule {
@@ -105,6 +106,7 @@ private class TokenRefreshAuthenticator(
 
         synchronized(lock) {
             val requestToken = response.request.header("Authorization")?.removePrefix("Bearer ")?.trim()
+            val versionBeforeRefresh = sessionStore.getVersion()
             val latestToken = sessionStore.getAccessToken()
 
             // Outra requisição concorrente já renovou o token
@@ -114,16 +116,29 @@ private class TokenRefreshAuthenticator(
                     .build()
             }
 
-            val refreshToken = sessionStore.getRefreshToken() ?: return null
-            val refreshResp = runCatching {
-                refreshApi.refreshSync(RefreshTokenRequest(refreshToken)).execute()
-            }.getOrNull()
+            val refreshToken = sessionStore.getRefreshToken()
+            if (refreshToken.isNullOrBlank()) {
+                if (sessionStore.clearIfVersionMatches(versionBeforeRefresh)) {
+                    onSessionCleared()
+                }
+                return null
+            }
 
-            val body = refreshResp?.body()
+            val refreshResp = try {
+                refreshApi.refreshSync(RefreshTokenRequest(refreshToken)).execute()
+            } catch (_: IOException) {
+                // Erro transitório de rede/timeout: preserva a sessão local
+                return null
+            } catch (_: Exception) {
+                return null
+            }
+
+            val body = refreshResp.body()
             val data = body?.data
-            if (refreshResp?.isSuccessful == true && body?.success == true && data != null && data.token.isNotBlank()) {
-                sessionStore.saveSession(
-                    AuthSession(
+            if (refreshResp.isSuccessful && body?.success == true && data != null && data.token.isNotBlank()) {
+                val saved = sessionStore.saveSessionIfVersionMatches(
+                    expectedVersion = versionBeforeRefresh,
+                    session = AuthSession(
                         accessToken = data.token,
                         refreshToken = data.refreshToken ?: refreshToken,
                         userId = data.userId,
@@ -134,13 +149,18 @@ private class TokenRefreshAuthenticator(
                         nomeLoja = data.nomeLoja,
                     ),
                 )
+                if (!saved) return null
                 return response.request.newBuilder()
                     .header("Authorization", "Bearer ${data.token}")
                     .build()
             }
 
-            sessionStore.clear()
-            onSessionCleared()
+            // Só limpa a sessão quando o servidor rejeita explicitamente a credencial (401/403 ou success=false)
+            if (refreshResp.code() == 401 || refreshResp.code() == 403 || body?.success == false) {
+                if (sessionStore.clearIfVersionMatches(versionBeforeRefresh)) {
+                    onSessionCleared()
+                }
+            }
             return null
         }
     }

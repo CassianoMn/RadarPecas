@@ -30,6 +30,13 @@ data class AuthSession(
  */
 class SecureSessionStore(context: Context) {
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private var cachedKey: SecretKey? = null
+    private var cachedSession: AuthSession? = null
+    private var sessionLoaded: Boolean = false
+    private var version: Long = 0L
+
+    @Synchronized
+    fun getVersion(): Long = version
 
     @Synchronized
     fun saveSession(session: AuthSession) {
@@ -43,39 +50,71 @@ class SecureSessionStore(context: Context) {
             .putString(KEY_LOJA_ID, session.lojaId)
             .putString(KEY_NOME_LOJA, session.nomeLoja)
             .apply()
+        cachedSession = session
+        sessionLoaded = true
+        version++
     }
 
     @Synchronized
-    fun getAccessToken(): String? = prefs.getString(KEY_ACCESS_TOKEN, null)?.let(::decryptOrNull)
+    fun saveSessionIfVersionMatches(expectedVersion: Long, session: AuthSession): Boolean {
+        if (version != expectedVersion) return false
+        saveSession(session)
+        return true
+    }
 
     @Synchronized
-    fun getRefreshToken(): String? = prefs.getString(KEY_REFRESH_TOKEN, null)?.let(::decryptOrNull)
+    fun getAccessToken(): String? = getSession()?.accessToken
+
+    @Synchronized
+    fun getRefreshToken(): String? = getSession()?.refreshToken
 
     @Synchronized
     fun getSession(): AuthSession? {
-        val accessToken = getAccessToken() ?: return null
-        val userId = prefs.getString(KEY_USER_ID, null) ?: return null
-        return AuthSession(
-            accessToken = accessToken,
-            refreshToken = getRefreshToken(),
-            userId = userId,
-            nome = prefs.getString(KEY_NOME, "").orEmpty(),
-            email = prefs.getString(KEY_EMAIL, "").orEmpty(),
-            tipoUsuario = prefs.getString(KEY_TIPO, "MOTOCICLISTA").orEmpty(),
-            lojaId = prefs.getString(KEY_LOJA_ID, null),
-            nomeLoja = prefs.getString(KEY_NOME_LOJA, null),
-        )
+        if (sessionLoaded) return cachedSession
+        val accessToken = prefs.getString(KEY_ACCESS_TOKEN, null)?.let(::decryptOrNull)
+        val userId = prefs.getString(KEY_USER_ID, null)
+        val loaded = if (accessToken != null && userId != null) {
+            AuthSession(
+                accessToken = accessToken,
+                refreshToken = prefs.getString(KEY_REFRESH_TOKEN, null)?.let(::decryptOrNull),
+                userId = userId,
+                nome = prefs.getString(KEY_NOME, "").orEmpty(),
+                email = prefs.getString(KEY_EMAIL, "").orEmpty(),
+                tipoUsuario = prefs.getString(KEY_TIPO, "MOTOCICLISTA").orEmpty(),
+                lojaId = prefs.getString(KEY_LOJA_ID, null),
+                nomeLoja = prefs.getString(KEY_NOME_LOJA, null),
+            )
+        } else {
+            null
+        }
+        cachedSession = loaded
+        sessionLoaded = true
+        return loaded
     }
 
     @Synchronized
     fun clear() {
+        version++
+        cachedSession = null
+        sessionLoaded = true
         prefs.edit().clear().apply()
     }
 
+    @Synchronized
+    fun clearIfVersionMatches(expectedVersion: Long): Boolean {
+        if (version != expectedVersion) return false
+        clear()
+        return true
+    }
+
     private fun getOrCreateKey(): SecretKey {
+        cachedKey?.let { return it }
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
         val existing = keyStore.getKey(KEY_ALIAS, null) as? SecretKey
-        if (existing != null) return existing
+        if (existing != null) {
+            cachedKey = existing
+            return existing
+        }
 
         val spec = KeyGenParameterSpec.Builder(
             KEY_ALIAS,
@@ -89,6 +128,7 @@ class SecureSessionStore(context: Context) {
         return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
             .apply { init(spec) }
             .generateKey()
+            .also { cachedKey = it }
     }
 
     private fun encrypt(plainText: String): String {

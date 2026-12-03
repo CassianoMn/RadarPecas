@@ -102,6 +102,7 @@ import androidx.compose.ui.unit.dp
 import br.com.radarpecas.android.BuildConfig
 import br.com.radarpecas.android.core.config.AssetUrlResolver
 import br.com.radarpecas.android.core.network.GaragemItemDto
+import br.com.radarpecas.android.core.util.calcularDescontoPercentual
 import br.com.radarpecas.android.ui.theme.RadarPrimary
 import br.com.radarpecas.android.ui.theme.RadarPrimaryDark
 import br.com.radarpecas.android.ui.theme.RadarWhatsAppGreenDark
@@ -110,7 +111,6 @@ import coil3.compose.SubcomposeAsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import java.util.Locale
-import kotlin.math.roundToInt
 
 /**
  * Superfície padrão elevada/delineada do RadarPeças (sem lavanda padrão do M3),
@@ -572,8 +572,7 @@ fun DiscountPercentBadge(
     precoEfetivo: Double,
     modifier: Modifier = Modifier,
 ) {
-    if (precoVenda <= 0.0 || precoEfetivo >= precoVenda) return
-    val pct = (((precoVenda - precoEfetivo) / precoVenda) * 100.0).roundToInt()
+    val pct = calcularDescontoPercentual(precoVenda, precoEfetivo)
     if (pct <= 0) return
 
     Surface(

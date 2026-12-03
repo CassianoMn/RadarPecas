@@ -98,7 +98,7 @@ fun LojistaMaisProcuradosTab(
 
         item(key = "filtros") {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(FiltroProcurados.entries) { filtro ->
+                items(FiltroProcurados.entries, key = { it.name }) { filtro ->
                     FilterChip(
                         selected = state.filtroProcurados == filtro,
                         onClick = { onFiltroChange(filtro) },

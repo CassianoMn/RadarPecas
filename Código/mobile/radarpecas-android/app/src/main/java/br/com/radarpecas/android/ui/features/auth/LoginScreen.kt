@@ -287,7 +287,8 @@ internal fun emailValido(email: String): Boolean {
 }
 
 internal fun validarNovaSenha(senha: String, confirmacao: String): String? = when {
-    senha.length < 8 -> "A senha deve ter no mínimo 8 caracteres."
+    senha.length < 8 || !senha.any(Char::isLetter) || !senha.any(Char::isDigit) ->
+        "A senha deve ter no mínimo 8 caracteres, com letras e números."
     senha != confirmacao -> "As senhas não coincidem."
     else -> null
 }
