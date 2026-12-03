@@ -20,13 +20,13 @@ export function parseMarcas(raw: string | null): string[] {
 
 export function parsePreco(raw: string | null): number {
   const num = Number(raw);
-  if (!raw || Number.isNaN(num) || num < 50 || num > 1500) return 1500;
+  if (!raw || !Number.isFinite(num) || num < 50 || num > 1500) return 1500;
   return num;
 }
 
 export function parsePage(raw: string | null): number {
   const num = Number(raw);
-  if (!raw || Number.isNaN(num) || num < 1) return 1;
+  if (!raw || !Number.isFinite(num) || num < 1) return 1;
   return Math.floor(num);
 }
 
@@ -93,7 +93,7 @@ export function warmInitialBusca(search: string): void {
     precoMaximo: parsePreco(sp.get('precoMaximo')),
     ordenacao: sp.get('ordenacao') || 'menor_distancia',
     page: 1,
-    pageSize: urlPage > 1 ? urlPage * BUSCA_PAGE_SIZE : BUSCA_PAGE_SIZE,
+    pageSize: urlPage > 1 ? Math.min(100, urlPage * BUSCA_PAGE_SIZE) : BUSCA_PAGE_SIZE,
   });
 
   const promise = api<BuscaResultado>(endpoint);

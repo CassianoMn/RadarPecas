@@ -25,6 +25,7 @@ import br.com.radarpecas.android.core.network.UpdatePecaRequest
 import br.com.radarpecas.android.core.util.HorarioDia
 import br.com.radarpecas.android.core.util.formatCurrencyBrl
 import br.com.radarpecas.android.core.util.isOfertaExpirandoEmBreve
+import br.com.radarpecas.android.core.util.isoDateToEpochMillis
 import br.com.radarpecas.android.core.util.serializeEspecificacoesJson
 import br.com.radarpecas.android.core.util.serializeHorariosEditor
 import kotlinx.coroutines.Job
@@ -108,7 +109,6 @@ data class LojistaUiState(
     val isLoading: Boolean = false,
     val isRefreshing: Boolean = false,
     val isMutating: Boolean = false,
-    val mutatingItemId: String? = null,
 ) {
     val categoriasDisponiveis: List<String>
         get() = (categorias + estoque.map { it.categoriaPeca })
@@ -355,19 +355,13 @@ class LojistaViewModel(
             ?: (estoqueResult as? ApiResult.Error)?.message
 
         _uiState.update { state ->
-            val novasCategorias = when (categoriasResult) {
-                is ApiResult.Success -> (categoriasResult.data + CATEGORIAS_PADRAO)
-                    .filter(String::isNotBlank)
-                    .distinct()
-                is ApiResult.Error -> state.categorias
-            }
             state.copy(
                 loja = loja,
                 lojaNaoEncontrada = false,
                 dashboard = (dashResult as? ApiResult.Success)?.data ?: state.dashboard,
                 estoque = (estoqueResult as? ApiResult.Success)?.data ?: state.estoque,
                 pecasCatalogo = (pecasResult as? ApiResult.Success)?.data ?: state.pecasCatalogo,
-                categorias = novasCategorias,
+                categorias = mesclarCategorias(categoriasResult, state.categorias),
                 modelosMoto = (modelosResult as? ApiResult.Success)?.data ?: state.modelosMoto,
                 errorMessage = erroPrincipal,
                 catalogoError = (pecasResult as? ApiResult.Error)?.message,
@@ -391,19 +385,53 @@ class LojistaViewModel(
             }
             if (contaAtual() != contaId) return@launch
             _uiState.update { state ->
-                val novasCategorias = when (categoriasResult) {
-                    is ApiResult.Success -> (categoriasResult.data + CATEGORIAS_PADRAO)
-                        .filter(String::isNotBlank)
-                        .distinct()
-                    is ApiResult.Error -> state.categorias
-                }
                 state.copy(
                     pecasCatalogo = (pecasResult as? ApiResult.Success)?.data ?: state.pecasCatalogo,
-                    categorias = novasCategorias,
+                    categorias = mesclarCategorias(categoriasResult, state.categorias),
                     modelosMoto = (modelosResult as? ApiResult.Success)?.data ?: state.modelosMoto,
                     catalogoError = (pecasResult as? ApiResult.Error)?.message,
                     modelosError = (modelosResult as? ApiResult.Error)?.message,
                 )
+            }
+        }
+    }
+
+    private fun mesclarCategorias(result: ApiResult<List<String>>, atual: List<String>): List<String> =
+        when (result) {
+            is ApiResult.Success -> (result.data + CATEGORIAS_PADRAO).filter(String::isNotBlank).distinct()
+            is ApiResult.Error -> atual
+        }
+
+    private fun <T> runMutation(
+        contaId: String,
+        useFormError: Boolean = true,
+        action: suspend () -> ApiResult<T>,
+        onSuccess: suspend (T) -> Unit,
+    ) {
+        loadJob?.cancel()
+        _uiState.update {
+            it.copy(
+                isMutating = true,
+                formError = if (useFormError) null else it.formError,
+                errorMessage = null,
+            )
+        }
+        mutationJob = viewModelScope.launch {
+            when (val result = action()) {
+                is ApiResult.Error -> {
+                    if (contaAtual() != contaId) return@launch
+                    _uiState.update {
+                        it.copy(
+                            isMutating = false,
+                            formError = if (useFormError) result.message else it.formError,
+                            errorMessage = if (useFormError) it.errorMessage else result.message,
+                        )
+                    }
+                }
+                is ApiResult.Success -> {
+                    if (contaAtual() != contaId) return@launch
+                    onSuccess(result.data)
+                }
             }
         }
     }
@@ -432,39 +460,31 @@ class LojistaViewModel(
             return
         }
 
-        loadJob?.cancel()
-        _uiState.update { it.copy(isMutating = true, formError = null, errorMessage = null) }
-        mutationJob = viewModelScope.launch {
-            val payload = request.copy(
-                nomeFantasia = nome,
-                enderecoCompleto = endereco,
-                cnpj = cnpj,
-                emailContato = email,
-                telefoneContato = request.telefoneContato?.trim()?.takeIf(String::isNotBlank),
-            )
-            when (val result = lojistaRepository.criarLoja(payload)) {
-                is ApiResult.Error -> {
-                    if (contaAtual() != contaId) return@launch
-                    _uiState.update { it.copy(isMutating = false, formError = result.message) }
+        val payload = request.copy(
+            nomeFantasia = nome,
+            enderecoCompleto = endereco,
+            cnpj = cnpj,
+            emailContato = email,
+            telefoneContato = request.telefoneContato?.trim()?.takeIf(String::isNotBlank),
+        )
+        runMutation(
+            contaId = contaId,
+            action = { lojistaRepository.criarLoja(payload) },
+            onSuccess = { novaLoja ->
+                authRepository.getProfile()
+                if (contaAtual() != contaId) return@runMutation
+                carregarDadosDaLoja(contaId, novaLoja)
+                if (contaAtual() != contaId) return@runMutation
+                _uiState.update {
+                    it.copy(
+                        isMutating = false,
+                        lojaNaoEncontrada = false,
+                        feedbackMessage = "Loja cadastrada com sucesso!",
+                    )
                 }
-
-                is ApiResult.Success -> {
-                    if (contaAtual() != contaId) return@launch
-                    authRepository.getProfile()
-                    if (contaAtual() != contaId) return@launch
-                    carregarDadosDaLoja(contaId, result.data)
-                    if (contaAtual() != contaId) return@launch
-                    _uiState.update {
-                        it.copy(
-                            isMutating = false,
-                            lojaNaoEncontrada = false,
-                            feedbackMessage = "Loja cadastrada com sucesso!",
-                        )
-                    }
-                    onSuccess()
-                }
-            }
-        }
+                onSuccess()
+            },
+        )
     }
 
     fun atualizarItemEstoque(
@@ -478,10 +498,14 @@ class LojistaViewModel(
         val lojaId = _uiState.value.loja?.id ?: return
         if (mutationJob?.isActive == true) return
 
+        val itemAtual = _uiState.value.estoque.firstOrNull { it.id == estoqueId }
+        val precoPromoAtual = itemAtual?.takeIf { it.emPromocao || it.promocaoAtiva }?.precoPromocional
         val erroValidacao = when {
             quantidade < 0 -> "A quantidade em estoque não pode ser negativa."
             alertaMinimo < 0 -> "O alerta de estoque mínimo não pode ser negativo."
             !precoVenda.isFinite() || precoVenda <= 0.0 -> "O preço de venda deve ser maior que zero."
+            precoPromoAtual != null && precoVenda <= precoPromoAtual ->
+                "O preço de venda deve ser maior que o preço promocional atual (${formatCurrencyBrl(precoPromoAtual)})."
             else -> null
         }
         if (erroValidacao != null) {
@@ -489,45 +513,29 @@ class LojistaViewModel(
             return
         }
 
-        loadJob?.cancel()
-        _uiState.update {
-            it.copy(isMutating = true, mutatingItemId = estoqueId, formError = null, errorMessage = null)
-        }
-        mutationJob = viewModelScope.launch {
-            val request = UpdateEstoqueRequest(
-                quantidadeEstoque = quantidade,
-                alertaEstoqueMinimo = alertaMinimo,
-                precoVenda = precoVenda,
-            )
-            when (val result = lojistaRepository.atualizarEstoque(estoqueId, request)) {
-                is ApiResult.Error -> {
-                    if (contaAtual() != contaId) return@launch
-                    _uiState.update {
-                        it.copy(isMutating = false, mutatingItemId = null, formError = result.message)
-                    }
+        val request = UpdateEstoqueRequest(
+            quantidadeEstoque = quantidade,
+            alertaEstoqueMinimo = alertaMinimo,
+            precoVenda = precoVenda,
+        )
+        runMutation(
+            contaId = contaId,
+            action = { lojistaRepository.atualizarEstoque(estoqueId, request) },
+            onSuccess = { atualizado ->
+                _uiState.update { state ->
+                    state.copy(estoque = state.estoque.map { if (it.id == estoqueId) atualizado else it })
                 }
-
-                is ApiResult.Success -> {
-                    if (contaAtual() != contaId) return@launch
-                    val atualizado = result.data
-                    _uiState.update { state ->
-                        state.copy(
-                            estoque = state.estoque.map { if (it.id == estoqueId) atualizado else it },
-                        )
-                    }
-                    atualizarDashboardEEstoque(contaId, lojaId)
-                    if (contaAtual() != contaId) return@launch
-                    _uiState.update {
-                        it.copy(
-                            isMutating = false,
-                            mutatingItemId = null,
-                            feedbackMessage = "Estoque e preço de \"${atualizado.nomePeca}\" atualizados.",
-                        )
-                    }
-                    onSuccess()
+                atualizarDashboardEEstoque(contaId, lojaId)
+                if (contaAtual() != contaId) return@runMutation
+                _uiState.update {
+                    it.copy(
+                        isMutating = false,
+                        feedbackMessage = "Estoque e preço de \"${atualizado.nomePeca}\" atualizados.",
+                    )
                 }
-            }
-        }
+                onSuccess()
+            },
+        )
     }
 
     fun atualizarFotoPeca(
@@ -538,71 +546,51 @@ class LojistaViewModel(
         val contaId = contaAtual() ?: return
         if (mutationJob?.isActive == true) return
 
-        loadJob?.cancel()
-        _uiState.update {
-            it.copy(isMutating = true, mutatingItemId = "peca_$pecaId", formError = null)
-        }
-        mutationJob = viewModelScope.launch {
-            val pecaResult = lojistaRepository.obterPeca(pecaId)
-            if (contaAtual() != contaId) return@launch
-            val pecaAtual = when (pecaResult) {
-                is ApiResult.Error -> {
-                    _uiState.update {
-                        it.copy(isMutating = false, mutatingItemId = null, formError = pecaResult.message)
-                    }
-                    return@launch
+        runMutation(
+            contaId = contaId,
+            action = {
+                val pecaResult = lojistaRepository.obterPeca(pecaId)
+                if (pecaResult is ApiResult.Error) return@runMutation pecaResult
+                val pecaAtual = (pecaResult as ApiResult.Success).data
+                lojistaRepository.atualizarPeca(
+                    pecaId,
+                    UpdatePecaRequest(
+                        sku = pecaAtual.sku,
+                        codigoEan = pecaAtual.codigoEan,
+                        nome = pecaAtual.nome,
+                        descricao = pecaAtual.descricao,
+                        categoria = pecaAtual.categoria,
+                        fotoPecaUrl = novaFotoUrl?.trim()?.takeIf(String::isNotBlank),
+                        especificacoes = pecaAtual.especificacoes,
+                    ),
+                )
+            },
+            onSuccess = { pecaAtualizada ->
+                _uiState.update { state ->
+                    state.copy(
+                        dashboard = state.dashboard?.let { dash ->
+                            dash.copy(
+                                itensEstoqueCritico = dash.itensEstoqueCritico.map { item ->
+                                    if (item.pecaId == pecaId) item.copy(fotoPecaUrl = pecaAtualizada.fotoPecaUrl) else item
+                                },
+                                maisProcuradosRegiao = dash.maisProcuradosRegiao.map { item ->
+                                    if (item.pecaId == pecaId) item.copy(fotoPecaUrl = pecaAtualizada.fotoPecaUrl) else item
+                                },
+                            )
+                        },
+                        estoque = state.estoque.map { item ->
+                            if (item.pecaId == pecaId) item.copy(fotoPecaUrl = pecaAtualizada.fotoPecaUrl) else item
+                        },
+                        pecasCatalogo = state.pecasCatalogo.map { peca ->
+                            if (peca.id == pecaId) pecaAtualizada else peca
+                        },
+                        isMutating = false,
+                        feedbackMessage = "Foto da peça atualizada com sucesso.",
+                    )
                 }
-                is ApiResult.Success -> pecaResult.data
-            }
-
-            val updateRequest = UpdatePecaRequest(
-                sku = pecaAtual.sku,
-                codigoEan = pecaAtual.codigoEan,
-                nome = pecaAtual.nome,
-                descricao = pecaAtual.descricao,
-                categoria = pecaAtual.categoria,
-                fotoPecaUrl = novaFotoUrl?.trim()?.takeIf(String::isNotBlank),
-                especificacoes = pecaAtual.especificacoes,
-            )
-
-            when (val updateResult = lojistaRepository.atualizarPeca(pecaId, updateRequest)) {
-                is ApiResult.Error -> {
-                    if (contaAtual() != contaId) return@launch
-                    _uiState.update {
-                        it.copy(isMutating = false, mutatingItemId = null, formError = updateResult.message)
-                    }
-                }
-
-                is ApiResult.Success -> {
-                    if (contaAtual() != contaId) return@launch
-                    val pecaAtualizada = updateResult.data
-                    _uiState.update { state ->
-                        state.copy(
-                            dashboard = state.dashboard?.let { dash ->
-                                dash.copy(
-                                    itensEstoqueCritico = dash.itensEstoqueCritico.map { item ->
-                                        if (item.pecaId == pecaId) item.copy(fotoPecaUrl = pecaAtualizada.fotoPecaUrl) else item
-                                    },
-                                    maisProcuradosRegiao = dash.maisProcuradosRegiao.map { item ->
-                                        if (item.pecaId == pecaId) item.copy(fotoPecaUrl = pecaAtualizada.fotoPecaUrl) else item
-                                    },
-                                )
-                            },
-                            estoque = state.estoque.map { item ->
-                                if (item.pecaId == pecaId) item.copy(fotoPecaUrl = pecaAtualizada.fotoPecaUrl) else item
-                            },
-                            pecasCatalogo = state.pecasCatalogo.map { peca ->
-                                if (peca.id == pecaId) pecaAtualizada else peca
-                            },
-                            isMutating = false,
-                            mutatingItemId = null,
-                            feedbackMessage = "Foto da peça atualizada com sucesso.",
-                        )
-                    }
-                    onSuccess()
-                }
-            }
-        }
+                onSuccess()
+            },
+        )
     }
 
     fun removerItemEstoque(
@@ -613,37 +601,22 @@ class LojistaViewModel(
         val lojaId = _uiState.value.loja?.id ?: return
         if (mutationJob?.isActive == true) return
 
-        loadJob?.cancel()
-        _uiState.update {
-            it.copy(isMutating = true, mutatingItemId = estoqueId, errorMessage = null)
-        }
-        mutationJob = viewModelScope.launch {
-            when (val result = lojistaRepository.removerEstoque(estoqueId)) {
-                is ApiResult.Error -> {
-                    if (contaAtual() != contaId) return@launch
-                    _uiState.update {
-                        it.copy(isMutating = false, mutatingItemId = null, errorMessage = result.message)
-                    }
+        runMutation(
+            contaId = contaId,
+            useFormError = false,
+            action = { lojistaRepository.removerEstoque(estoqueId) },
+            onSuccess = {
+                _uiState.update { state ->
+                    state.copy(estoque = state.estoque.filterNot { it.id == estoqueId })
                 }
-
-                is ApiResult.Success -> {
-                    if (contaAtual() != contaId) return@launch
-                    _uiState.update { state ->
-                        state.copy(estoque = state.estoque.filterNot { it.id == estoqueId })
-                    }
-                    atualizarDashboardEEstoque(contaId, lojaId)
-                    if (contaAtual() != contaId) return@launch
-                    _uiState.update {
-                        it.copy(
-                            isMutating = false,
-                            mutatingItemId = null,
-                            feedbackMessage = "Item removido do estoque.",
-                        )
-                    }
-                    onSuccess()
+                atualizarDashboardEEstoque(contaId, lojaId)
+                if (contaAtual() != contaId) return@runMutation
+                _uiState.update {
+                    it.copy(isMutating = false, feedbackMessage = "Item removido do estoque.")
                 }
-            }
-        }
+                onSuccess()
+            },
+        )
     }
 
     fun publicarPromocao(
@@ -666,7 +639,7 @@ class LojistaViewModel(
                 "Informe um preço promocional maior que zero."
             item != null && precoPromocional >= item.precoVenda ->
                 "O preço promocional deve ser menor que o preço de venda atual (${formatCurrencyBrl(item.precoVenda)})."
-            inicio != null && fim != null && inicio > fim ->
+            datasPromocaoInvalidas(inicio, fim) ->
                 "A data final da promoção não pode ser anterior à data inicial."
             else -> null
         }
@@ -675,44 +648,27 @@ class LojistaViewModel(
             return
         }
 
-        loadJob?.cancel()
-        _uiState.update {
-            it.copy(isMutating = true, mutatingItemId = estoqueId, formError = null, errorMessage = null)
-        }
-        mutationJob = viewModelScope.launch {
-            val request = AtualizarPromocaoRequest(
-                emPromocao = true,
-                precoPromocional = precoPromocional,
-                dataInicioPromocao = inicio,
-                dataFimPromocao = fim,
-            )
-            when (val result = lojistaRepository.atualizarPromocao(estoqueId, request)) {
-                is ApiResult.Error -> {
-                    if (contaAtual() != contaId) return@launch
-                    _uiState.update {
-                        it.copy(isMutating = false, mutatingItemId = null, formError = result.message)
-                    }
+        val request = AtualizarPromocaoRequest(
+            emPromocao = true,
+            precoPromocional = precoPromocional,
+            dataInicioPromocao = inicio,
+            dataFimPromocao = fim,
+        )
+        runMutation(
+            contaId = contaId,
+            action = { lojistaRepository.atualizarPromocao(estoqueId, request) },
+            onSuccess = { atualizado ->
+                _uiState.update { state ->
+                    state.copy(estoque = state.estoque.map { if (it.id == estoqueId) atualizado else it })
                 }
-
-                is ApiResult.Success -> {
-                    if (contaAtual() != contaId) return@launch
-                    val atualizado = result.data
-                    _uiState.update { state ->
-                        state.copy(estoque = state.estoque.map { if (it.id == estoqueId) atualizado else it })
-                    }
-                    atualizarDashboardEEstoque(contaId, lojaId)
-                    if (contaAtual() != contaId) return@launch
-                    _uiState.update {
-                        it.copy(
-                            isMutating = false,
-                            mutatingItemId = null,
-                            feedbackMessage = "Oferta publicada para \"${atualizado.nomePeca}\".",
-                        )
-                    }
-                    onSuccess()
+                atualizarDashboardEEstoque(contaId, lojaId)
+                if (contaAtual() != contaId) return@runMutation
+                _uiState.update {
+                    it.copy(isMutating = false, feedbackMessage = "Oferta publicada para \"${atualizado.nomePeca}\".")
                 }
-            }
-        }
+                onSuccess()
+            },
+        )
     }
 
     fun encerrarPromocao(estoqueId: String) {
@@ -720,43 +676,27 @@ class LojistaViewModel(
         val lojaId = _uiState.value.loja?.id ?: return
         if (mutationJob?.isActive == true) return
 
-        loadJob?.cancel()
-        _uiState.update {
-            it.copy(isMutating = true, mutatingItemId = estoqueId, errorMessage = null)
-        }
-        mutationJob = viewModelScope.launch {
-            val request = AtualizarPromocaoRequest(
-                emPromocao = false,
-                precoPromocional = null,
-                dataInicioPromocao = null,
-                dataFimPromocao = null,
-            )
-            when (val result = lojistaRepository.atualizarPromocao(estoqueId, request)) {
-                is ApiResult.Error -> {
-                    if (contaAtual() != contaId) return@launch
-                    _uiState.update {
-                        it.copy(isMutating = false, mutatingItemId = null, errorMessage = result.message)
-                    }
+        val request = AtualizarPromocaoRequest(
+            emPromocao = false,
+            precoPromocional = null,
+            dataInicioPromocao = null,
+            dataFimPromocao = null,
+        )
+        runMutation(
+            contaId = contaId,
+            useFormError = false,
+            action = { lojistaRepository.atualizarPromocao(estoqueId, request) },
+            onSuccess = { atualizado ->
+                _uiState.update { state ->
+                    state.copy(estoque = state.estoque.map { if (it.id == estoqueId) atualizado else it })
                 }
-
-                is ApiResult.Success -> {
-                    if (contaAtual() != contaId) return@launch
-                    val atualizado = result.data
-                    _uiState.update { state ->
-                        state.copy(estoque = state.estoque.map { if (it.id == estoqueId) atualizado else it })
-                    }
-                    atualizarDashboardEEstoque(contaId, lojaId)
-                    if (contaAtual() != contaId) return@launch
-                    _uiState.update {
-                        it.copy(
-                            isMutating = false,
-                            mutatingItemId = null,
-                            feedbackMessage = "Promoção de \"${atualizado.nomePeca}\" encerrada.",
-                        )
-                    }
+                atualizarDashboardEEstoque(contaId, lojaId)
+                if (contaAtual() != contaId) return@runMutation
+                _uiState.update {
+                    it.copy(isMutating = false, feedbackMessage = "Promoção de \"${atualizado.nomePeca}\" encerrada.")
                 }
-            }
-        }
+            },
+        )
     }
 
     fun adicionarPecaExistenteAoEstoque(
@@ -788,40 +728,29 @@ class LojistaViewModel(
             return
         }
 
-        loadJob?.cancel()
-        _uiState.update { it.copy(isMutating = true, formError = null, errorMessage = null) }
-        mutationJob = viewModelScope.launch {
-            val request = CreateEstoqueRequest(
-                lojaId = lojaId,
-                pecaId = pecaId,
-                quantidadeEstoque = quantidade,
-                alertaEstoqueMinimo = alertaMinimo,
-                precoVenda = precoVenda,
-                emPromocao = emPromocao,
-                precoPromocional = precoPromocional.takeIf { emPromocao },
-                dataInicioPromocao = dataInicioIso?.trim()?.takeIf { emPromocao && it.isNotBlank() },
-                dataFimPromocao = dataFimIso?.trim()?.takeIf { emPromocao && it.isNotBlank() },
-            )
-            when (val result = lojistaRepository.adicionarEstoque(request)) {
-                is ApiResult.Error -> {
-                    if (contaAtual() != contaId) return@launch
-                    _uiState.update { it.copy(isMutating = false, formError = result.message) }
+        val request = CreateEstoqueRequest(
+            lojaId = lojaId,
+            pecaId = pecaId,
+            quantidadeEstoque = quantidade,
+            alertaEstoqueMinimo = alertaMinimo,
+            precoVenda = precoVenda,
+            emPromocao = emPromocao,
+            precoPromocional = precoPromocional.takeIf { emPromocao },
+            dataInicioPromocao = dataInicioIso?.trim()?.takeIf { emPromocao && it.isNotBlank() },
+            dataFimPromocao = dataFimIso?.trim()?.takeIf { emPromocao && it.isNotBlank() },
+        )
+        runMutation(
+            contaId = contaId,
+            action = { lojistaRepository.adicionarEstoque(request) },
+            onSuccess = { criado ->
+                atualizarDashboardEEstoque(contaId, lojaId)
+                if (contaAtual() != contaId) return@runMutation
+                _uiState.update {
+                    it.copy(isMutating = false, feedbackMessage = "Produto \"${criado.nomePeca}\" adicionado ao estoque.")
                 }
-
-                is ApiResult.Success -> {
-                    if (contaAtual() != contaId) return@launch
-                    atualizarDashboardEEstoque(contaId, lojaId)
-                    if (contaAtual() != contaId) return@launch
-                    _uiState.update {
-                        it.copy(
-                            isMutating = false,
-                            feedbackMessage = "Produto \"${result.data.nomePeca}\" adicionado ao estoque.",
-                        )
-                    }
-                    onSuccess()
-                }
-            }
-        }
+                onSuccess()
+            },
+        )
     }
 
     fun criarNovaPecaEAdicionarAoEstoque(
@@ -987,6 +916,7 @@ class LojistaViewModel(
         val telefoneTrim = telefoneContato?.trim()?.takeIf(String::isNotBlank)
         val emailTrim = emailContato?.trim()?.takeIf(String::isNotBlank)
 
+        val fotosGaleriaLimpas = galeriaFotosUrls.filter(String::isNotBlank)
         val erroValidacao = when {
             nomeTrim.length !in 2..150 -> "Informe o nome fantasia entre 2 e 150 caracteres."
             enderecoTrim.length !in 5..400 -> "Informe um endereço completo entre 5 e 400 caracteres."
@@ -994,6 +924,8 @@ class LojistaViewModel(
                 "O CNPJ deve ter 14 dígitos."
             telefoneTrim != null && telefoneTrim.length > 20 -> "O telefone deve ter até 20 caracteres."
             emailTrim != null && !isEmailValido(emailTrim) -> "Informe um e-mail de contato válido."
+            fotosGaleriaLimpas.size > MAX_GALERIA_FOTOS ->
+                "A galeria da loja pode ter no máximo $MAX_GALERIA_FOTOS fotos."
             else -> null
         }
         if (erroValidacao != null) {
@@ -1010,110 +942,73 @@ class LojistaViewModel(
             else -> lojaAtual.latitude to lojaAtual.longitude
         }
 
-        loadJob?.cancel()
-        _uiState.update { it.copy(isMutating = true, formError = null, errorMessage = null) }
-        mutationJob = viewModelScope.launch {
-            val request = UpdateLojaRequest(
-                nomeFantasia = nomeTrim,
-                cnpj = cnpjTrim,
-                enderecoCompleto = enderecoTrim,
-                latitude = lat,
-                longitude = lon,
-                telefoneContato = telefoneTrim,
-                emailContato = emailTrim,
-                horariosFuncionamento = serializeHorariosEditor(horarios),
-                fotoPerfilUrl = fotoPerfilUrl?.trim()?.takeIf(String::isNotBlank),
-                galeriaFotosUrls = galeriaFotosUrls.filter(String::isNotBlank),
-                ativa = ativa,
-            )
-
-            when (val result = lojistaRepository.atualizarLoja(lojaAtual.id, request)) {
-                is ApiResult.Error -> {
-                    if (contaAtual() != contaId) return@launch
-                    _uiState.update { it.copy(isMutating = false, formError = result.message) }
+        val request = UpdateLojaRequest(
+            nomeFantasia = nomeTrim,
+            cnpj = cnpjTrim,
+            enderecoCompleto = enderecoTrim,
+            latitude = lat,
+            longitude = lon,
+            telefoneContato = telefoneTrim,
+            emailContato = emailTrim,
+            horariosFuncionamento = serializeHorariosEditor(horarios),
+            fotoPerfilUrl = fotoPerfilUrl?.trim()?.takeIf(String::isNotBlank),
+            galeriaFotosUrls = fotosGaleriaLimpas,
+            ativa = ativa,
+        )
+        runMutation(
+            contaId = contaId,
+            action = { lojistaRepository.atualizarLoja(lojaAtual.id, request) },
+            onSuccess = { lojaAtualizada ->
+                if (lojaAtualizada.nomeFantasia != lojaAtual.nomeFantasia) {
+                    authRepository.getProfile()
+                    if (contaAtual() != contaId) return@runMutation
                 }
-
-                is ApiResult.Success -> {
-                    if (contaAtual() != contaId) return@launch
-                    val lojaAtualizada = result.data
-                    if (lojaAtualizada.nomeFantasia != lojaAtual.nomeFantasia) {
-                        authRepository.getProfile()
-                        if (contaAtual() != contaId) return@launch
-                    }
-                    _uiState.update {
-                        it.copy(
-                            loja = lojaAtualizada,
-                            isMutating = false,
-                            sugestoesEndereco = emptyList(),
-                            feedbackMessage = "Perfil da loja atualizado com sucesso.",
-                        )
-                    }
-                    onSuccess()
+                _uiState.update {
+                    it.copy(
+                        loja = lojaAtualizada,
+                        isMutating = false,
+                        sugestoesEndereco = emptyList(),
+                        feedbackMessage = "Perfil da loja atualizado com sucesso.",
+                    )
                 }
-            }
-        }
+                onSuccess()
+            },
+        )
     }
 
-    fun desativarLoja(onSuccess: () -> Unit = {}) {
+    fun desativarLoja(onSuccess: () -> Unit = {}) = alterarStatusLoja(ativar = false, onSuccess = onSuccess)
+
+    fun reativarLoja(onSuccess: () -> Unit = {}) = alterarStatusLoja(ativar = true, onSuccess = onSuccess)
+
+    private fun alterarStatusLoja(ativar: Boolean, onSuccess: () -> Unit) {
         val contaId = contaAtual() ?: return
         val lojaAtual = _uiState.value.loja ?: return
         if (mutationJob?.isActive == true) return
 
-        loadJob?.cancel()
-        _uiState.update { it.copy(isMutating = true, formError = null, errorMessage = null) }
-        mutationJob = viewModelScope.launch {
-            when (val result = lojistaRepository.desativarLoja(lojaAtual.id)) {
-                is ApiResult.Error -> {
-                    if (contaAtual() != contaId) return@launch
-                    _uiState.update { it.copy(isMutating = false, errorMessage = result.message) }
+        runMutation(
+            contaId = contaId,
+            useFormError = false,
+            action = {
+                if (ativar) lojistaRepository.reativarLoja(lojaAtual.id)
+                else lojistaRepository.desativarLoja(lojaAtual.id)
+            },
+            onSuccess = { lojaAtualizada ->
+                authRepository.getProfile()
+                if (contaAtual() != contaId) return@runMutation
+                _uiState.update {
+                    it.copy(
+                        loja = lojaAtualizada,
+                        isMutating = false,
+                        feedbackMessage = if (ativar) {
+                            "Loja reativada com sucesso."
+                        } else {
+                            "Loja desativada com sucesso. Ela está oculta nas buscas públicas."
+                        },
+                    )
                 }
-
-                is ApiResult.Success -> {
-                    if (contaAtual() != contaId) return@launch
-                    authRepository.getProfile()
-                    if (contaAtual() != contaId) return@launch
-                    _uiState.update {
-                        it.copy(
-                            loja = result.data,
-                            isMutating = false,
-                            feedbackMessage = "Loja desativada com sucesso. Ela está oculta nas buscas públicas.",
-                        )
-                    }
-                    onSuccess()
-                }
-            }
-        }
-    }
-
-    fun reativarLoja(onSuccess: () -> Unit = {}) {
-        val contaId = contaAtual() ?: return
-        val lojaAtual = _uiState.value.loja ?: return
-        if (mutationJob?.isActive == true) return
-
-        loadJob?.cancel()
-        _uiState.update { it.copy(isMutating = true, formError = null, errorMessage = null) }
-        mutationJob = viewModelScope.launch {
-            when (val result = lojistaRepository.reativarLoja(lojaAtual.id)) {
-                is ApiResult.Error -> {
-                    if (contaAtual() != contaId) return@launch
-                    _uiState.update { it.copy(isMutating = false, errorMessage = result.message) }
-                }
-
-                is ApiResult.Success -> {
-                    if (contaAtual() != contaId) return@launch
-                    authRepository.getProfile()
-                    if (contaAtual() != contaId) return@launch
-                    _uiState.update {
-                        it.copy(
-                            loja = result.data,
-                            isMutating = false,
-                            feedbackMessage = "Loja reativada com sucesso.",
-                        )
-                    }
-                    onSuccess()
-                }
-            }
-        }
+                onSuccess()
+            },
+        )
     }
 
     fun excluirLoja(onSuccess: () -> Unit = {}) {
@@ -1121,35 +1016,28 @@ class LojistaViewModel(
         val lojaAtual = _uiState.value.loja ?: return
         if (mutationJob?.isActive == true) return
 
-        loadJob?.cancel()
-        _uiState.update { it.copy(isMutating = true, formError = null, errorMessage = null) }
-        mutationJob = viewModelScope.launch {
-            when (val result = lojistaRepository.excluirLoja(lojaAtual.id)) {
-                is ApiResult.Error -> {
-                    if (contaAtual() != contaId) return@launch
-                    _uiState.update { it.copy(isMutating = false, errorMessage = result.message) }
+        runMutation(
+            contaId = contaId,
+            useFormError = false,
+            action = { lojistaRepository.excluirLoja(lojaAtual.id) },
+            onSuccess = {
+                authRepository.getProfile()
+                if (contaAtual() != contaId) return@runMutation
+                _uiState.update {
+                    it.copy(
+                        loja = null,
+                        dashboard = null,
+                        estoque = emptyList(),
+                        lojaNaoEncontrada = true,
+                        secaoAtiva = LojistaSecao.RESUMO,
+                        sugestoesEndereco = emptyList(),
+                        isMutating = false,
+                        feedbackMessage = "Loja excluída permanentemente.",
+                    )
                 }
-
-                is ApiResult.Success -> {
-                    if (contaAtual() != contaId) return@launch
-                    authRepository.getProfile()
-                    if (contaAtual() != contaId) return@launch
-                    _uiState.update {
-                        it.copy(
-                            loja = null,
-                            dashboard = null,
-                            estoque = emptyList(),
-                            lojaNaoEncontrada = true,
-                            secaoAtiva = LojistaSecao.RESUMO,
-                            sugestoesEndereco = emptyList(),
-                            isMutating = false,
-                            feedbackMessage = "Loja excluída permanentemente.",
-                        )
-                    }
-                    onSuccess()
-                }
-            }
-        }
+                onSuccess()
+            },
+        )
     }
 
     fun buscarSugestoesEndereco(query: String) {
@@ -1222,9 +1110,20 @@ class LojistaViewModel(
                 "Informe um preço promocional maior que zero."
             emPromocao && precoPromocional != null && precoPromocional >= precoVenda ->
                 "O preço promocional deve ser menor que o preço de venda."
-            emPromocao && inicio != null && fim != null && inicio > fim ->
+            emPromocao && datasPromocaoInvalidas(inicio, fim) ->
                 "A data final da promoção não pode ser anterior à data inicial."
             else -> null
+        }
+    }
+
+    private fun datasPromocaoInvalidas(inicio: String?, fim: String?): Boolean {
+        if (inicio == null || fim == null) return false
+        val inicioMillis = isoDateToEpochMillis(inicio)
+        val fimMillis = isoDateToEpochMillis(fim)
+        return if (inicioMillis != null && fimMillis != null) {
+            inicioMillis > fimMillis
+        } else {
+            inicio > fim
         }
     }
 
@@ -1240,6 +1139,7 @@ class LojistaViewModel(
     )
 
     companion object {
+        private const val MAX_GALERIA_FOTOS = 12
         private val EMAIL_REGEX = Regex("""^[^\s@]+@[^\s@]+\.[^\s@]{2,}$""")
 
         fun factory(

@@ -101,6 +101,7 @@ export function useVoiceSearch({
   const onResultRef = useRef(onResult);
   const hasEmittedFinalRef = useRef(false);
   const hadErrorRef = useRef(false);
+  const stoppedManuallyRef = useRef(false);
   const lastTranscriptRef = useRef('');
 
   useEffect(() => {
@@ -126,6 +127,8 @@ export function useVoiceSearch({
   }, []);
 
   const stop = useCallback(() => {
+    stoppedManuallyRef.current = true;
+    lastTranscriptRef.current = '';
     const instance = recognitionRef.current;
     if (instance) {
       try {
@@ -160,6 +163,7 @@ export function useVoiceSearch({
 
     hasEmittedFinalRef.current = false;
     hadErrorRef.current = false;
+    stoppedManuallyRef.current = false;
     lastTranscriptRef.current = '';
     setTranscript('');
     setError(null);
@@ -217,7 +221,7 @@ export function useVoiceSearch({
         setIsListening(false);
 
         const fallback = lastTranscriptRef.current.trim();
-        if (!hadErrorRef.current && !hasEmittedFinalRef.current && fallback) {
+        if (!stoppedManuallyRef.current && !hadErrorRef.current && !hasEmittedFinalRef.current && fallback) {
           hasEmittedFinalRef.current = true;
           onResultRef.current(fallback);
         }
@@ -225,7 +229,9 @@ export function useVoiceSearch({
 
       recognitionRef.current = recognition;
       recognition.start();
-      setIsListening(true);
+      if (recognitionRef.current === recognition) {
+        setIsListening(true);
+      }
     } catch {
       recognitionRef.current = null;
       setIsListening(false);

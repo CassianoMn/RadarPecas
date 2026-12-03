@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RadarPecas.Application.DTOs.Estoque;
@@ -8,33 +7,13 @@ namespace RadarPecas.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class EstoqueController : ControllerBase
+public class EstoqueController(IEstoqueService estoqueService) : ControllerBase
 {
-    private readonly IEstoqueService _estoqueService;
-
-    public EstoqueController(IEstoqueService estoqueService)
-    {
-        _estoqueService = estoqueService;
-    }
-
-    private Guid GetUserId()
-    {
-        var idStr = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        return Guid.TryParse(idStr, out var id) ? id : Guid.Empty;
-    }
-
     [HttpGet("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> ObterPorId(Guid id)
-    {
-        var result = await _estoqueService.ObterPorIdAsync(id);
-        if (!result.Success)
-        {
-            return this.ToFailureResult(result);
-        }
-        return Ok(result);
-    }
+    public async Task<IActionResult> ObterPorId(Guid id, CancellationToken ct) =>
+        this.FromResult(await estoqueService.ObterPorIdAsync(id, this.GetUserIdOrNull(), ct));
 
     [HttpPost]
     [Authorize(Roles = "LOJISTA")]
@@ -43,15 +22,8 @@ public class EstoqueController : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
-    public async Task<IActionResult> AdicionarEstoque([FromBody] CreateEstoqueRequest request)
-    {
-        var result = await _estoqueService.AdicionarEstoqueAsync(request, GetUserId());
-        if (!result.Success)
-        {
-            return this.ToFailureResult(result);
-        }
-        return CreatedAtAction(nameof(ObterPorId), new { id = result.Data!.Id }, result);
-    }
+    public async Task<IActionResult> AdicionarEstoque([FromBody] CreateEstoqueRequest request, CancellationToken ct) =>
+        this.FromCreatedResult(await estoqueService.AdicionarEstoqueAsync(request, this.GetUserId(), ct), nameof(ObterPorId), d => new { id = d.Id });
 
     [HttpPut("{id:guid}")]
     [Authorize(Roles = "LOJISTA")]
@@ -60,15 +32,8 @@ public class EstoqueController : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
-    public async Task<IActionResult> AtualizarEstoque(Guid id, [FromBody] UpdateEstoqueRequest request)
-    {
-        var result = await _estoqueService.AtualizarEstoqueAsync(id, request, GetUserId());
-        if (!result.Success)
-        {
-            return this.ToFailureResult(result);
-        }
-        return Ok(result);
-    }
+    public async Task<IActionResult> AtualizarEstoque(Guid id, [FromBody] UpdateEstoqueRequest request, CancellationToken ct) =>
+        this.FromResult(await estoqueService.AtualizarEstoqueAsync(id, request, this.GetUserId(), ct));
 
     [HttpPut("{id:guid}/promocao")]
     [Authorize(Roles = "LOJISTA")]
@@ -77,15 +42,8 @@ public class EstoqueController : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
-    public async Task<IActionResult> AtualizarPromocao(Guid id, [FromBody] AtualizarPromocaoRequest request)
-    {
-        var result = await _estoqueService.AtualizarPromocaoAsync(id, request, GetUserId());
-        if (!result.Success)
-        {
-            return this.ToFailureResult(result);
-        }
-        return Ok(result);
-    }
+    public async Task<IActionResult> AtualizarPromocao(Guid id, [FromBody] AtualizarPromocaoRequest request, CancellationToken ct) =>
+        this.FromResult(await estoqueService.AtualizarPromocaoAsync(id, request, this.GetUserId(), ct));
 
     [HttpDelete("{id:guid}")]
     [Authorize(Roles = "LOJISTA")]
@@ -93,13 +51,6 @@ public class EstoqueController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> RemoverEstoque(Guid id)
-    {
-        var result = await _estoqueService.RemoverEstoqueAsync(id, GetUserId());
-        if (!result.Success)
-        {
-            return this.ToFailureResult(result);
-        }
-        return Ok(result);
-    }
+    public async Task<IActionResult> RemoverEstoque(Guid id, CancellationToken ct) =>
+        this.FromResult(await estoqueService.RemoverEstoqueAsync(id, this.GetUserId(), ct));
 }

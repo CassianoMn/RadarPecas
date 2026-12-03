@@ -3,6 +3,7 @@ import type { ChangeEvent, FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Save, X } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
+import { processarImagemUpload, validarUrlImagemInput } from '../lib/imageUpload';
 import { limitesAnoMoto } from '../lib/modelosMoto';
 import { useActiveMoto } from '../context/useActiveMoto';
 import type { GaragemItem, ModeloMoto } from '../types';
@@ -31,14 +32,17 @@ export function AdicionarMotoPage() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    api<string[]>('/modelos-moto/marcas')
+    const controller = new AbortController();
+    api<string[]>('/modelos-moto/marcas', { signal: controller.signal })
       .then((res) => {
+        if (controller.signal.aborted) return;
         if (res && res.length > 0) setMarcas(res);
         else setMarcas(MARCAS_FALLBACK);
       })
       .catch(() => {
-        setMarcas(MARCAS_FALLBACK);
+        if (!controller.signal.aborted) setMarcas(MARCAS_FALLBACK);
       });
+    return () => controller.abort();
   }, []);
 
   useEffect(() => {
@@ -70,12 +74,18 @@ export function AdicionarMotoPage() {
     setAnoFabricacao('');
   }
 
-  function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
+  async function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    if (file) {
-      const objectUrl = URL.createObjectURL(file);
-      setPreviewUrl(objectUrl);
-      setFotoUrl(objectUrl);
+    if (!file) return;
+    setFormError('');
+    try {
+      const dataUrl = await processarImagemUpload(file);
+      setPreviewUrl(dataUrl);
+      setFotoUrl(dataUrl);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Não foi possível processar a imagem.');
+    } finally {
+      e.target.value = '';
     }
   }
 
@@ -110,6 +120,12 @@ export function AdicionarMotoPage() {
     }
     if (ano < minYear || ano > maxYear) {
       setFormError(`O ano de fabricação deve estar entre ${minYear} e ${maxYear}.`);
+      return;
+    }
+
+    const erroFoto = fotoUrl.trim() ? validarUrlImagemInput(fotoUrl) : null;
+    if (erroFoto) {
+      setFormError(erroFoto);
       return;
     }
 
@@ -232,11 +248,11 @@ export function AdicionarMotoPage() {
 
               <div style={{ marginTop: 12 }}>
                 <input
-                  type="url"
+                  type="text"
                   className="input"
                   style={{ fontSize: '0.8rem', padding: '6px 10px' }}
                   placeholder="Ou cole o link de uma foto online..."
-                  value={fotoUrl}
+                  value={fotoUrl.startsWith('data:') ? '' : fotoUrl}
                   onChange={(e) => {
                     setFotoUrl(e.target.value);
                     setPreviewUrl(e.target.value);

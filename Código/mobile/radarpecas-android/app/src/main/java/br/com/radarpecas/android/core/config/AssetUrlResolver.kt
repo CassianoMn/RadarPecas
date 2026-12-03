@@ -47,7 +47,7 @@ object AssetUrlResolver {
             else -> return null
         }.substringBefore('?').substringBefore('#')
 
-        if (path.isEmpty() || path.contains("..") || !safeAssetName.matches(path)) {
+        if (path.isEmpty() || path == "." || path.contains("..") || !safeAssetName.matches(path)) {
             return null
         }
         return "file:///android_asset/seed/$path"

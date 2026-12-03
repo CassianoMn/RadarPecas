@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using RadarPecas.Application.DTOs.Busca;
 using RadarPecas.Application.DTOs.Common;
 using RadarPecas.Application.Interfaces;
-using RadarPecas.Domain.Entities;
 
 namespace RadarPecas.Application.Services;
 
@@ -14,31 +13,48 @@ public class BuscaRecomendacaoService : IBuscaRecomendacaoService
 
     public BuscaRecomendacaoService(
         IApplicationDbContext context,
-        IGeolocationService _geoService,
-        ICompatibilidadeService _compService)
+        IGeolocationService geoService,
+        ICompatibilidadeService compService)
     {
         _context = context;
-        _geolocationService = _geoService;
-        _compatibilidadeService = _compService;
+        _geolocationService = geoService;
+        _compatibilidadeService = compService;
     }
 
-    public async Task<ApiResponse<BuscaResultadoResponse>> BuscarOfertasAsync(BuscaFiltrosRequest filtros, CancellationToken cancellationToken = default)
-    {
-        if (filtros.Page < 1) filtros.Page = 1;
-        if (filtros.PageSize < 1) filtros.PageSize = 10;
-        if (filtros.PageSize > 100) filtros.PageSize = 100;
+    public Task<ApiResponse<BuscaResultadoResponse>> BuscarOfertasAsync(
+        BuscaFiltrosRequest filtros,
+        CancellationToken cancellationToken = default) =>
+        BuscarOfertasInternoAsync(filtros, solicitanteUsuarioId: null, exigirDonoGaragem: false, cancellationToken);
 
-        int? modeloMotoId = filtros.ModeloMotoId;
-        int? anoFabricacao = filtros.AnoFabricacao;
+    public Task<ApiResponse<BuscaResultadoResponse>> BuscarOfertasAsync(
+        BuscaFiltrosRequest filtros,
+        Guid? solicitanteUsuarioId,
+        CancellationToken cancellationToken = default) =>
+        BuscarOfertasInternoAsync(filtros, solicitanteUsuarioId, exigirDonoGaragem: true, cancellationToken);
+
+    private async Task<ApiResponse<BuscaResultadoResponse>> BuscarOfertasInternoAsync(
+        BuscaFiltrosRequest filtros,
+        Guid? solicitanteUsuarioId,
+        bool exigirDonoGaragem,
+        CancellationToken cancellationToken)
+    {
+        (filtros.Page, filtros.PageSize) = DomainHelpers.NormalizarPaginacao(filtros.Page, filtros.PageSize, 10);
+
+        var modeloMotoId = filtros.ModeloMotoId;
+        var anoFabricacao = filtros.AnoFabricacao;
         string? motoDescricao = null;
 
-        if (filtros.GaragemVirtualId.HasValue)
+        if (filtros.GaragemVirtualId.HasValue && (!exigirDonoGaragem || solicitanteUsuarioId.HasValue))
         {
-            var motoGaragem = await _context.GaragemVirtual
+            var garagemQuery = _context.GaragemVirtual
                 .AsNoTracking()
                 .Include(g => g.ModeloMoto)
-                .FirstOrDefaultAsync(g => g.Id == filtros.GaragemVirtualId.Value, cancellationToken);
+                .Where(g => g.Id == filtros.GaragemVirtualId.Value);
 
+            if (exigirDonoGaragem)
+                garagemQuery = garagemQuery.Where(g => g.UsuarioId == solicitanteUsuarioId!.Value);
+
+            var motoGaragem = await garagemQuery.FirstOrDefaultAsync(cancellationToken);
             if (motoGaragem != null)
             {
                 modeloMotoId = motoGaragem.ModeloMotoId;
@@ -62,17 +78,13 @@ public class BuscaRecomendacaoService : IBuscaRecomendacaoService
             }
         }
 
-        // Consulta base de ofertas ativas (sem Include de Avaliacoes para evitar OOM)
         var query = _context.EstoqueLojas
             .AsNoTracking()
             .Where(e => e.Loja != null && e.Loja.Ativa && e.Peca != null);
 
         if (filtros.ApenasEmEstoque)
-        {
             query = query.Where(e => e.QuantidadeEstoque > 0);
-        }
 
-        // Filtro textual via ILike/trigram no banco
         if (!string.IsNullOrWhiteSpace(filtros.Termo))
         {
             query = _context.FiltrarPorTexto(
@@ -86,7 +98,6 @@ public class BuscaRecomendacaoService : IBuscaRecomendacaoService
                 e => e.Loja!.NomeFantasia);
         }
 
-        // Filtro de categoria (usa índice B-tree em lower(categoria))
         if (!string.IsNullOrWhiteSpace(filtros.Categoria))
         {
             var catLower = filtros.Categoria.Trim().ToLower();
@@ -94,7 +105,6 @@ public class BuscaRecomendacaoService : IBuscaRecomendacaoService
         }
 
         var hoje = DateOnly.FromDateTime(DateTime.UtcNow);
-
         if (filtros.ApenasPromocoes)
         {
             query = query.Where(e => e.EmPromocao &&
@@ -103,7 +113,6 @@ public class BuscaRecomendacaoService : IBuscaRecomendacaoService
                 (!e.DataFimPromocao.HasValue || e.DataFimPromocao.Value >= hoje));
         }
 
-        // Filtro de preço máximo efetivo traduzível para SQL
         if (filtros.PrecoMaximo.HasValue)
         {
             var max = filtros.PrecoMaximo.Value;
@@ -117,7 +126,10 @@ public class BuscaRecomendacaoService : IBuscaRecomendacaoService
 
         if (!string.IsNullOrWhiteSpace(filtros.Marca))
         {
-            var marcas = filtros.Marca.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var marcas = filtros.Marca
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Take(20)
+                .ToArray();
             if (marcas.Length > 0)
             {
                 query = _context.FiltrarPorTermosQualquer(
@@ -129,22 +141,28 @@ public class BuscaRecomendacaoService : IBuscaRecomendacaoService
             }
         }
 
-        // Princípio 1: Compatibilidade antes de recomendação
-        bool filtroCompatibilidadeAtivo = modeloMotoId.HasValue;
+        var ordenacao = (filtros.Ordenacao ?? "recomendados").ToLowerInvariant();
+        var filtroCompatibilidadeAtivo = modeloMotoId.HasValue;
         if (filtroCompatibilidadeAtivo)
         {
             var idsCompativeis = await _compatibilidadeService.ObterIdsPecasCompativeisAsync(modeloMotoId!.Value, anoFabricacao, cancellationToken);
+            if (idsCompativeis.Count == 0)
+                return BuildEmptyResponse(filtros, modeloMotoId, motoDescricao, true, ordenacao);
+
             query = query.Where(e => idsCompativeis.Contains(e.PecaId));
         }
 
-        // Pré-filtro espacial via bounding box (aproveita índice composto ativa + latitude + longitude)
-        bool hasUserCoords = filtros.UserLatitude.HasValue && filtros.UserLongitude.HasValue;
-        if (hasUserCoords && filtros.RaioKm.HasValue && filtros.RaioKm.Value > 0)
+        var hasUserCoords = filtros.UserLatitude.HasValue && filtros.UserLongitude.HasValue
+            && filtros.UserLatitude.Value is >= -90m and <= 90m
+            && filtros.UserLongitude.Value is >= -180m and <= 180m;
+
+        var temRaio = hasUserCoords && filtros.RaioKm.HasValue && filtros.RaioKm.Value > 0;
+        if (temRaio)
         {
             var (minLat, maxLat, minLon, maxLon) = _geolocationService.CalcularBoundingBox(
                 filtros.UserLatitude!.Value,
                 filtros.UserLongitude!.Value,
-                filtros.RaioKm.Value);
+                filtros.RaioKm!.Value);
 
             query = query.Where(e =>
                 e.Loja!.Latitude >= minLat && e.Loja.Latitude <= maxLat &&
@@ -152,11 +170,47 @@ public class BuscaRecomendacaoService : IBuscaRecomendacaoService
         }
 
         const double degToRad = Math.PI / 180.0;
-        double uLatRad = hasUserCoords ? (double)filtros.UserLatitude!.Value * degToRad : 0.0;
-        double uLonRad = hasUserCoords ? (double)filtros.UserLongitude!.Value * degToRad : 0.0;
-        double cosULat = hasUserCoords ? Math.Cos(uLatRad) : 1.0;
+        var uLatRad = hasUserCoords ? (double)filtros.UserLatitude!.Value * degToRad : 0.0;
+        var uLonRad = hasUserCoords ? (double)filtros.UserLongitude!.Value * degToRad : 0.0;
+        var cosULat = hasUserCoords ? Math.Cos(uLatRad) : 1.0;
 
-        // Projeção SQL com cálculo de preço efetivo, promoção ativa, média de avaliação e distância Haversine
+        // Consulta leve de agregação (evita subqueries correlacionadas de Avaliacoes na contagem/min/max)
+        var baseStats = query.Select(e => new
+        {
+            PrecoEfetivo = (e.EmPromocao &&
+                e.PrecoPromocional.HasValue &&
+                (!e.DataInicioPromocao.HasValue || e.DataInicioPromocao.Value <= hoje) &&
+                (!e.DataFimPromocao.HasValue || e.DataFimPromocao.Value >= hoje))
+                ? e.PrecoPromocional!.Value
+                : e.PrecoVenda,
+            DistanciaDouble = hasUserCoords
+                ? 2.0 * 6371.0 * Math.Asin(Math.Min(1.0, Math.Sqrt(
+                    Math.Pow(Math.Sin(((double)e.Loja!.Latitude * degToRad - uLatRad) / 2.0), 2.0) +
+                    cosULat * Math.Cos((double)e.Loja.Latitude * degToRad) *
+                    Math.Pow(Math.Sin(((double)e.Loja.Longitude * degToRad - uLonRad) / 2.0), 2.0))))
+                : (double?)null
+        });
+
+        if (temRaio)
+        {
+            var raioMax = (double)filtros.RaioKm!.Value;
+            baseStats = baseStats.Where(x => x.DistanciaDouble <= raioMax);
+        }
+
+        var stats = await baseStats
+            .GroupBy(_ => 1)
+            .Select(g => new
+            {
+                Total = g.Count(),
+                MenorPreco = g.Min(x => x.PrecoEfetivo),
+                MaiorPreco = g.Max(x => x.PrecoEfetivo),
+                MaiorDistancia = g.Max(x => x.DistanciaDouble)
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (stats == null || stats.Total == 0)
+            return BuildEmptyResponse(filtros, modeloMotoId, motoDescricao, filtroCompatibilidadeAtivo, ordenacao);
+
         var projetada = query.Select(e => new
         {
             EstoqueId = e.Id,
@@ -174,9 +228,7 @@ public class BuscaRecomendacaoService : IBuscaRecomendacaoService
             Latitude = e.Loja.Latitude,
             Longitude = e.Loja.Longitude,
             TotalAvaliacoes = e.Loja.Avaliacoes.Count(),
-            MediaAvaliacao = e.Loja.Avaliacoes.Any()
-                ? e.Loja.Avaliacoes.Average(a => (double)a.Nota)
-                : 5.0,
+            MediaAvaliacao = e.Loja.Avaliacoes.Average(a => (double?)a.Nota) ?? 5.0,
             e.PrecoVenda,
             e.EmPromocao,
             e.PrecoPromocional,
@@ -199,64 +251,36 @@ public class BuscaRecomendacaoService : IBuscaRecomendacaoService
                 : (double?)null
         });
 
-        // Filtro exato de raio Haversine no banco
-        if (hasUserCoords && filtros.RaioKm.HasValue && filtros.RaioKm.Value > 0)
+        if (temRaio)
         {
-            double raioMax = (double)filtros.RaioKm.Value;
+            var raioMax = (double)filtros.RaioKm!.Value;
             projetada = projetada.Where(x => x.DistanciaDouble <= raioMax);
         }
 
-        // Estatísticas agregadas no banco (evita carregar lista completa em memória)
-        var stats = await projetada
-            .GroupBy(_ => 1)
-            .Select(g => new
-            {
-                Total = g.Count(),
-                MenorPreco = g.Min(x => x.PrecoEfetivo),
-                MaiorPreco = g.Max(x => x.PrecoEfetivo),
-                MaiorDistancia = g.Max(x => x.DistanciaDouble)
-            })
-            .FirstOrDefaultAsync(cancellationToken);
-
-        var ordenacao = (filtros.Ordenacao ?? "recomendados").ToLower();
-
-        if (stats == null || stats.Total == 0)
-        {
-            var vazio = new PagedResult<OfertaBuscaItemResponse>(new List<OfertaBuscaItemResponse>(), 0, filtros.Page, filtros.PageSize);
-            return ApiResponse<BuscaResultadoResponse>.Ok(new BuscaResultadoResponse
-            {
-                Ofertas = vazio,
-                MotoFiltroModeloId = modeloMotoId,
-                MotoFiltroDescricao = motoDescricao,
-                FiltroCompatibilidadeAtivo = filtroCompatibilidadeAtivo,
-                RaioKmAplicado = filtros.RaioKm,
-                OrdenacaoAplicada = ordenacao
-            });
-        }
-
-        decimal menorPreco = stats.MenorPreco;
-        decimal maiorPreco = stats.MaiorPreco;
-        decimal? maiorDistanciaDec = stats.MaiorDistancia.HasValue
+        var menorPreco = stats.MenorPreco;
+        var maiorPreco = stats.MaiorPreco;
+        var maiorDistanciaDec = stats.MaiorDistancia.HasValue
             ? Math.Round((decimal)stats.MaiorDistancia.Value, 2)
-            : null;
+            : (decimal?)null;
 
-        decimal precoDiff = maiorPreco > menorPreco ? (maiorPreco - menorPreco) : 0m;
-        double maxDistVal = stats.MaiorDistancia.HasValue && stats.MaiorDistancia.Value > 0.0
-            ? stats.MaiorDistancia.Value
+        var precoDiff = maiorPreco > menorPreco ? (maiorPreco - menorPreco) : 0m;
+        var maxDistVal = maiorDistanciaDec.HasValue && maiorDistanciaDec.Value > 0m
+            ? (double)maiorDistanciaDec.Value
             : 0.0;
-        bool usarDistNoScore = hasUserCoords && maxDistVal > 0.0;
+        var usarDistNoScore = hasUserCoords && maxDistVal > 0.0;
 
         var ordenada = ordenacao switch
         {
-            "menor_preco" => projetada.OrderBy(x => x.PrecoEfetivo).ThenBy(x => x.DistanciaDouble ?? double.MaxValue),
-            "maior_preco" => projetada.OrderByDescending(x => x.PrecoEfetivo).ThenBy(x => x.DistanciaDouble ?? double.MaxValue),
-            "menor_distancia" => projetada.OrderBy(x => x.DistanciaDouble ?? double.MaxValue).ThenBy(x => x.PrecoEfetivo),
-            "melhor_avaliacao" => projetada.OrderByDescending(x => x.MediaAvaliacao).ThenBy(x => x.PrecoEfetivo),
+            "menor_preco" => projetada.OrderBy(x => x.PrecoEfetivo).ThenBy(x => x.DistanciaDouble ?? double.MaxValue).ThenBy(x => x.EstoqueId),
+            "maior_preco" => projetada.OrderByDescending(x => x.PrecoEfetivo).ThenBy(x => x.DistanciaDouble ?? double.MaxValue).ThenBy(x => x.EstoqueId),
+            "menor_distancia" => projetada.OrderBy(x => x.DistanciaDouble ?? double.MaxValue).ThenBy(x => x.PrecoEfetivo).ThenBy(x => x.EstoqueId),
+            "melhor_avaliacao" => projetada.OrderByDescending(x => x.MediaAvaliacao).ThenBy(x => x.PrecoEfetivo).ThenBy(x => x.EstoqueId),
             _ => projetada.OrderByDescending(x =>
                 0.35 * (precoDiff > 0m ? 1.0 - (double)(x.PrecoEfetivo - menorPreco) / (double)precoDiff : 1.0) +
-                0.30 * (usarDistNoScore && x.DistanciaDouble.HasValue ? 1.0 - x.DistanciaDouble.Value / maxDistVal : 0.5) +
-                0.20 * (x.MediaAvaliacao / 5.0) +
+                0.30 * (usarDistNoScore && x.DistanciaDouble.HasValue ? Math.Max(0.0, 1.0 - x.DistanciaDouble.Value / maxDistVal) : 0.5) +
+                0.20 * (Math.Min(5.0, Math.Max(0.0, x.MediaAvaliacao)) / 5.0) +
                 0.15 * (x.PromocaoAtiva ? 1.0 : 0.0))
+                .ThenBy(x => x.EstoqueId)
         };
 
         var pagina = await ordenada
@@ -308,20 +332,32 @@ public class BuscaRecomendacaoService : IBuscaRecomendacaoService
             };
         }).ToList();
 
-        var pagedResult = new PagedResult<OfertaBuscaItemResponse>(paginados, stats.Total, filtros.Page, filtros.PageSize);
-
-        var resultado = new BuscaResultadoResponse
+        return ApiResponse<BuscaResultadoResponse>.Ok(new BuscaResultadoResponse
         {
-            Ofertas = pagedResult,
+            Ofertas = new PagedResult<OfertaBuscaItemResponse>(paginados, stats.Total, filtros.Page, filtros.PageSize),
             MotoFiltroModeloId = modeloMotoId,
             MotoFiltroDescricao = motoDescricao,
             FiltroCompatibilidadeAtivo = filtroCompatibilidadeAtivo,
             RaioKmAplicado = filtros.RaioKm,
             OrdenacaoAplicada = ordenacao
-        };
-
-        return ApiResponse<BuscaResultadoResponse>.Ok(resultado);
+        });
     }
+
+    private static ApiResponse<BuscaResultadoResponse> BuildEmptyResponse(
+        BuscaFiltrosRequest filtros,
+        int? modeloMotoId,
+        string? motoDescricao,
+        bool filtroCompatibilidadeAtivo,
+        string ordenacao) =>
+        ApiResponse<BuscaResultadoResponse>.Ok(new BuscaResultadoResponse
+        {
+            Ofertas = new PagedResult<OfertaBuscaItemResponse>([], 0, filtros.Page, filtros.PageSize),
+            MotoFiltroModeloId = modeloMotoId,
+            MotoFiltroDescricao = motoDescricao,
+            FiltroCompatibilidadeAtivo = filtroCompatibilidadeAtivo,
+            RaioKmAplicado = filtros.RaioKm,
+            OrdenacaoAplicada = ordenacao
+        });
 
     public double CalcularScoreRecomendacao(
         decimal preco,
@@ -332,38 +368,18 @@ public class BuscaRecomendacaoService : IBuscaRecomendacaoService
         double mediaAvaliacaoLoja,
         bool promocaoAtiva)
     {
-        // 1. Score Preço (Peso 35%) - Quanto mais barato, maior a nota
-        double scorePreco;
-        if (maiorPreco > menorPreco)
-        {
-            scorePreco = 1.0 - (double)((preco - menorPreco) / (maiorPreco - menorPreco));
-        }
-        else
-        {
-            scorePreco = 1.0;
-        }
+        var scorePreco = maiorPreco > menorPreco
+            ? Math.Clamp(1.0 - (double)((preco - menorPreco) / (maiorPreco - menorPreco)), 0.0, 1.0)
+            : 1.0;
 
-        // 2. Score Distância (Peso 30%) - Quanto mais perto, maior a nota
-        double scoreDistancia;
-        if (distanciaKm.HasValue && maiorDistancia.HasValue && maiorDistancia.Value > 0)
-        {
-            scoreDistancia = 1.0 - (double)(distanciaKm.Value / maiorDistancia.Value);
-            if (scoreDistancia < 0) scoreDistancia = 0;
-        }
-        else
-        {
-            scoreDistancia = 0.5; // Neutro se distância não informada
-        }
+        var scoreDistancia = distanciaKm.HasValue && maiorDistancia.HasValue && maiorDistancia.Value > 0m
+            ? Math.Clamp(1.0 - (double)(distanciaKm.Value / maiorDistancia.Value), 0.0, 1.0)
+            : 0.5;
 
-        // 3. Score Avaliação da Loja (Peso 20%) - 1 a 5 estrelas normalizadas de 0.0 a 1.0
-        double scoreAvaliacao = Math.Clamp(mediaAvaliacaoLoja / 5.0, 0.0, 1.0);
+        var scoreAvaliacao = Math.Clamp(mediaAvaliacaoLoja / 5.0, 0.0, 1.0);
+        var bonusPromocao = promocaoAtiva ? 1.0 : 0.0;
 
-        // 4. Bônus Promoção Ativa (Peso 15%) - 1.0 se ativo, 0.0 se não
-        double bonusPromocao = promocaoAtiva ? 1.0 : 0.0;
-
-        // Ranking Ponderado
         var scoreFinal = (0.35 * scorePreco) + (0.30 * scoreDistancia) + (0.20 * scoreAvaliacao) + (0.15 * bonusPromocao);
-
-        return Math.Round(scoreFinal, 3);
+        return Math.Round(Math.Clamp(scoreFinal, 0.0, 1.0), 3);
     }
 }

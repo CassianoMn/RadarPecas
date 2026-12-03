@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import br.com.radarpecas.android.core.network.EstoqueItemDto
 import br.com.radarpecas.android.core.util.formatCurrencyBrl
+import br.com.radarpecas.android.core.util.isPromocaoExpirada
 import br.com.radarpecas.android.ui.components.DiscountPercentBadge
 import br.com.radarpecas.android.ui.components.EmptyState
 import br.com.radarpecas.android.ui.components.PromoBadge
@@ -78,7 +79,7 @@ fun LojistaEstoqueTab(
 
         item(key = "status-chips") {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(FiltroStatusEstoque.entries) { filtro ->
+                items(FiltroStatusEstoque.entries, key = { it.name }) { filtro ->
                     FilterChip(
                         selected = state.filtroStatusEstoque == filtro,
                         onClick = { onStatusChange(filtro) },
@@ -92,7 +93,7 @@ fun LojistaEstoqueTab(
         if (state.categoriasDisponiveis.isNotEmpty()) {
             item(key = "categoria-chips") {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    item {
+                    item(key = "cat-todas") {
                         FilterChip(
                             selected = state.filtroCategoriaEstoque == null,
                             onClick = { onCategoriaChange(null) },
@@ -100,7 +101,7 @@ fun LojistaEstoqueTab(
                             label = { Text("Todas categorias") },
                         )
                     }
-                    items(state.categoriasDisponiveis) { cat ->
+                    items(state.categoriasDisponiveis, key = { it }) { cat ->
                         FilterChip(
                             selected = state.filtroCategoriaEstoque.equals(cat, ignoreCase = true),
                             onClick = { onCategoriaChange(cat) },
@@ -286,7 +287,9 @@ private fun EstoqueItemLojistaCard(
             }
 
             if (emPromo && !item.promocaoAtiva) {
-                PromoBadge(text = "Promoção agendada")
+                PromoBadge(
+                    text = if (isPromocaoExpirada(item.dataFimPromocao)) "Promoção expirada" else "Promoção agendada",
+                )
             }
 
             Row(

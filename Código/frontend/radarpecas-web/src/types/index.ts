@@ -144,6 +144,7 @@ export interface EstoqueItem {
   sku?: string | null;
   fotoPecaUrl?: string | null;
   quantidadeEstoque: number;
+  alertaEstoqueMinimo?: number;
   precoVenda: number;
   emPromocao: boolean;
   precoPromocional?: number | null;

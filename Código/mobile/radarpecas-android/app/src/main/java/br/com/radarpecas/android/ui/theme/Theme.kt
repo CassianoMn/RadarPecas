@@ -34,8 +34,6 @@ val RadarDarkText = Color(0xFFF1F5F9)
 val RadarDarkTextMuted = Color(0xFF94A3B8)
 
 val RadarAccentGold = Color(0xFFF59E0B)
-val RadarGoldContainerLight = Color(0xFFFEF3C7)
-val RadarGoldContainerDark = Color(0xFF452A00)
 val RadarAccentRed = Color(0xFFDC2626)
 val RadarSuccess = Color(0xFF15803D)
 val RadarSuccessContainerLight = Color(0xFFDCFCE7)

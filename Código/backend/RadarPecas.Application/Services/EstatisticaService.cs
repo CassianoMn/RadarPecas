@@ -12,67 +12,61 @@ public class EstatisticaService : IEstatisticaService
         _context = context;
     }
 
-    public async Task RegistrarVisualizacaoAsync(Guid estoqueId, CancellationToken cancellationToken = default)
-    {
-        // Id inválido ou oferta de loja desativada: no-op.
-        if (!await _context.EstoqueLojas.AnyAsync(e => e.Id == estoqueId && e.Loja != null && e.Loja.Ativa, cancellationToken)) return;
+    public Task RegistrarVisualizacaoAsync(Guid estoqueId, CancellationToken cancellationToken = default) =>
+        RegistrarInteracaoAsync(estoqueId, incrementoVisualizacoes: 1, incrementoCliques: 0, cancellationToken);
 
-        if (_context.IsRelationalDatabase)
-        {
-            // Upsert atômico no PostgreSQL: evita lost update sob concorrência (INSERT ... ON CONFLICT).
-            const string sql = """
-                INSERT INTO estatisticas_oferta (id, estoque_loja_id, visualizacoes, cliques, data_registro)
-                VALUES (gen_random_uuid(), {0}, 1, 0, CURRENT_DATE)
-                ON CONFLICT (estoque_loja_id, data_registro)
-                DO UPDATE SET visualizacoes = estatisticas_oferta.visualizacoes + 1;
-                """;
-            await _context.ExecuteSqlRawAsync(sql, estoqueId);
-            return;
-        }
+    public Task RegistrarCliqueAsync(Guid estoqueId, CancellationToken cancellationToken = default) =>
+        RegistrarInteracaoAsync(estoqueId, incrementoVisualizacoes: 0, incrementoCliques: 1, cancellationToken);
 
-        await IncrementarEmMemoriaAsync(estoqueId, incrementoVisualizacoes: 1, incrementoCliques: 0, cancellationToken);
-    }
-
-    public async Task RegistrarCliqueAsync(Guid estoqueId, CancellationToken cancellationToken = default)
-    {
-        if (!await _context.EstoqueLojas.AnyAsync(e => e.Id == estoqueId && e.Loja != null && e.Loja.Ativa, cancellationToken)) return;
-
-        if (_context.IsRelationalDatabase)
-        {
-            const string sql = """
-                INSERT INTO estatisticas_oferta (id, estoque_loja_id, visualizacoes, cliques, data_registro)
-                VALUES (gen_random_uuid(), {0}, 1, 1, CURRENT_DATE)
-                ON CONFLICT (estoque_loja_id, data_registro)
-                DO UPDATE SET cliques = estatisticas_oferta.cliques + 1;
-                """;
-            await _context.ExecuteSqlRawAsync(sql, estoqueId);
-            return;
-        }
-
-        // Mantém consistência com o upsert SQL: primeiro clique no dia garante ao menos 1 visualização.
-        await IncrementarEmMemoriaAsync(estoqueId, incrementoVisualizacoes: 0, incrementoCliques: 1, cancellationToken);
-    }
-
-    private async Task IncrementarEmMemoriaAsync(
+    private async Task RegistrarInteracaoAsync(
         Guid estoqueId,
         int incrementoVisualizacoes,
         int incrementoCliques,
         CancellationToken cancellationToken)
     {
+        if (_context.IsRelationalDatabase)
+        {
+            // Comando atômico único: verifica oferta ativa + upsert em UTC sem TOCTOU nem 2º roundtrip.
+            var sql = incrementoCliques > 0
+                ? """
+                  INSERT INTO estatisticas_oferta (id, estoque_loja_id, visualizacoes, cliques, data_registro)
+                  SELECT gen_random_uuid(), e.id, 1, 1, (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date
+                  FROM estoque_loja e
+                  INNER JOIN lojas l ON l.id = e.loja_id
+                  WHERE e.id = {0} AND l.ativa = TRUE
+                  ON CONFLICT (estoque_loja_id, data_registro)
+                  DO UPDATE SET cliques = estatisticas_oferta.cliques + 1;
+                  """
+                : """
+                  INSERT INTO estatisticas_oferta (id, estoque_loja_id, visualizacoes, cliques, data_registro)
+                  SELECT gen_random_uuid(), e.id, 1, 0, (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date
+                  FROM estoque_loja e
+                  INNER JOIN lojas l ON l.id = e.loja_id
+                  WHERE e.id = {0} AND l.ativa = TRUE
+                  ON CONFLICT (estoque_loja_id, data_registro)
+                  DO UPDATE SET visualizacoes = estatisticas_oferta.visualizacoes + 1;
+                  """;
+
+            await _context.ExecuteSqlRawAsync(sql, estoqueId);
+            return;
+        }
+
+        if (!await _context.EstoqueLojas.AsNoTracking().AnyAsync(e => e.Id == estoqueId && e.Loja != null && e.Loja.Ativa, cancellationToken))
+            return;
+
         var hoje = DateOnly.FromDateTime(DateTime.UtcNow);
         var registro = await _context.EstatisticasOferta
             .FirstOrDefaultAsync(e => e.EstoqueLojaId == estoqueId && e.DataRegistro == hoje, cancellationToken);
 
         if (registro is null)
         {
-            registro = new Domain.Entities.EstatisticaOferta
+            await _context.EstatisticasOferta.AddAsync(new Domain.Entities.EstatisticaOferta
             {
                 EstoqueLojaId = estoqueId,
                 DataRegistro = hoje,
                 Visualizacoes = incrementoVisualizacoes > 0 ? incrementoVisualizacoes : 1,
                 Cliques = incrementoCliques,
-            };
-            await _context.EstatisticasOferta.AddAsync(registro, cancellationToken);
+            }, cancellationToken);
         }
         else
         {

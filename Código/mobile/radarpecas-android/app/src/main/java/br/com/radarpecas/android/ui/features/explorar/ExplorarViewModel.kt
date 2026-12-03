@@ -12,6 +12,7 @@ import br.com.radarpecas.android.core.network.ApiResult
 import br.com.radarpecas.android.core.network.GaragemItemDto
 import br.com.radarpecas.android.core.network.OfertaBuscaItemDto
 import br.com.radarpecas.android.core.storage.ActiveMotoStorage
+import br.com.radarpecas.android.core.util.parseDecimalInput
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -233,4 +234,4 @@ class ExplorarViewModel(
 }
 
 internal fun parsePrecoMaximo(texto: String): Double? =
-    texto.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it in 0.0..9_999_999.0 }
+    parseDecimalInput(texto)?.takeIf { it in 0.0..9_999_999.0 }

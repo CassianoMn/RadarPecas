@@ -14,7 +14,7 @@ import type { DistanciaPill } from '../components/FiltrosOfertas';
 import { FilterSheet } from '../components/FilterSheet';
 import { SmartImage } from '../components/SmartImage';
 import { ProductCardSkeleton } from '../components/Skeleton';
-import { getStoredUserCoords, setStoredUserCoords } from '../lib/location';
+import { coordsRoughlyEqual, getStoredUserCoords, setStoredUserCoords } from '../lib/location';
 import {
   BUSCA_PAGE_SIZE,
   buildBuscaApiPath,
@@ -142,7 +142,7 @@ export function BuscaPage() {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-        setUserCoords(coords);
+        setUserCoords((prev) => (coordsRoughlyEqual(prev, coords) ? prev : coords));
         setStoredUserCoords(coords);
         setSolicitandoLocalizacao(false);
       },
@@ -251,14 +251,19 @@ export function BuscaPage() {
   }, [filterKey, urlPage, executarBusca]);
 
   useEffect(() => {
+    if (loading || items.length === 0) return;
     const storageKey = `radarpecas:scroll:${window.location.search}`;
-    const saved = sessionStorage.getItem(storageKey);
-    if (!loading && saved && items.length > 0) {
-      const y = Number(saved);
-      if (!Number.isNaN(y) && y > 0) {
-        window.requestAnimationFrame(() => window.scrollTo({ top: y }));
+    try {
+      const saved = sessionStorage.getItem(storageKey);
+      if (saved) {
+        const y = Number(saved);
+        if (Number.isFinite(y) && y > 0) {
+          window.requestAnimationFrame(() => window.scrollTo({ top: y }));
+        }
+        sessionStorage.removeItem(storageKey);
       }
-      sessionStorage.removeItem(storageKey);
+    } catch {
+      // ignora erro de storage
     }
   }, [loading, items.length]);
 
@@ -671,7 +676,7 @@ export function BuscaPage() {
 
                           <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, margin: '8px 0' }}>
                             <span className="price">{formatMoneyBR(item.precoEfetivo)}</span>
-                            {item.precoPromocional && (
+                            {item.promocaoAtiva && item.precoPromocional != null && (
                               <span className="price-strikethrough">{formatMoneyBR(item.precoVenda)}</span>
                             )}
                           </div>
@@ -742,7 +747,7 @@ export function BuscaPage() {
         totalCount={totalCount}
         loading={loading}
       >
-        <FiltrosOfertas variant="sheet" {...filtrosProps} />
+        {sheetOpen ? <FiltrosOfertas variant="sheet" {...filtrosProps} /> : null}
       </FilterSheet>
     </div>
   );

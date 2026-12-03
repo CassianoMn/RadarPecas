@@ -20,11 +20,16 @@ public class EstoqueService : IEstoqueService
         _geolocationService = geolocationService;
     }
 
-    public async Task<ApiResponse<PagedResult<EstoqueItemResponse>>> ListarEstoqueLojaAsync(Guid lojaId, string? busca = null, bool? apenasPromocao = null, int page = 1, int pageSize = 10, Guid? solicitanteUsuarioId = null, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<PagedResult<EstoqueItemResponse>>> ListarEstoqueLojaAsync(
+        Guid lojaId,
+        string? busca = null,
+        bool? apenasPromocao = null,
+        int page = 1,
+        int pageSize = 10,
+        Guid? solicitanteUsuarioId = null,
+        CancellationToken cancellationToken = default)
     {
-        if (page < 1) page = 1;
-        if (pageSize < 1) pageSize = 10;
-        if (pageSize > 100) pageSize = 100;
+        (page, pageSize) = DomainHelpers.NormalizarPaginacao(page, pageSize, 10);
 
         var lojaVisivel = await _context.Lojas
             .AsNoTracking()
@@ -33,13 +38,9 @@ public class EstoqueService : IEstoqueService
                 cancellationToken);
 
         if (!lojaVisivel)
-        {
             return ApiResponse<PagedResult<EstoqueItemResponse>>.Fail("Loja não encontrada.");
-        }
 
-        var query = _context.EstoqueLojas
-            .AsNoTracking()
-            .Where(e => e.LojaId == lojaId);
+        var query = _context.EstoqueLojas.AsNoTracking().Where(e => e.LojaId == lojaId);
 
         if (!string.IsNullOrWhiteSpace(busca))
         {
@@ -53,7 +54,7 @@ public class EstoqueService : IEstoqueService
         }
 
         var hoje = DateOnly.FromDateTime(DateTime.UtcNow);
-        if (apenasPromocao.HasValue && apenasPromocao.Value)
+        if (apenasPromocao == true)
         {
             query = query.Where(e => e.EmPromocao &&
                 e.PrecoPromocional.HasValue &&
@@ -62,9 +63,12 @@ public class EstoqueService : IEstoqueService
         }
 
         var totalCount = await query.CountAsync(cancellationToken);
+        if (totalCount == 0)
+            return ApiResponse<PagedResult<EstoqueItemResponse>>.Ok(new PagedResult<EstoqueItemResponse>([], 0, page, pageSize));
 
         var estoques = await query
             .OrderBy(e => e.Peca != null ? e.Peca.Nome : "")
+            .ThenBy(e => e.Id)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .Select(e => new
@@ -92,30 +96,19 @@ public class EstoqueService : IEstoqueService
             .ToListAsync(cancellationToken);
 
         var pecaIds = estoques.Select(e => e.PecaId).Distinct().ToList();
-        var compatsPorPeca = pecaIds.Count == 0
-            ? new Dictionary<int, List<string>>()
-            : (await _context.CompatibilidadesPecaMoto
-                    .AsNoTracking()
-                    .Where(c => pecaIds.Contains(c.PecaId) && c.ModeloMoto != null)
-                    .Select(c => new
-                    {
-                        c.PecaId,
-                        Descricao = c.ModeloMoto!.Marca + " " + c.ModeloMoto.Modelo
-                    })
-                    .Distinct()
-                    .ToListAsync(cancellationToken))
-                .GroupBy(x => x.PecaId)
-                .ToDictionary(g => g.Key, g => g.Select(x => x.Descricao).ToList());
+        var compatsPorPeca = (await _context.CompatibilidadesPecaMoto
+                .AsNoTracking()
+                .Where(c => pecaIds.Contains(c.PecaId) && c.ModeloMoto != null)
+                .Select(c => new { c.PecaId, Descricao = c.ModeloMoto!.Marca + " " + c.ModeloMoto.Modelo })
+                .Distinct()
+                .ToListAsync(cancellationToken))
+            .GroupBy(x => x.PecaId)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.Descricao).ToList());
 
         var items = estoques.Select(e =>
         {
-            var promoAtiva = e.EmPromocao &&
-                e.PrecoPromocional.HasValue &&
-                (!e.DataInicioPromocao.HasValue || e.DataInicioPromocao.Value <= hoje) &&
-                (!e.DataFimPromocao.HasValue || e.DataFimPromocao.Value >= hoje);
-            var precoEfetivo = promoAtiva ? e.PrecoPromocional!.Value : e.PrecoVenda;
+            var promoAtiva = DomainHelpers.PromocaoEstaAtiva(e.EmPromocao, e.PrecoPromocional, e.DataInicioPromocao, e.DataFimPromocao, hoje);
             var compats = compatsPorPeca.GetValueOrDefault(e.PecaId);
-
             return new EstoqueItemResponse
             {
                 Id = e.Id,
@@ -132,213 +125,197 @@ public class EstoqueService : IEstoqueService
                 PrecoVenda = e.PrecoVenda,
                 EmPromocao = e.EmPromocao,
                 PrecoPromocional = e.PrecoPromocional,
-                PrecoEfetivo = precoEfetivo,
+                PrecoEfetivo = promoAtiva ? e.PrecoPromocional!.Value : e.PrecoVenda,
                 DataInicioPromocao = e.DataInicioPromocao,
                 DataFimPromocao = e.DataFimPromocao,
                 PromocaoAtiva = promoAtiva,
                 Visualizacoes = e.Visualizacoes,
                 Cliques = e.Cliques,
-                DescricaoCompatibilidade = compats != null && compats.Count > 0 ? string.Join(", ", compats) : "Universal",
+                DescricaoCompatibilidade = compats is { Count: > 0 } ? string.Join(", ", compats) : "Universal",
                 DataAtualizacao = e.DataAtualizacao
             };
         }).ToList();
 
-        var paged = new PagedResult<EstoqueItemResponse>(items, totalCount, page, pageSize);
-        return ApiResponse<PagedResult<EstoqueItemResponse>>.Ok(paged);
+        return ApiResponse<PagedResult<EstoqueItemResponse>>.Ok(new PagedResult<EstoqueItemResponse>(items, totalCount, page, pageSize));
     }
 
-    public async Task<ApiResponse<EstoqueItemResponse>> ObterPorIdAsync(Guid id, CancellationToken cancellationToken = default)
-    {
-        var e = await _context.EstoqueLojas
-            .AsNoTracking()
-            .Include(x => x.Peca)
-                .ThenInclude(p => p!.Compatibilidades)
-                    .ThenInclude(c => c.ModeloMoto)
-            .Include(x => x.Loja)
-            .Include(x => x.Estatisticas)
-            .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+    public Task<ApiResponse<EstoqueItemResponse>> ObterPorIdAsync(Guid id, CancellationToken cancellationToken = default) =>
+        ObterPorIdAsync(id, solicitanteUsuarioId: null, cancellationToken);
 
-        if (e == null)
-        {
+    public async Task<ApiResponse<EstoqueItemResponse>> ObterPorIdAsync(
+        Guid id,
+        Guid? solicitanteUsuarioId,
+        CancellationToken cancellationToken = default)
+    {
+        // Projeção SQL sem explosão cartesiana (sem Include de coleções Estatisticas x Compatibilidades)
+        var row = await _context.EstoqueLojas
+            .AsNoTracking()
+            .Where(x => x.Id == id)
+            .Select(x => new
+            {
+                x.Id,
+                x.LojaId,
+                LojaAtiva = x.Loja != null && x.Loja.Ativa,
+                LojaUsuarioId = x.Loja != null ? x.Loja.UsuarioId : Guid.Empty,
+                NomeLoja = x.Loja != null ? x.Loja.NomeFantasia : string.Empty,
+                x.PecaId,
+                NomePeca = x.Peca != null ? x.Peca.Nome : string.Empty,
+                CategoriaPeca = x.Peca != null ? x.Peca.Categoria : string.Empty,
+                FotoPecaUrl = x.Peca != null ? x.Peca.FotoPecaUrl : null,
+                Sku = x.Peca != null ? x.Peca.Sku : null,
+                CodigoEan = x.Peca != null ? x.Peca.CodigoEan : null,
+                x.QuantidadeEstoque,
+                x.AlertaEstoqueMinimo,
+                x.PrecoVenda,
+                x.EmPromocao,
+                x.PrecoPromocional,
+                x.DataInicioPromocao,
+                x.DataFimPromocao,
+                x.DataAtualizacao,
+                Visualizacoes = x.Estatisticas.Sum(s => (int?)s.Visualizacoes) ?? 0,
+                Cliques = x.Estatisticas.Sum(s => (int?)s.Cliques) ?? 0
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (row == null || (!row.LojaAtiva && (!solicitanteUsuarioId.HasValue || row.LojaUsuarioId != solicitanteUsuarioId.Value)))
             return ApiResponse<EstoqueItemResponse>.Fail("Oferta/Estoque não encontrado.");
-        }
 
-        var comps = e.Peca?.Compatibilidades?
-            .Where(c => c.ModeloMoto != null)
-            .Select(c => $"{c.ModeloMoto!.Marca} {c.ModeloMoto.Modelo}")
+        var comps = await _context.CompatibilidadesPecaMoto
+            .AsNoTracking()
+            .Where(c => c.PecaId == row.PecaId && c.ModeloMoto != null)
+            .Select(c => c.ModeloMoto!.Marca + " " + c.ModeloMoto.Modelo)
             .Distinct()
-            .ToList() ?? new List<string>();
+            .ToListAsync(cancellationToken);
 
-        var response = new EstoqueItemResponse
+        var hoje = DateOnly.FromDateTime(DateTime.UtcNow);
+        var promoAtiva = DomainHelpers.PromocaoEstaAtiva(row.EmPromocao, row.PrecoPromocional, row.DataInicioPromocao, row.DataFimPromocao, hoje);
+
+        return ApiResponse<EstoqueItemResponse>.Ok(new EstoqueItemResponse
         {
-            Id = e.Id,
-            LojaId = e.LojaId,
-            NomeLoja = e.Loja?.NomeFantasia ?? string.Empty,
-            PecaId = e.PecaId,
-            NomePeca = e.Peca?.Nome ?? string.Empty,
-            CategoriaPeca = e.Peca?.Categoria ?? string.Empty,
-            FotoPecaUrl = e.Peca?.FotoPecaUrl,
-            Sku = e.Peca?.Sku,
-            CodigoEan = e.Peca?.CodigoEan,
-            QuantidadeEstoque = e.QuantidadeEstoque,
-            AlertaEstoqueMinimo = e.AlertaEstoqueMinimo,
-            PrecoVenda = e.PrecoVenda,
-            EmPromocao = e.EmPromocao,
-            PrecoPromocional = e.PrecoPromocional,
-            PrecoEfetivo = e.PrecoEfetivo,
-            DataInicioPromocao = e.DataInicioPromocao,
-            DataFimPromocao = e.DataFimPromocao,
-            PromocaoAtiva = e.PromocaoAtiva,
-            Visualizacoes = e.Estatisticas?.Sum(s => s.Visualizacoes) ?? 0,
-            Cliques = e.Estatisticas?.Sum(s => s.Cliques) ?? 0,
+            Id = row.Id,
+            LojaId = row.LojaId,
+            NomeLoja = row.NomeLoja,
+            PecaId = row.PecaId,
+            NomePeca = row.NomePeca,
+            CategoriaPeca = row.CategoriaPeca,
+            FotoPecaUrl = row.FotoPecaUrl,
+            Sku = row.Sku,
+            CodigoEan = row.CodigoEan,
+            QuantidadeEstoque = row.QuantidadeEstoque,
+            AlertaEstoqueMinimo = row.AlertaEstoqueMinimo,
+            PrecoVenda = row.PrecoVenda,
+            EmPromocao = row.EmPromocao,
+            PrecoPromocional = row.PrecoPromocional,
+            PrecoEfetivo = promoAtiva ? row.PrecoPromocional!.Value : row.PrecoVenda,
+            DataInicioPromocao = row.DataInicioPromocao,
+            DataFimPromocao = row.DataFimPromocao,
+            PromocaoAtiva = promoAtiva,
+            Visualizacoes = row.Visualizacoes,
+            Cliques = row.Cliques,
             DescricaoCompatibilidade = comps.Count > 0 ? string.Join(", ", comps) : "Universal",
-            DataAtualizacao = e.DataAtualizacao
-        };
-
-        return ApiResponse<EstoqueItemResponse>.Ok(response);
+            DataAtualizacao = row.DataAtualizacao
+        });
     }
 
-    public async Task<ApiResponse<OfertaDetalheResponse>> ObterDetalhesOfertaAsync(Guid estoqueId, decimal? userLat = null, decimal? userLon = null, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<OfertaDetalheResponse>> ObterDetalhesOfertaAsync(
+        Guid estoqueId,
+        decimal? userLat = null,
+        decimal? userLon = null,
+        CancellationToken cancellationToken = default)
     {
-        var e = await _context.EstoqueLojas
+        // Projeção SQL eliminando explosão cartesiana 3-way (Compatibilidades x Avaliacoes x Estatisticas)
+        var row = await _context.EstoqueLojas
             .AsNoTracking()
-            .Include(x => x.Peca)
-                .ThenInclude(p => p!.Compatibilidades)
-                    .ThenInclude(c => c.ModeloMoto)
-            .Include(x => x.Loja)
-                .ThenInclude(l => l!.Avaliacoes)
-            .Include(x => x.Estatisticas)
-            .FirstOrDefaultAsync(x => x.Id == estoqueId, cancellationToken);
+            .Where(x => x.Id == estoqueId && x.Peca != null && x.Loja != null && x.Loja.Ativa)
+            .Select(x => new
+            {
+                x.Id,
+                x.QuantidadeEstoque,
+                x.PrecoVenda,
+                x.EmPromocao,
+                x.PrecoPromocional,
+                x.DataInicioPromocao,
+                x.DataFimPromocao,
+                Peca = x.Peca!,
+                Loja = x.Loja!,
+                TotalAvaliacoes = x.Loja!.Avaliacoes.Count(),
+                MediaAvaliacao = x.Loja.Avaliacoes.Average(a => (double?)a.Nota) ?? 5.0,
+                Visualizacoes = x.Estatisticas.Sum(s => (int?)s.Visualizacoes) ?? 0,
+                Cliques = x.Estatisticas.Sum(s => (int?)s.Cliques) ?? 0
+            })
+            .FirstOrDefaultAsync(cancellationToken);
 
-        if (e == null || e.Peca == null || e.Loja == null || !e.Loja.Ativa)
-        {
+        if (row == null)
             return ApiResponse<OfertaDetalheResponse>.Fail("Oferta não encontrada.");
-        }
+
+        var compatibilidades = await _context.CompatibilidadesPecaMoto
+            .AsNoTracking()
+            .Where(c => c.PecaId == row.Peca.Id && c.ModeloMoto != null)
+            .Select(c => new ModeloMotoResponse
+            {
+                Id = c.ModeloMoto!.Id,
+                Marca = c.ModeloMoto.Marca,
+                Modelo = c.ModeloMoto.Modelo,
+                AnoInicio = c.ModeloMoto.AnoInicio,
+                AnoFim = c.ModeloMoto.AnoFim
+            })
+            .ToListAsync(cancellationToken);
 
         decimal? distancia = null;
-        if (userLat.HasValue && userLon.HasValue)
+        if (userLat.HasValue && userLon.HasValue && userLat.Value is >= -90m and <= 90m && userLon.Value is >= -180m and <= 180m)
+            distancia = _geolocationService.CalcularDistanciaKm(userLat.Value, userLon.Value, row.Loja.Latitude, row.Loja.Longitude);
+
+        var hoje = DateOnly.FromDateTime(DateTime.UtcNow);
+        var promoAtiva = DomainHelpers.PromocaoEstaAtiva(row.EmPromocao, row.PrecoPromocional, row.DataInicioPromocao, row.DataFimPromocao, hoje);
+
+        return ApiResponse<OfertaDetalheResponse>.Ok(new OfertaDetalheResponse
         {
-            distancia = _geolocationService.CalcularDistanciaKm(userLat.Value, userLon.Value, e.Loja.Latitude, e.Loja.Longitude);
-        }
-
-        var totalAvaliacoes = e.Loja.Avaliacoes.Count;
-        var mediaAvaliacao = totalAvaliacoes > 0 ? Math.Round(e.Loja.Avaliacoes.Average(a => a.Nota), 1) : 5.0;
-
-        var visualizacoes = e.Estatisticas.Sum(s => s.Visualizacoes);
-        var cliques = e.Estatisticas.Sum(s => s.Cliques);
-
-        var response = new OfertaDetalheResponse
-        {
-            EstoqueId = e.Id,
-            Peca = new PecaResponse
-            {
-                Id = e.Peca.Id,
-                Sku = e.Peca.Sku,
-                CodigoEan = e.Peca.CodigoEan,
-                Nome = e.Peca.Nome,
-                Descricao = e.Peca.Descricao,
-                Categoria = e.Peca.Categoria,
-                FotoPecaUrl = e.Peca.FotoPecaUrl,
-                Especificacoes = e.Peca.Especificacoes
-            },
-            Loja = new LojaResponse
-            {
-                Id = e.Loja.Id,
-                UsuarioId = e.Loja.UsuarioId,
-                NomeFantasia = e.Loja.NomeFantasia,
-                Cnpj = e.Loja.Cnpj,
-                EnderecoCompleto = e.Loja.EnderecoCompleto,
-                Latitude = e.Loja.Latitude,
-                Longitude = e.Loja.Longitude,
-                TelefoneContato = e.Loja.TelefoneContato,
-                EmailContato = e.Loja.EmailContato,
-                HorariosFuncionamento = e.Loja.HorariosFuncionamento,
-                FotoPerfilUrl = e.Loja.FotoPerfilUrl,
-                GaleriaFotosUrls = e.Loja.GaleriaFotosUrls,
-                Ativa = e.Loja.Ativa,
-                MediaAvaliacao = mediaAvaliacao,
-                TotalAvaliacoes = totalAvaliacoes,
-                DistanciaKm = distancia
-            },
-            Compatibilidades = e.Peca.Compatibilidades
-                .Where(c => c.ModeloMoto != null)
-                .Select(c => new ModeloMotoResponse
-                {
-                    Id = c.ModeloMoto!.Id,
-                    Marca = c.ModeloMoto.Marca,
-                    Modelo = c.ModeloMoto.Modelo,
-                    AnoInicio = c.ModeloMoto.AnoInicio,
-                    AnoFim = c.ModeloMoto.AnoFim
-                })
-                .ToList(),
-            QuantidadeEstoque = e.QuantidadeEstoque,
-            PrecoVenda = e.PrecoVenda,
-            EmPromocao = e.EmPromocao,
-            PrecoPromocional = e.PrecoPromocional,
-            PrecoEfetivo = e.PrecoEfetivo,
-            PromocaoAtiva = e.PromocaoAtiva,
-            DataInicioPromocao = e.DataInicioPromocao,
-            DataFimPromocao = e.DataFimPromocao,
+            EstoqueId = row.Id,
+            Peca = DomainHelpers.MapearPeca(row.Peca),
+            Loja = DomainHelpers.MapearLoja(row.Loja, row.MediaAvaliacao, row.TotalAvaliacoes, distancia),
+            Compatibilidades = compatibilidades,
+            QuantidadeEstoque = row.QuantidadeEstoque,
+            PrecoVenda = row.PrecoVenda,
+            EmPromocao = row.EmPromocao,
+            PrecoPromocional = row.PrecoPromocional,
+            PrecoEfetivo = promoAtiva ? row.PrecoPromocional!.Value : row.PrecoVenda,
+            PromocaoAtiva = promoAtiva,
+            DataInicioPromocao = row.DataInicioPromocao,
+            DataFimPromocao = row.DataFimPromocao,
             DistanciaKm = distancia,
-            Visualizacoes = visualizacoes,
-            Cliques = cliques
-        };
-
-        return ApiResponse<OfertaDetalheResponse>.Ok(response);
+            Visualizacoes = row.Visualizacoes,
+            Cliques = row.Cliques
+        });
     }
 
     public async Task<ApiResponse<EstoqueItemResponse>> AdicionarEstoqueAsync(CreateEstoqueRequest request, Guid usuarioId, CancellationToken cancellationToken = default)
     {
-        var loja = await _context.Lojas.FirstOrDefaultAsync(l => l.Id == request.LojaId, cancellationToken);
-        if (loja == null)
-        {
+        var lojaOwner = await _context.Lojas
+            .AsNoTracking()
+            .Where(l => l.Id == request.LojaId)
+            .Select(l => (Guid?)l.UsuarioId)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (!lojaOwner.HasValue)
             return ApiResponse<EstoqueItemResponse>.Fail("Loja não encontrada.");
-        }
-
-        if (loja.UsuarioId != usuarioId)
-        {
+        if (lojaOwner.Value != usuarioId)
             return ApiResponse<EstoqueItemResponse>.Fail("Acesso negado: esta loja pertence a outro lojista.");
-        }
-
-        var pecaExiste = await _context.Pecas.AnyAsync(p => p.Id == request.PecaId, cancellationToken);
-        if (!pecaExiste)
-        {
+        if (!await _context.Pecas.AsNoTracking().AnyAsync(p => p.Id == request.PecaId, cancellationToken))
             return ApiResponse<EstoqueItemResponse>.Fail("Peça não encontrada.");
-        }
-
-        var jaCadastrado = await _context.EstoqueLojas.AnyAsync(e => e.LojaId == request.LojaId && e.PecaId == request.PecaId, cancellationToken);
-        if (jaCadastrado)
-        {
+        if (await _context.EstoqueLojas.AsNoTracking().AnyAsync(e => e.LojaId == request.LojaId && e.PecaId == request.PecaId, cancellationToken))
             return ApiResponse<EstoqueItemResponse>.Fail("Esta peça já está cadastrada no estoque desta loja. Atualize a quantidade existente.");
-        }
-
         if (request.PrecoVenda <= 0)
-        {
             return ApiResponse<EstoqueItemResponse>.Fail("O preço de venda deve ser maior que zero.");
-        }
-
         if (request.QuantidadeEstoque < 0)
-        {
             return ApiResponse<EstoqueItemResponse>.Fail("A quantidade em estoque não pode ser negativa.");
-        }
+        if (request.AlertaEstoqueMinimo < 0)
+            return ApiResponse<EstoqueItemResponse>.Fail("O alerta de estoque mínimo não pode ser negativo.");
 
-        if (request.EmPromocao)
-        {
-            if (!request.PrecoPromocional.HasValue || request.PrecoPromocional.Value <= 0)
-            {
-                return ApiResponse<EstoqueItemResponse>.Fail("Para ofertas em promoção, informe um preço promocional válido.");
-            }
-
-            if (request.PrecoPromocional.Value >= request.PrecoVenda)
-            {
-                return ApiResponse<EstoqueItemResponse>.Fail("O preço promocional deve ser menor que o preço de venda padrão.");
-            }
-
-            if (request.DataInicioPromocao.HasValue && request.DataFimPromocao.HasValue && request.DataInicioPromocao > request.DataFimPromocao)
-            {
-                return ApiResponse<EstoqueItemResponse>.Fail("A data final da promoção não pode ser anterior à data inicial.");
-            }
-        }
+        var erroPromo = DomainHelpers.ValidarPromocao(
+            request.EmPromocao, request.PrecoPromocional, request.PrecoVenda,
+            request.DataInicioPromocao, request.DataFimPromocao);
+        if (erroPromo != null)
+            return ApiResponse<EstoqueItemResponse>.Fail(erroPromo);
 
         var estoque = new EstoqueLoja
         {
@@ -348,40 +325,31 @@ public class EstoqueService : IEstoqueService
             AlertaEstoqueMinimo = request.AlertaEstoqueMinimo,
             PrecoVenda = request.PrecoVenda,
             EmPromocao = request.EmPromocao,
-            PrecoPromocional = request.PrecoPromocional,
-            DataInicioPromocao = request.DataInicioPromocao,
-            DataFimPromocao = request.DataFimPromocao,
+            PrecoPromocional = request.EmPromocao ? request.PrecoPromocional : null,
+            DataInicioPromocao = request.EmPromocao ? request.DataInicioPromocao : null,
+            DataFimPromocao = request.EmPromocao ? request.DataFimPromocao : null,
             DataAtualizacao = DateTime.UtcNow
         };
 
         await _context.EstoqueLojas.AddAsync(estoque, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
 
-        return await ObterPorIdAsync(estoque.Id, cancellationToken);
+        return await ObterPorIdAsync(estoque.Id, usuarioId, cancellationToken);
     }
 
     public async Task<ApiResponse<EstoqueItemResponse>> AtualizarEstoqueAsync(Guid id, UpdateEstoqueRequest request, Guid usuarioId, CancellationToken cancellationToken = default)
     {
-        var estoque = await _context.EstoqueLojas.FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
-        if (estoque == null)
-        {
-            return ApiResponse<EstoqueItemResponse>.Fail("Item de estoque não encontrado.");
-        }
-
-        if (!await LojaPertenceAoUsuarioAsync(estoque.LojaId, usuarioId, cancellationToken))
-        {
-            return ApiResponse<EstoqueItemResponse>.Fail("Acesso negado: este item pertence a outra loja.");
-        }
+        var (estoque, erro) = await CarregarEstoqueComPosseAsync(id, usuarioId, cancellationToken);
+        if (erro != null) return ApiResponse<EstoqueItemResponse>.Fail(erro);
 
         if (request.QuantidadeEstoque < 0)
-        {
             return ApiResponse<EstoqueItemResponse>.Fail("A quantidade em estoque não pode ser negativa.");
-        }
-
+        if (request.AlertaEstoqueMinimo < 0)
+            return ApiResponse<EstoqueItemResponse>.Fail("O alerta de estoque mínimo não pode ser negativo.");
         if (request.PrecoVenda <= 0)
-        {
             return ApiResponse<EstoqueItemResponse>.Fail("O preço de venda deve ser maior que zero.");
-        }
+        if (estoque!.EmPromocao && estoque.PrecoPromocional.HasValue && request.PrecoVenda <= estoque.PrecoPromocional.Value)
+            return ApiResponse<EstoqueItemResponse>.Fail("O preço de venda deve ser maior que o preço promocional ativo.");
 
         estoque.QuantidadeEstoque = request.QuantidadeEstoque;
         estoque.AlertaEstoqueMinimo = request.AlertaEstoqueMinimo;
@@ -389,40 +357,21 @@ public class EstoqueService : IEstoqueService
         estoque.DataAtualizacao = DateTime.UtcNow;
 
         await _context.SaveChangesAsync(cancellationToken);
-
-        return await ObterPorIdAsync(estoque.Id, cancellationToken);
+        return await ObterPorIdAsync(estoque.Id, usuarioId, cancellationToken);
     }
 
     public async Task<ApiResponse<EstoqueItemResponse>> AtualizarPromocaoAsync(Guid id, AtualizarPromocaoRequest request, Guid usuarioId, CancellationToken cancellationToken = default)
     {
-        var estoque = await _context.EstoqueLojas.FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
-        if (estoque == null)
-        {
-            return ApiResponse<EstoqueItemResponse>.Fail("Item de estoque não encontrado.");
-        }
+        var (estoque, erro) = await CarregarEstoqueComPosseAsync(id, usuarioId, cancellationToken);
+        if (erro != null) return ApiResponse<EstoqueItemResponse>.Fail(erro);
 
-        if (!await LojaPertenceAoUsuarioAsync(estoque.LojaId, usuarioId, cancellationToken))
-        {
-            return ApiResponse<EstoqueItemResponse>.Fail("Acesso negado: este item pertence a outra loja.");
-        }
-
-        if (request.EmPromocao)
-        {
-            if (!request.PrecoPromocional.HasValue || request.PrecoPromocional.Value <= 0)
-            {
-                return ApiResponse<EstoqueItemResponse>.Fail("Informe um preço promocional válido.");
-            }
-
-            if (request.PrecoPromocional.Value >= estoque.PrecoVenda)
-            {
-                return ApiResponse<EstoqueItemResponse>.Fail("O preço promocional deve ser menor que o preço de venda atual.");
-            }
-
-            if (request.DataInicioPromocao.HasValue && request.DataFimPromocao.HasValue && request.DataInicioPromocao > request.DataFimPromocao)
-            {
-                return ApiResponse<EstoqueItemResponse>.Fail("A data final da promoção não pode ser anterior à data inicial.");
-            }
-        }
+        var erroPromo = DomainHelpers.ValidarPromocao(
+            request.EmPromocao, request.PrecoPromocional, estoque!.PrecoVenda,
+            request.DataInicioPromocao, request.DataFimPromocao,
+            msgPrecoInvalido: "Informe um preço promocional válido.",
+            msgPrecoMaior: "O preço promocional deve ser menor que o preço de venda atual.");
+        if (erroPromo != null)
+            return ApiResponse<EstoqueItemResponse>.Fail(erroPromo);
 
         estoque.EmPromocao = request.EmPromocao;
         estoque.PrecoPromocional = request.EmPromocao ? request.PrecoPromocional : null;
@@ -431,31 +380,40 @@ public class EstoqueService : IEstoqueService
         estoque.DataAtualizacao = DateTime.UtcNow;
 
         await _context.SaveChangesAsync(cancellationToken);
-
-        return await ObterPorIdAsync(estoque.Id, cancellationToken);
+        return await ObterPorIdAsync(estoque.Id, usuarioId, cancellationToken);
     }
 
     public async Task<ApiResponse<bool>> RemoverEstoqueAsync(Guid id, Guid usuarioId, CancellationToken cancellationToken = default)
     {
-        var estoque = await _context.EstoqueLojas.FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
-        if (estoque == null)
-        {
-            return ApiResponse<bool>.Fail("Item de estoque não encontrado.");
-        }
+        var (estoque, erro) = await CarregarEstoqueComPosseAsync(id, usuarioId, cancellationToken);
+        if (erro != null) return ApiResponse<bool>.Fail(erro);
 
-        if (!await LojaPertenceAoUsuarioAsync(estoque.LojaId, usuarioId, cancellationToken))
-        {
-            return ApiResponse<bool>.Fail("Acesso negado: este item pertence a outra loja.");
-        }
-
-        _context.EstoqueLojas.Remove(estoque);
+        _context.EstoqueLojas.Remove(estoque!);
         await _context.SaveChangesAsync(cancellationToken);
-
         return ApiResponse<bool>.Ok(true, "Item removido do estoque com sucesso.");
     }
 
-    private async Task<bool> LojaPertenceAoUsuarioAsync(Guid lojaId, Guid usuarioId, CancellationToken cancellationToken)
+    private async Task<(EstoqueLoja? Estoque, string? Erro)> CarregarEstoqueComPosseAsync(
+        Guid id,
+        Guid usuarioId,
+        CancellationToken cancellationToken)
     {
-        return await _context.Lojas.AnyAsync(l => l.Id == lojaId && l.UsuarioId == usuarioId, cancellationToken);
+        var estoque = await _context.EstoqueLojas
+            .Include(e => e.Loja)
+            .FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
+
+        if (estoque == null)
+            return (null, "Item de estoque não encontrado.");
+
+        var donoId = estoque.Loja?.UsuarioId ?? await _context.Lojas
+            .AsNoTracking()
+            .Where(l => l.Id == estoque.LojaId)
+            .Select(l => (Guid?)l.UsuarioId)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (donoId != usuarioId)
+            return (null, "Acesso negado: este item pertence a outra loja.");
+
+        return (estoque, null);
     }
 }

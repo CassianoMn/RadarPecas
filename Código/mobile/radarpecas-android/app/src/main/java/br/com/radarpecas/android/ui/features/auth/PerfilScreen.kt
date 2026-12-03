@@ -96,6 +96,10 @@ fun PerfilScreen(
         )
 
         if (session == null) {
+            state.feedbackMessage?.let { msg ->
+                PerfilFeedbackBanner(msg)
+            }
+
             RadarCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier
@@ -485,7 +489,7 @@ private fun PerfilCabecalhoCard(nome: String, email: String, tipo: String, loja:
                             style = MaterialTheme.typography.labelSmall,
                         )
                     }
-                    if (tipo == "LOJISTA" && !loja.isNullOrBlank()) {
+                    if (tipo.equals("LOJISTA", ignoreCase = true) && !loja.isNullOrBlank()) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -606,29 +610,7 @@ private fun EditorPerfil(
             }
 
             state.feedbackMessage?.let { msg ->
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.tertiaryContainer,
-                    modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.CheckCircle,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Text(
-                            text = msg,
-                            color = MaterialTheme.colorScheme.onTertiaryContainer,
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                    }
-                }
+                PerfilFeedbackBanner(msg)
             }
 
             AuthSubmitButton(
@@ -658,6 +640,33 @@ private fun EditorPerfil(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun PerfilFeedbackBanner(msg: String) {
+    Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+        modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Default.CheckCircle,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                modifier = Modifier.size(16.dp),
+            )
+            Text(
+                text = msg,
+                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                style = MaterialTheme.typography.labelMedium,
+            )
         }
     }
 }

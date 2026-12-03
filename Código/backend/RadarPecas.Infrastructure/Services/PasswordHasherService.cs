@@ -1,14 +1,19 @@
-using BCrypt.Net;
 using RadarPecas.Application.Interfaces;
 
 namespace RadarPecas.Infrastructure.Services;
 
 public class PasswordHasherService : IPasswordHasherService
 {
-    public string HashPassword(string password)
+    public const int DefaultWorkFactor = 11;
+    private readonly int _workFactor;
+
+    public PasswordHasherService(int workFactor = DefaultWorkFactor)
     {
-        return BCrypt.Net.BCrypt.HashPassword(password, workFactor: 11);
+        _workFactor = Math.Clamp(workFactor, 4, 14);
     }
+
+    public string HashPassword(string password) =>
+        BCrypt.Net.BCrypt.HashPassword(password, workFactor: _workFactor);
 
     public bool VerifyPassword(string password, string hashedPassword)
     {

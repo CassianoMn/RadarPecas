@@ -393,7 +393,7 @@ fun LojistaPerfilTab(
 
                     if (galeriaFotos.isNotEmpty()) {
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            itemsIndexed(galeriaFotos) { index, url ->
+                            itemsIndexed(galeriaFotos, key = { index, url -> "$index-${url.hashCode()}" }) { index, url ->
                                 Box(
                                     modifier = Modifier
                                         .size(width = 120.dp, height = 88.dp)

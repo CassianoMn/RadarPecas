@@ -21,72 +21,41 @@ public class ModeloMotoService : IModeloMotoService
 
         if (!string.IsNullOrWhiteSpace(marca))
         {
-            query = query.Where(m => m.Marca.ToLower() == marca.Trim().ToLower());
+            var marcaLower = marca.Trim().ToLower();
+            query = query.Where(m => m.Marca.ToLower() == marcaLower);
         }
 
         if (!string.IsNullOrWhiteSpace(busca))
-        {
-            query = _context.FiltrarPorTexto(
-                query,
-                busca,
-                m => m.Modelo,
-                m => m.Marca);
-        }
+            query = _context.FiltrarPorTexto(query, busca, m => m.Modelo, m => m.Marca);
 
         var modelos = await query
             .OrderBy(m => m.Marca)
             .ThenBy(m => m.Modelo)
-            .Select(m => new ModeloMotoResponse
-            {
-                Id = m.Id,
-                Marca = m.Marca,
-                Modelo = m.Modelo,
-                AnoInicio = m.AnoInicio,
-                AnoFim = m.AnoFim
-            })
             .ToListAsync(cancellationToken);
 
-        return ApiResponse<List<ModeloMotoResponse>>.Ok(modelos);
+        return ApiResponse<List<ModeloMotoResponse>>.Ok(modelos.Select(DomainHelpers.MapearModeloMoto).ToList());
     }
 
     public async Task<ApiResponse<ModeloMotoResponse>> ObterPorIdAsync(int id, CancellationToken cancellationToken = default)
     {
         var m = await _context.ModelosMoto.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
-        if (m == null)
-        {
-            return ApiResponse<ModeloMotoResponse>.Fail("Modelo de motocicleta não encontrado.");
-        }
-
-        var response = new ModeloMotoResponse
-        {
-            Id = m.Id,
-            Marca = m.Marca,
-            Modelo = m.Modelo,
-            AnoInicio = m.AnoInicio,
-            AnoFim = m.AnoFim
-        };
-
-        return ApiResponse<ModeloMotoResponse>.Ok(response);
+        return m == null
+            ? ApiResponse<ModeloMotoResponse>.Fail("Modelo de motocicleta não encontrado.")
+            : ApiResponse<ModeloMotoResponse>.Ok(DomainHelpers.MapearModeloMoto(m));
     }
 
     public async Task<ApiResponse<ModeloMotoResponse>> CriarModeloAsync(CreateModeloMotoRequest request, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(request.Marca) || string.IsNullOrWhiteSpace(request.Modelo))
-        {
             return ApiResponse<ModeloMotoResponse>.Fail("Marca e Modelo são obrigatórios.");
-        }
 
         var anoMaximo = DateTime.UtcNow.Year + 2;
-        if ((request.AnoInicio.HasValue && (request.AnoInicio < 1950 || request.AnoInicio > anoMaximo)) ||
-            (request.AnoFim.HasValue && (request.AnoFim < 1950 || request.AnoFim > anoMaximo)))
-        {
-            return ApiResponse<ModeloMotoResponse>.Fail($"Os anos do modelo devem estar entre 1950 e {anoMaximo}.");
-        }
+        if ((request.AnoInicio.HasValue && (request.AnoInicio < GaragemService.AnoMinimoGlobal || request.AnoInicio > anoMaximo)) ||
+            (request.AnoFim.HasValue && (request.AnoFim < GaragemService.AnoMinimoGlobal || request.AnoFim > anoMaximo)))
+            return ApiResponse<ModeloMotoResponse>.Fail($"Os anos do modelo devem estar entre {GaragemService.AnoMinimoGlobal} e {anoMaximo}.");
 
         if (request.AnoInicio.HasValue && request.AnoFim.HasValue && request.AnoInicio > request.AnoFim)
-        {
             return ApiResponse<ModeloMotoResponse>.Fail("O ano de início não pode ser maior que o ano final.");
-        }
 
         var marca = request.Marca.Trim();
         var modeloNome = request.Modelo.Trim();
@@ -107,6 +76,7 @@ public class ModeloMotoService : IModeloMotoService
             var modelosDaMarca = _context.ModelosMoto.AsNoTracking()
                 .Where(m => m.Marca.Trim().ToLower() == marcaNormalizada)
                 .OrderBy(m => m.Id);
+
             var existente = await modelosDaMarca
                 .FirstOrDefaultAsync(m => m.Modelo.Trim().ToLower() == modeloNormalizado, token);
 
@@ -122,18 +92,9 @@ public class ModeloMotoService : IModeloMotoService
             await _context.SaveChangesAsync(token);
         }, cancellationToken);
 
-        var response = new ModeloMotoResponse
-        {
-            Id = modelo.Id,
-            Marca = modelo.Marca,
-            Modelo = modelo.Modelo,
-            AnoInicio = modelo.AnoInicio,
-            AnoFim = modelo.AnoFim
-        };
-
-        return ApiResponse<ModeloMotoResponse>.Ok(response, jaExistia
-            ? "Modelo já cadastrado no catálogo."
-            : "Modelo de motocicleta cadastrado com sucesso.");
+        return ApiResponse<ModeloMotoResponse>.Ok(
+            DomainHelpers.MapearModeloMoto(modelo),
+            jaExistia ? "Modelo já cadastrado no catálogo." : "Modelo de motocicleta cadastrado com sucesso.");
     }
 
     public async Task<ApiResponse<List<string>>> ListarMarcasAsync(CancellationToken cancellationToken = default)

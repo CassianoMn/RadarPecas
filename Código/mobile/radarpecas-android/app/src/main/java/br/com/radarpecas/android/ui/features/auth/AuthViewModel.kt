@@ -163,7 +163,9 @@ class AuthViewModel(
 
     fun excluirConta(senhaAtual: String, onSuccess: () -> Unit = {}) {
         val userId = authRepository.session.value?.userId ?: return
-        if (_uiState.value.isSubmitting || _uiState.value.isLoadingProfile) return
+        if (_uiState.value.isSubmitting) return
+        profileJob?.cancel()
+        _uiState.update { it.copy(isLoadingProfile = false) }
         iniciarEnvio()
         submitJob = viewModelScope.launch {
             when (val result = authRepository.deleteAccount(senhaAtual)) {

@@ -55,7 +55,7 @@ export function FiltrosOfertas({
     <div className={`filtros-ofertas-body filtros-ofertas-${variant}`}>
       {variant === 'sidebar' && <h2 style={{ fontSize: '1.25rem', margin: 0 }}>Filtros</h2>}
 
-      <div style={{ background: 'var(--bg)', padding: 12, borderRadius: 'var(--radius-md)', border: '1px solid var(--border)' }}>
+      <div style={{ background: 'var(--bg)', padding: 12, borderRadius: 'var(--radius)', border: '1px solid var(--border)' }}>
         <span className="field-label-mono" style={{ display: 'block', marginBottom: 6 }}>
           Ofertas Especiais
         </span>
