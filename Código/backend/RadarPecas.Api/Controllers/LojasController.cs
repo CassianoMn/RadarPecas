@@ -173,6 +173,7 @@ public class LojasController : ControllerBase
 
     [HttpGet("{id:guid}/estoque")]
     [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ListarEstoque(
         Guid id,
         [FromQuery] string? busca,
@@ -180,15 +181,28 @@ public class LojasController : ControllerBase
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10)
     {
-        var result = await _estoqueService.ListarEstoqueLojaAsync(id, busca, apenasPromocao, page, pageSize);
+        var userId = GetUserId();
+        Guid? solicitanteId = userId == Guid.Empty ? null : userId;
+        var result = await _estoqueService.ListarEstoqueLojaAsync(id, busca, apenasPromocao, page, pageSize, solicitanteId);
+        if (!result.Success)
+        {
+            return this.ToFailureResult(result);
+        }
         return Ok(result);
     }
 
     [HttpGet("{id:guid}/avaliacoes")]
     [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ObterAvaliacoes(Guid id)
     {
-        var result = await _avaliacaoService.ObterAvaliacoesLojaAsync(id);
+        var userId = GetUserId();
+        Guid? solicitanteId = userId == Guid.Empty ? null : userId;
+        var result = await _avaliacaoService.ObterAvaliacoesLojaAsync(id, solicitanteId);
+        if (!result.Success)
+        {
+            return this.ToFailureResult(result);
+        }
         return Ok(result);
     }
 

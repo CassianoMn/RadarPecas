@@ -26,6 +26,9 @@ public class AuthService : IAuthService
         _geocodingService = geocodingService;
     }
 
+    private static Loja? SelecionarLojaPrincipal(ICollection<Loja> lojas) =>
+        lojas.OrderByDescending(l => l.Ativa).FirstOrDefault();
+
     private LoginResponse BuildLoginResponse(Usuario usuario, Loja? loja = null)
     {
         return new LoginResponse
@@ -59,7 +62,7 @@ public class AuthService : IAuthService
             return ApiResponse<LoginResponse>.Fail("Credenciais inválidas. Verifique seu e-mail e senha.");
         }
 
-        var loja = usuario.Lojas.FirstOrDefault(l => l.Ativa);
+        var loja = SelecionarLojaPrincipal(usuario.Lojas);
         return ApiResponse<LoginResponse>.Ok(BuildLoginResponse(usuario, loja), "Login realizado com sucesso.");
     }
 
@@ -86,7 +89,7 @@ public class AuthService : IAuthService
             return ApiResponse<LoginResponse>.Fail("Refresh token inválido ou expirado.");
         }
 
-        var loja = usuario.Lojas.FirstOrDefault(l => l.Ativa);
+        var loja = SelecionarLojaPrincipal(usuario.Lojas);
         return ApiResponse<LoginResponse>.Ok(BuildLoginResponse(usuario, loja), "Sessão renovada com sucesso.");
     }
 
@@ -250,7 +253,7 @@ public class AuthService : IAuthService
             return ApiResponse<UserProfileResponse>.Fail("Usuário não encontrado.");
         }
 
-        var loja = usuario.Lojas.FirstOrDefault(l => l.Ativa);
+        var loja = SelecionarLojaPrincipal(usuario.Lojas);
 
         var response = new UserProfileResponse
         {
@@ -321,7 +324,7 @@ public class AuthService : IAuthService
 
         await _context.SaveChangesAsync(cancellationToken);
 
-        var loja = usuario.Lojas.FirstOrDefault(l => l.Ativa);
+        var loja = SelecionarLojaPrincipal(usuario.Lojas);
 
         var response = new UserProfileResponse
         {

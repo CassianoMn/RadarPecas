@@ -15,8 +15,19 @@ public class AvaliacaoService : IAvaliacaoService
         _context = context;
     }
 
-    public async Task<ApiResponse<AvaliacoesResumoResponse>> ObterAvaliacoesLojaAsync(Guid lojaId, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<AvaliacoesResumoResponse>> ObterAvaliacoesLojaAsync(Guid lojaId, Guid? solicitanteUsuarioId = null, CancellationToken cancellationToken = default)
     {
+        var lojaVisivel = await _context.Lojas
+            .AsNoTracking()
+            .AnyAsync(
+                l => l.Id == lojaId && (l.Ativa || (solicitanteUsuarioId.HasValue && l.UsuarioId == solicitanteUsuarioId.Value)),
+                cancellationToken);
+
+        if (!lojaVisivel)
+        {
+            return ApiResponse<AvaliacoesResumoResponse>.Fail("Loja não encontrada.");
+        }
+
         var avaliacoes = await _context.AvaliacoesLoja
             .AsNoTracking()
             .Include(a => a.Usuario)

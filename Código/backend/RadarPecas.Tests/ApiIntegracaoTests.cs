@@ -547,11 +547,22 @@ public class ApiIntegracaoTests : IClassFixture<CustomWebApplicationFactory>
         var desativarPayload = await desativarRes.Content.ReadFromJsonAsync<ApiResponse<LojaResponse>>(JsonOptions);
         Assert.False(desativarPayload!.Data!.Ativa);
 
-        // Oculta nas rotas públicas, mas acessível ao proprietário via /minha-loja
+        // Oculta nas rotas públicas, mas acessível ao proprietário via /minha-loja e /estoque
         var listaPublica = await _client.GetFromJsonAsync<ApiResponse<List<LojaResponse>>>("/api/lojas", JsonOptions);
         Assert.DoesNotContain(listaPublica!.Data!, l => l.Id == lojaId);
         Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/api/lojas/{lojaId}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/api/ofertas/{ofertaId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/api/lojas/{lojaId}/estoque")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/api/lojas/{lojaId}/avaliacoes")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await lojistaAClient.GetAsync($"/api/lojas/{lojaId}/estoque")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await lojistaAClient.GetAsync($"/api/lojas/{lojaId}/avaliacoes")).StatusCode);
+
+        // Métricas públicas não devem ser incrementadas para ofertas de loja desativada
+        await _client.PostAsync($"/api/ofertas/{ofertaId}/visualizacao", null);
+        await _client.PostAsync($"/api/ofertas/{ofertaId}/clique", null);
+        var dashInativa = await ownerClient.GetFromJsonAsync<ApiResponse<DashboardLojistaResponse>>($"/api/lojas/{lojaId}/dashboard", JsonOptions);
+        Assert.Equal(0, dashInativa!.Data!.TotalVisualizacoesOfertas);
+        Assert.Equal(0, dashInativa.Data.TotalCliquesOfertas);
 
         var avaliarInativa = await motoClient.PostAsJsonAsync($"/api/lojas/{lojaId}/avaliacoes", new RadarPecas.Application.DTOs.Avaliacoes.CriarAvaliacaoRequest
         {
@@ -559,6 +570,14 @@ public class ApiIntegracaoTests : IClassFixture<CustomWebApplicationFactory>
             Recomenda = true
         });
         Assert.Equal(HttpStatusCode.NotFound, avaliarInativa.StatusCode);
+
+        // Proprietário continua acessando sua loja pausada, estoque, avaliações e vínculo em /auth/me
+        Assert.Equal(HttpStatusCode.OK, (await ownerClient.GetAsync($"/api/lojas/{lojaId}/estoque")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await ownerClient.GetAsync($"/api/lojas/{lojaId}/avaliacoes")).StatusCode);
+
+        var meInativa = await ownerClient.GetFromJsonAsync<ApiResponse<UserProfileResponse>>("/api/auth/me", JsonOptions);
+        Assert.Equal(lojaId, meInativa!.Data!.LojaId);
+        Assert.Equal("Oficina Ciclo Único", meInativa.Data.NomeLoja);
 
         var minhaLojaInativa = await ownerClient.GetAsync("/api/lojas/minha-loja");
         Assert.Equal(HttpStatusCode.OK, minhaLojaInativa.StatusCode);

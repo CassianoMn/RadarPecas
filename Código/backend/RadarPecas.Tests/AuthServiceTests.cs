@@ -404,6 +404,52 @@ public class AuthServiceTests
         Assert.Contains("não encontrado", resultado.Message, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public async Task LoginRefreshEPerfil_MantemVinculoQuandoLojaEstaDesativada()
+    {
+        await using var banco = BancoEmMemoria.Criar();
+        var usuario = CriarUsuario();
+        usuario.TipoUsuario = TipoUsuario.LOJISTA;
+        var lojaInativa = new Loja
+        {
+            UsuarioId = usuario.Id,
+            NomeFantasia = "Oficina Pausada",
+            EnderecoCompleto = "Rua A, 10 - Itabaiana/SE",
+            Latitude = -10.68m,
+            Longitude = -37.42m,
+            Ativa = false
+        };
+        banco.Usuarios.Add(usuario);
+        banco.Lojas.Add(lojaInativa);
+        await banco.SaveChangesAsync();
+
+        _senhas.Setup(s => s.VerifyPassword(SenhaOriginal, HashOriginal)).Returns(true);
+        _tokens.Setup(s => s.ValidateRefreshToken("refresh-valido")).Returns(usuario.Id);
+        ConfigurarEmissaoDeTokens(usuario, lojaInativa, "access-1", "refresh-1");
+
+        var servico = CriarServico(banco);
+
+        var login = await servico.LoginAsync(new LoginRequest { Email = EmailOriginal, Senha = SenhaOriginal });
+        Assert.True(login.Success, login.Message);
+        Assert.Equal(lojaInativa.Id, login.Data!.LojaId);
+        Assert.Equal("Oficina Pausada", login.Data.NomeLoja);
+
+        var refresh = await servico.RefreshTokenAsync(new RefreshTokenRequest { RefreshToken = "refresh-valido" });
+        Assert.True(refresh.Success, refresh.Message);
+        Assert.Equal(lojaInativa.Id, refresh.Data!.LojaId);
+        Assert.Equal("Oficina Pausada", refresh.Data.NomeLoja);
+
+        var perfil = await servico.GetProfileAsync(usuario.Id);
+        Assert.True(perfil.Success, perfil.Message);
+        Assert.Equal(lojaInativa.Id, perfil.Data!.LojaId);
+        Assert.Equal("Oficina Pausada", perfil.Data.NomeLoja);
+
+        var atualizado = await servico.UpdateProfileAsync(usuario.Id, new UpdateProfileRequest { Nome = "Novo Nome" });
+        Assert.True(atualizado.Success, atualizado.Message);
+        Assert.Equal(lojaInativa.Id, atualizado.Data!.LojaId);
+        Assert.Equal("Oficina Pausada", atualizado.Data.NomeLoja);
+    }
+
     private void ConfigurarEmissaoDeTokens(Usuario usuario, Loja? loja, string accessToken, string refreshToken)
     {
         _tokens.Setup(s => s.GenerateToken(

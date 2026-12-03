@@ -257,7 +257,7 @@ private fun PerfilAutenticado(
     ) {
         Icon(Icons.Default.DeleteForever, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
-        Text("Excluir minha conta (LGPD)")
+        Text("Excluir minha conta")
     }
 
     if (onReplayWelcome != null) {

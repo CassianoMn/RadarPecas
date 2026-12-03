@@ -109,9 +109,14 @@ export function useVoiceSearch({
 
   useEffect(() => {
     return () => {
-      if (recognitionRef.current) {
+      const active = recognitionRef.current;
+      if (active) {
+        active.onstart = null;
+        active.onresult = null;
+        active.onerror = null;
+        active.onend = null;
         try {
-          recognitionRef.current.abort();
+          active.abort();
         } catch {
           // Ignora erro ao encerrar instancia no desmonte
         }
@@ -139,13 +144,18 @@ export function useVoiceSearch({
       return;
     }
 
-    if (recognitionRef.current) {
+    const previous = recognitionRef.current;
+    if (previous) {
+      previous.onstart = null;
+      previous.onresult = null;
+      previous.onerror = null;
+      previous.onend = null;
+      recognitionRef.current = null;
       try {
-        recognitionRef.current.abort();
+        previous.abort();
       } catch {
         // Ignora instancia anterior ja encerrada
       }
-      recognitionRef.current = null;
     }
 
     hasEmittedFinalRef.current = false;
@@ -162,10 +172,12 @@ export function useVoiceSearch({
       recognition.maxAlternatives = 1;
 
       recognition.onstart = () => {
+        if (recognitionRef.current !== recognition) return;
         setIsListening(true);
       };
 
       recognition.onresult = (event) => {
+        if (recognitionRef.current !== recognition) return;
         const chunks: string[] = [];
         let sawFinal = false;
 
@@ -187,6 +199,7 @@ export function useVoiceSearch({
       };
 
       recognition.onerror = (event) => {
+        if (recognitionRef.current !== recognition) return;
         hadErrorRef.current = true;
         lastTranscriptRef.current = '';
         recognitionRef.current = null;
@@ -199,6 +212,7 @@ export function useVoiceSearch({
       };
 
       recognition.onend = () => {
+        if (recognitionRef.current !== recognition) return;
         recognitionRef.current = null;
         setIsListening(false);
 

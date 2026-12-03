@@ -203,9 +203,11 @@
   .modal-card,
   .anim-modal-card,
   .filter-sheet-dialog[open],
+  .filter-sheet-dialog[open]::backdrop,
   .user-dropdown-menu,
   .theme-selector-menu,
   .voice-feedback-bar,
+  .voice-pulse-dot,
   .lojista-success-banner,
   .lojista-inactive-banner,
   .offline-banner,
@@ -224,7 +226,10 @@
   .store-catalog-img-wrap img,
   .btn:active:not(:disabled),
   .chip:active:not(:disabled),
-  .btn-garage-top:active:not(:disabled) {
+  .btn-garage-top:active:not(:disabled),
+  .mobile-filter-trigger:active:not(:disabled),
+  .active-filter-chip:active:not(:disabled),
+  .theme-selector-trigger:active:not(:disabled) {
     transform: none !important;
     transition: none !important;
   }

@@ -133,6 +133,12 @@ export function Layout() {
   );
 
   const voice = useVoiceSearch({ onResult: handleTopVoiceResult });
+  const { stop: stopVoice, clearError: clearVoiceError } = voice;
+
+  useEffect(() => {
+    stopVoice();
+    clearVoiceError();
+  }, [location.pathname, stopVoice, clearVoiceError]);
 
   function handleGoBack() {
     if (window.history.length > 1) {

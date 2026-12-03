@@ -273,4 +273,28 @@ describe('Pesquisa por áudio/voz na Web (#69)', () => {
     expect(screen.getByPlaceholderText('Buscar no inventário...')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Buscar por voz' })).not.toBeInTheDocument();
   });
+
+  it('Layout encerra escuta por voz da topbar ao trocar de rota', () => {
+    (window as SpeechWindow).SpeechRecognition = FakeSpeechRecognition;
+
+    renderWithProviders(
+      <Routes>
+        <Route element={<Layout />}>
+          <Route path="/garagem" element={<div>Garagem</div>} />
+          <Route path="/" element={<div>Home</div>} />
+        </Route>
+      </Routes>,
+      ['/garagem']
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Buscar por voz' }));
+    const activeInstance = FakeSpeechRecognition.latest;
+    expect(activeInstance).not.toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent('Ouvindo...');
+
+    fireEvent.click(screen.getAllByRole('link', { name: 'Explorar' })[0]);
+
+    expect(activeInstance?.stop).toHaveBeenCalled();
+    expect(screen.getByText('Home')).toBeInTheDocument();
+  });
 });

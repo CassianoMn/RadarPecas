@@ -195,4 +195,44 @@ describe('useVoiceSearch (#69)', () => {
 
     expect(instance.abort).toHaveBeenCalledTimes(1);
   });
+
+  it('ignora eventos assíncronos da instância abortada ao reiniciar a escuta', () => {
+    (window as SpeechWindow).SpeechRecognition = MockSpeechRecognition;
+    const onResult = vi.fn();
+
+    const { result } = renderHook(() => useVoiceSearch({ onResult }));
+
+    act(() => {
+      result.current.start();
+    });
+    const first = MockSpeechRecognition.instances[0];
+    const staleOnError = first.onerror;
+    const staleOnEnd = first.onend;
+
+    act(() => {
+      result.current.start();
+    });
+    const second = MockSpeechRecognition.instances[1];
+    expect(first.abort).toHaveBeenCalledTimes(1);
+    expect(first.onerror).toBeNull();
+    expect(first.onend).toBeNull();
+
+    // Mesmo que o navegador ainda invoque callbacks antigos em fila, a sessão nova permanece intacta
+    act(() => {
+      staleOnError?.({ error: 'aborted' });
+      staleOnEnd?.();
+    });
+
+    expect(result.current.isListening).toBe(true);
+    expect(result.current.error).toBeNull();
+
+    act(() => {
+      second.emitResult('vela ngk', true);
+      second.emitEnd();
+    });
+
+    expect(onResult).toHaveBeenCalledTimes(1);
+    expect(onResult).toHaveBeenCalledWith('vela ngk');
+    expect(result.current.isListening).toBe(false);
+  });
 });
