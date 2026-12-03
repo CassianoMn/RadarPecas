@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using RadarPecas.Application.DTOs.Common;
 
@@ -5,6 +6,27 @@ namespace RadarPecas.Api.Controllers;
 
 internal static class ApiControllerResultExtensions
 {
+    public static Guid GetUserId(this ControllerBase controller) =>
+        Guid.TryParse(controller.User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var id) ? id : Guid.Empty;
+
+    public static Guid? GetUserIdOrNull(this ControllerBase controller)
+    {
+        var id = controller.GetUserId();
+        return id == Guid.Empty ? null : id;
+    }
+
+    public static IActionResult FromResult<T>(this ControllerBase controller, ApiResponse<T> result, bool allowUnauthorized = false) =>
+        result.Success ? controller.Ok(result) : controller.ToFailureResult(result, allowUnauthorized);
+
+    public static IActionResult FromCreatedResult<T>(
+        this ControllerBase controller,
+        ApiResponse<T> result,
+        string actionName,
+        Func<T, object> routeValuesFactory) =>
+        result.Success
+            ? controller.CreatedAtAction(actionName, routeValuesFactory(result.Data!), result)
+            : controller.ToFailureResult(result);
+
     public static IActionResult ToFailureResult<T>(
         this ControllerBase controller,
         ApiResponse<T> result,
@@ -47,8 +69,6 @@ internal static class ApiControllerResultExtensions
         || message.Contains("não pode", StringComparison.OrdinalIgnoreCase)
         || message.Contains("não é possível", StringComparison.OrdinalIgnoreCase)
         || message.Contains("deve ", StringComparison.OrdinalIgnoreCase)
-        || message.Contains("começou", StringComparison.OrdinalIgnoreCase)
-        || message.Contains("fabricado até", StringComparison.OrdinalIgnoreCase)
         || message.Contains("incorreta", StringComparison.OrdinalIgnoreCase)
         || message.Contains("Não foi possível localizar", StringComparison.OrdinalIgnoreCase);
 }

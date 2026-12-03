@@ -8,31 +8,22 @@ namespace RadarPecas.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class GeocodingController : ControllerBase
+public class GeocodingController(INominatimGeocodingService geocodingService) : ControllerBase
 {
-    private readonly INominatimGeocodingService _geocodingService;
-
-    public GeocodingController(INominatimGeocodingService geocodingService)
-    {
-        _geocodingService = geocodingService;
-    }
-
     [HttpGet("sugestoes")]
     [EnableRateLimiting("busca")]
     [ProducesResponseType(typeof(ApiResponse<List<LocalizacaoSugestaoResponse>>), StatusCodes.Status200OK)]
     public async Task<IActionResult> BuscarSugestoes(
         [FromQuery] string? query,
+        [FromQuery] string? q = null,
         [FromQuery] int limite = 15,
         CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(query) || query.Trim().Length < 2)
-        {
-            return Ok(ApiResponse<List<LocalizacaoSugestaoResponse>>.Ok(new List<LocalizacaoSugestaoResponse>()));
-        }
+        var termo = string.IsNullOrWhiteSpace(query) ? q : query;
+        if (string.IsNullOrWhiteSpace(termo) || termo.Trim().Length < 2)
+            return Ok(ApiResponse<List<LocalizacaoSugestaoResponse>>.Ok([]));
 
-        limite = Math.Clamp(limite, 1, 15);
-
-        var sugestoes = await _geocodingService.BuscarSugestoesAsync(query, limite, cancellationToken);
+        var sugestoes = await geocodingService.BuscarSugestoesAsync(termo, Math.Clamp(limite, 1, 15), cancellationToken);
         return Ok(ApiResponse<List<LocalizacaoSugestaoResponse>>.Ok(sugestoes));
     }
 }

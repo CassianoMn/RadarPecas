@@ -18,33 +18,13 @@ public class EstoqueLoja
     public virtual Peca? Peca { get; set; }
     public virtual ICollection<EstatisticaOferta> Estatisticas { get; set; } = new List<EstatisticaOferta>();
 
-    public decimal PrecoEfetivo
-    {
-        get
-        {
-            if (EmPromocao && PrecoPromocional.HasValue)
-            {
-                var hoje = DateOnly.FromDateTime(DateTime.UtcNow);
-                var inicioOk = !DataInicioPromocao.HasValue || DataInicioPromocao.Value <= hoje;
-                var fimOk = !DataFimPromocao.HasValue || DataFimPromocao.Value >= hoje;
-                if (inicioOk && fimOk)
-                {
-                    return PrecoPromocional.Value;
-                }
-            }
-            return PrecoVenda;
-        }
-    }
+    public bool PromocaoAtivaEm(DateOnly data) =>
+        EmPromocao &&
+        PrecoPromocional.HasValue &&
+        (!DataInicioPromocao.HasValue || DataInicioPromocao.Value <= data) &&
+        (!DataFimPromocao.HasValue || DataFimPromocao.Value >= data);
 
-    public bool PromocaoAtiva
-    {
-        get
-        {
-            if (!EmPromocao || !PrecoPromocional.HasValue) return false;
-            var hoje = DateOnly.FromDateTime(DateTime.UtcNow);
-            var inicioOk = !DataInicioPromocao.HasValue || DataInicioPromocao.Value <= hoje;
-            var fimOk = !DataFimPromocao.HasValue || DataFimPromocao.Value >= hoje;
-            return inicioOk && fimOk;
-        }
-    }
+    public bool PromocaoAtiva => PromocaoAtivaEm(DateOnly.FromDateTime(DateTime.UtcNow));
+
+    public decimal PrecoEfetivo => PromocaoAtiva ? PrecoPromocional!.Value : PrecoVenda;
 }
