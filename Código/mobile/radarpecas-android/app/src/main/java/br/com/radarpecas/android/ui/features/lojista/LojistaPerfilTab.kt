@@ -202,7 +202,6 @@ fun LojistaPerfilTab(
         contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 36.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        // Card 1: Foto de perfil e status
         item(key = "foto-perfil") {
             RadarCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
@@ -283,7 +282,6 @@ fun LojistaPerfilTab(
             }
         }
 
-        // Card 2: Dados cadastrais e endereço com autocomplete
         item(key = "dados-loja") {
             RadarCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
@@ -374,7 +372,6 @@ fun LojistaPerfilTab(
             }
         }
 
-        // Card 3: Galeria de fotos
         item(key = "galeria") {
             RadarCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
@@ -468,7 +465,6 @@ fun LojistaPerfilTab(
             }
         }
 
-        // Card 4: Horários de funcionamento
         item(key = "horarios") {
             RadarCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
@@ -542,7 +538,6 @@ fun LojistaPerfilTab(
             }
         }
 
-        // Card 5: Zona de risco (Desativação / Exclusão da loja)
         item(key = "zona-risco") {
             RadarCard(
                 modifier = Modifier.fillMaxWidth(),

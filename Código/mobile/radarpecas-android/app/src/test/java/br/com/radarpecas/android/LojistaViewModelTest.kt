@@ -407,7 +407,6 @@ class LojistaViewModelTest {
         assertNotNull(viewModel.uiState.value.formError)
         assertNull(promoReqCapturada)
 
-        // Publicação válida
         var pubOk = false
         viewModel.publicarPromocao("est-55", precoPromocional = 79.90, dataInicioIso = "2026-12-01", dataFimIso = "2026-12-08") {
             pubOk = true
@@ -417,7 +416,6 @@ class LojistaViewModelTest {
         assertEquals(true, promoReqCapturada?.emPromocao)
         assertEquals(79.90, requireNotNull(viewModel.uiState.value.estoque.single().precoPromocional), 0.001)
 
-        // Encerramento envia emPromocao = false
         viewModel.encerrarPromocao("est-55")
         runCurrent()
         assertEquals(false, promoReqCapturada?.emPromocao)
@@ -474,7 +472,6 @@ class LojistaViewModelTest {
         criarViewModel()
         runCurrent()
 
-        // Autocomplete debounce
         viewModel.buscarSugestoesEndereco("Ivo de")
         advanceTimeBy(400)
         runCurrent()

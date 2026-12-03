@@ -68,23 +68,19 @@ export function LojistaPage() {
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
-  // Filtros de Gestão de Estoque
   const [buscaEstoque, setBuscaEstoque] = useState('');
   const [filtroCategoriaEstoque, setFiltroCategoriaEstoque] = useState('');
   const [filtroStatusEstoque, setFiltroStatusEstoque] = useState<FiltroStatusEstoque>('todos');
   const [paginaEstoque, setPaginaEstoque] = useState(1);
 
-  // Filtros de Ofertas Ativas
   const [filtroOfertasTab, setFiltroOfertasTab] = useState<FiltroOfertasTab>('todas');
   const [buscaOfertas, setBuscaOfertas] = useState('');
 
-  // Filtros de Mais Procurados
   const [filtroProcuradosTab, setFiltroProcuradosTab] = useState<FiltroProcuradosTab>('tudo');
   const [buscaProcurados, setBuscaProcurados] = useState('');
   const [raioProcurados, setRaioProcurados] = useState('15');
   const [periodoProcurados, setPeriodoProcurados] = useState('7');
 
-  // Form Novo Produto
   const [npNomePeca, setNpNomePeca] = useState('');
   const [npCategoria, setNpCategoria] = useState('Freios');
   const [npNovaCategoria, setNpNovaCategoria] = useState('');
@@ -104,11 +100,9 @@ export function LojistaPage() {
   const [npPrecoPromo, setNpPrecoPromo] = useState('');
   const [npSaving, setNpSaving] = useState(false);
 
-  // Modal de Edição de Foto da Peça
   const [editandoFotoItem, setEditandoFotoItem] = useState<EstoqueItemExtended | null>(null);
   const [salvandoFoto, setSalvandoFoto] = useState(false);
 
-  // Form Criar Nova Oferta
   const [ofertaEstoqueId, setOfertaEstoqueId] = useState<string>('');
   const [ofertaBuscaProduto, setOfertaBuscaProduto] = useState('');
   const [ofertaDescontoPct, setOfertaDescontoPct] = useState('20');
@@ -122,7 +116,6 @@ export function LojistaPage() {
   const [ofertaDestaqueMapa, setOfertaDestaqueMapa] = useState(true);
   const [ofertaSaving, setOfertaSaving] = useState(false);
 
-  // Form Perfil da Loja
   const [editandoPerfil, setEditandoPerfil] = useState(false);
   const [pfNomeFantasia, setPfNomeFantasia] = useState('');
   const [pfFotoPerfilUrl, setPfFotoPerfilUrl] = useState('');

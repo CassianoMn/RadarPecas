@@ -1,7 +1,3 @@
-/* ========================================================
-   PAINEL DO LOJISTA — RESPONSIVIDADE FLUIDA (MAXIMIZADO E MOBILE)
-   ======================================================== */
-
 .lojista-shell {
   display: grid;
   grid-template-columns: 245px minmax(0, 1fr);

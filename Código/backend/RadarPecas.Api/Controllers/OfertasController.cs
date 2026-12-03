@@ -33,7 +33,6 @@ public class OfertasController : ControllerBase
             return NotFound(result);
         }
 
-        // Rastrear visualização automaticamente ao consultar detalhes
         await _estatisticaService.RegistrarVisualizacaoAsync(id);
 
         return Ok(result);

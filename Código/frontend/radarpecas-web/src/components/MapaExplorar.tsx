@@ -89,7 +89,6 @@ export default function MapaExplorar({
   const justSelectedRef = useRef(false);
   const geocodeAbortRef = useRef<AbortController | null>(null);
 
-  // Inicializar o Mapa Leaflet com opções de performance
   useEffect(() => {
     if (!mapContainerRef.current || mapRef.current) return;
 
@@ -166,7 +165,6 @@ export default function MapaExplorar({
     };
   }, []);
 
-  // Centralizar mapa quando um card na sidebar for clicado
   useEffect(() => {
     if (focusTarget && mapRef.current) {
       mapRef.current.flyTo([focusTarget.lat, focusTarget.lon], 16, { duration: 1.0 });
@@ -236,7 +234,6 @@ export default function MapaExplorar({
     });
   }, [lojas, currentZoom, selectedLojaId, onSelectLoja]);
 
-  // Debounce para autocomplete de localizações com AbortController
   useEffect(() => {
     if (justSelectedRef.current) {
       justSelectedRef.current = false;

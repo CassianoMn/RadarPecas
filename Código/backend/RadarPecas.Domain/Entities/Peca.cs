@@ -11,7 +11,6 @@ public class Peca
     public string? FotoPecaUrl { get; set; }
     public string? Especificacoes { get; set; } // JSONB
 
-    // Relacionamentos
     public virtual ICollection<CompatibilidadePecaMoto> Compatibilidades { get; set; } = new List<CompatibilidadePecaMoto>();
     public virtual ICollection<EstoqueLoja> Estoques { get; set; } = new List<EstoqueLoja>();
 }

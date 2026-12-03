@@ -8,7 +8,6 @@ public class ModeloMoto
     public int? AnoInicio { get; set; }
     public int? AnoFim { get; set; }
 
-    // Relacionamentos
     public virtual ICollection<GaragemVirtual> Garagens { get; set; } = new List<GaragemVirtual>();
     public virtual ICollection<CompatibilidadePecaMoto> Compatibilidades { get; set; } = new List<CompatibilidadePecaMoto>();
 }

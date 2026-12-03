@@ -84,7 +84,6 @@ export function OfertaDetalhesPage() {
 
   const precoParcelado = oferta.precoEfetivo / 10;
 
-  // Verificação real de compatibilidade com a moto ativa do motociclista
   const isCompativel = Boolean(
     activeMoto &&
     oferta.compatibilidades?.some(
@@ -98,13 +97,9 @@ export function OfertaDetalhesPage() {
 
   return (
     <section className="oferta-detalhe-page">
-      {/* Layout em Duas Colunas */}
       <div className="details-layout">
-        {/* COLUNA ESQUERDA: FOTO GRANDE + MINIATURAS + ESPECIFICAÇÕES */}
         <div>
-          {/* Caixa Principal da Foto */}
           <div className="product-main-photo-wrap">
-            {/* Badge de compatibilidade apenas se a moto ativa for realmente compatível */}
             {isCompativel && activeMoto && (
               <div className="badge-photo-topleft">
                 <span className="badge-compativel" style={{ padding: '6px 14px', fontSize: '0.78rem' }}>
@@ -122,7 +117,6 @@ export function OfertaDetalhesPage() {
             />
           </div>
 
-          {/* Card de Especificações Técnicas */}
           {oferta.peca.especificacoes && (() => {
             let specs: Record<string, string> = {};
             try {
@@ -192,9 +186,7 @@ export function OfertaDetalhesPage() {
           })()}
         </div>
 
-        {/* COLUNA DIREITA: PREÇO, RESERVA & INFORMAÇÕES DA LOJA */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-          {/* Card de Dados do Produto e Compra */}
           <Card>
             {oferta.peca.sku && (
               <span style={{ fontFamily: 'var(--mono)', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
@@ -206,7 +198,6 @@ export function OfertaDetalhesPage() {
               {oferta.peca.nome}
             </h1>
 
-            {/* Avaliação em estrelas se houver */}
             {oferta.loja.totalAvaliacoes > 0 && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 16 }}>
                 <div style={{ display: 'flex', color: 'var(--accent-gold)' }}>
@@ -218,7 +209,6 @@ export function OfertaDetalhesPage() {
               </div>
             )}
 
-            {/* Preço e Parcelamento */}
             <div style={{ margin: '14px 0 20px' }}>
               <div style={{ fontSize: '2.1rem', fontWeight: 800, color: 'var(--primary)' }}>
                 {formatMoneyBR(oferta.precoEfetivo)}
@@ -228,7 +218,6 @@ export function OfertaDetalhesPage() {
               </p>
             </div>
 
-            {/* Botão Reservar na Loja Física (Desktop; no mobile fica fixo na barra inferior) */}
             <div className="desktop-only-reserve">
               <Button
                 type="button"
@@ -249,9 +238,7 @@ export function OfertaDetalhesPage() {
             )}
           </Card>
 
-          {/* Card de Informações da Loja */}
           <Card title="Informações da Loja">
-            {/* Cabeçalho da Loja */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
               <div
                 style={{
@@ -287,7 +274,6 @@ export function OfertaDetalhesPage() {
               </div>
             </div>
 
-            {/* Mini Mapa Leaflet interativo da Loja */}
             <Suspense
               fallback={
                 <div
@@ -316,13 +302,11 @@ export function OfertaDetalhesPage() {
               />
             </Suspense>
 
-            {/* Endereço */}
             <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: '0 0 16px', display: 'flex', alignItems: 'flex-start', gap: 6 }}>
               <MapPin size={16} color="var(--primary)" style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
               <span>{oferta.loja.enderecoCompleto}</span>
             </p>
 
-            {/* Botão Ir até a Loja */}
             <button
               type="button"
               onClick={handleIrAteALoja}
@@ -349,7 +333,6 @@ export function OfertaDetalhesPage() {
         </div>
       </div>
 
-      {/* Barra fixa inferior de ação mobile */}
       <div className="mobile-offer-action-bar" role="region" aria-label="Ações rápidas da oferta">
         <div className="mobile-offer-price-col">
           <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', display: 'block' }}>

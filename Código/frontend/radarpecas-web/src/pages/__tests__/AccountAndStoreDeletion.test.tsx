@@ -54,7 +54,6 @@ describe('Exclusão de conta e desativação/exclusão de loja (#71)', () => {
       .mockRejectedValueOnce(new Error('A senha atual informada está incorreta.'))
       .mockResolvedValueOnce(undefined);
 
-    // Importa ApiError para simular erro tipado na primeira tentativa
     const { ApiError } = await import('../../lib/api');
     deleteAccount.mockReset();
     deleteAccount
@@ -185,7 +184,6 @@ describe('Exclusão de conta e desativação/exclusão de loja (#71)', () => {
     const perfilTabBtn = await screen.findByRole('button', { name: /Perfil da Loja/i });
     fireEvent.click(perfilTabBtn);
 
-    // Desativar loja
     fireEvent.click(await screen.findByRole('button', { name: 'Desativar Loja' }));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar desativação' }));
@@ -198,7 +196,6 @@ describe('Exclusão de conta e desativação/exclusão de loja (#71)', () => {
       expect(screen.getByText(/Loja desativada:/i)).toBeInTheDocument();
     });
 
-    // Reativar loja pelo banner superior
     const reativarBtns = screen.getAllByRole('button', { name: 'Reativar Loja' });
     fireEvent.click(reativarBtns[0]);
 
@@ -210,7 +207,6 @@ describe('Exclusão de conta e desativação/exclusão de loja (#71)', () => {
       expect(screen.queryByText(/Loja desativada:/i)).not.toBeInTheDocument();
     });
 
-    // Excluir loja permanentemente
     fireEvent.click(screen.getByRole('button', { name: 'Excluir Loja Permanentemente' }));
     const confirmExcluirBtn = screen.getByRole('button', { name: 'Excluir loja permanentemente' });
     expect(confirmExcluirBtn).toBeDisabled();

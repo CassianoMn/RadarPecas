@@ -46,7 +46,6 @@ export function LoginPage() {
 
   return (
     <section className="auth-page-container">
-      {/* Cabeçalho de Identidade Visual */}
       <div className="auth-header-block">
         <div style={{ display: 'inline-flex', marginBottom: 12 }}>
           <RadarLogo size={70} />
@@ -55,7 +54,6 @@ export function LoginPage() {
         <p style={{ fontSize: '0.95rem', margin: 0 }}>Acesso ao ecossistema de motopeças</p>
       </div>
 
-      {/* Card de Login */}
       <div className="auth-card-box">
         <form onSubmit={onSubmit} className="form">
           <InputWithIcon
@@ -78,7 +76,6 @@ export function LoginPage() {
             placeholder="Senha"
           />
 
-          {/* Lembrar-me e Esqueceu a Senha */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.85rem', gap: 12, flexWrap: 'wrap' }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', color: 'var(--text)' }}>
               <input
@@ -130,7 +127,6 @@ export function LoginPage() {
           </Button>
         </form>
 
-        {/* Link para Cadastro */}
         <div style={{ textAlign: 'center', marginTop: 24, fontSize: '0.9rem', color: 'var(--text-muted)' }}>
           Não tem uma conta?{' '}
           <Link to="/cadastro" style={{ color: 'var(--primary)', fontWeight: 700 }}>

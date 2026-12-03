@@ -15,7 +15,6 @@ export function AvaliarLojaPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // Estados da avaliação
   const [nota, setNota] = useState<number>(4);
   const [comentario, setComentario] = useState('');
   const [recomenda, setRecomenda] = useState<boolean>(true);
@@ -73,15 +72,12 @@ export function AvaliarLojaPage() {
 
   return (
     <section className="rate-store-container">
-      {/* Título & Subtítulo */}
       <h1 style={{ fontSize: '1.8rem', marginBottom: 4 }}>Avaliar Loja</h1>
       <p style={{ fontSize: '0.92rem', color: 'var(--text-muted)', marginBottom: 20 }}>
         Sua opinião ajuda outros motociclistas a encontrarem as melhores lojas e serviços.
       </p>
 
-      {/* Card Centralizado de Avaliação */}
       <div className="card" style={{ padding: 24 }}>
-        {/* Banner com foto e nome da loja */}
         <div
           style={{
             background: 'var(--bg)',
@@ -134,12 +130,10 @@ export function AvaliarLojaPage() {
         </div>
 
         <form onSubmit={handleSubmit}>
-          {/* Pergunta de experiência */}
           <h3 style={{ textAlign: 'center', fontSize: '1.2rem', marginBottom: 6 }}>
             Como foi sua experiência?
           </h3>
 
-          {/* Seletor de Estrelas */}
           <div className="star-rating-selector" role="group" aria-label="Nota da avaliação">
             {[1, 2, 3, 4, 5].map((starVal) => (
               <button
@@ -156,12 +150,10 @@ export function AvaliarLojaPage() {
             ))}
           </div>
 
-          {/* Rótulo reativo em teal */}
           <div className="rate-feedback-label">{labelsNotas[nota]}</div>
 
           <div style={{ borderTop: '1px solid var(--border)', margin: '20px 0' }} />
 
-          {/* Campo de Comentário */}
           <div style={{ marginBottom: 20 }}>
             <label className="field-label-mono" style={{ display: 'block', marginBottom: 8 }}>
               Conte sua experiência (Opcional)
@@ -176,7 +168,6 @@ export function AvaliarLojaPage() {
             />
           </div>
 
-          {/* Pergunta Você recomenda esta loja? */}
           <div>
             <span id="recomenda-loja" className="field-label-mono" style={{ display: 'block', marginBottom: 8 }}>
               Você recomenda esta loja?
@@ -223,7 +214,6 @@ export function AvaliarLojaPage() {
 
           <div style={{ borderTop: '1px solid var(--border)', margin: '20px 0' }} />
 
-          {/* Botões de Ação */}
           <div style={{ display: 'flex', gap: 12 }}>
             <Button
               type="button"

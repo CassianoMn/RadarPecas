@@ -11,7 +11,6 @@ public class Usuario
     public TipoUsuario TipoUsuario { get; set; }
     public DateTime DataCadastro { get; set; } = DateTime.UtcNow;
 
-    // Relacionamentos
     public virtual ICollection<Loja> Lojas { get; set; } = new List<Loja>();
     public virtual ICollection<GaragemVirtual> MotosGaragem { get; set; } = new List<GaragemVirtual>();
     public virtual ICollection<AvaliacaoLoja> Avaliacoes { get; set; } = new List<AvaliacaoLoja>();

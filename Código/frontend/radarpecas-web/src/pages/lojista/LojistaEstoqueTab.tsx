@@ -102,7 +102,6 @@ export function LojistaEstoqueTab({
         </div>
       </div>
 
-      {/* Barra de Busca e Filtros */}
       <div className="card lojista-card lojista-filter-bar lojista-filter-surface">
         <div className="lojista-filter-search">
           <Search
@@ -158,7 +157,6 @@ export function LojistaEstoqueTab({
         </button>
       </div>
 
-      {/* Tabela Completa de Estoque */}
       <div className="card lojista-card" style={{ padding: 0, overflow: 'hidden' }}>
         <div className="lojista-table-scroll lojista-desktop-table">
           <table className="lojista-table">
@@ -322,7 +320,6 @@ export function LojistaEstoqueTab({
           </table>
         </div>
 
-        {/* Lista em cards para mobile (<= 768px) */}
         <div className="lojista-mobile-cards">
           {estoquePaginado.map((item) => {
             const statusBadge =

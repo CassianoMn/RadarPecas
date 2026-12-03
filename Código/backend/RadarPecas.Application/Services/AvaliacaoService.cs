@@ -65,7 +65,6 @@ public class AvaliacaoService : IAvaliacaoService
             return ApiResponse<AvaliacaoResponse>.Fail("Loja não encontrada.");
         }
 
-        // Verifica se o usuário já avaliou esta loja (atualiza ou insere)
         var avaliacaoExistente = await _context.AvaliacoesLoja
             .Include(a => a.Usuario)
             .FirstOrDefaultAsync(a => a.LojaId == lojaId && a.UsuarioId == usuarioId, cancellationToken);

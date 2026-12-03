@@ -98,14 +98,12 @@ export function LojasPage() {
 
   return (
     <section>
-      {/* Título & Subtítulo */}
       <h1 style={{ fontSize: '1.9rem', marginBottom: 4 }}>Catálogo de Lojas</h1>
       <p style={{ fontSize: '0.95rem', margin: '0 0 18px', color: 'var(--text-muted)' }}>
         Encontre as melhores oficinas e revendas perto de você
         {totalCount > 0 ? ` (${totalCount} parceiras)` : ''}.
       </p>
 
-      {/* Linha de Filtros em Pílulas */}
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginBottom: 20 }}>
         <button
           type="button"
@@ -164,7 +162,6 @@ export function LojasPage() {
         <ErrorState text={error} onRetry={() => void carregarPagina(1, false)} />
       )}
 
-      {/* Grid de 4 Colunas com os Cards de Lojas */}
       {!loading && !error && lojas.length > 0 && (
         <div className="stores-catalog-grid">
           {lojas.map((loja, index) => {
@@ -176,7 +173,6 @@ export function LojasPage() {
                 className="store-catalog-card stagger-item"
                 style={{ '--stagger-index': Math.min(index, 8) } as CSSProperties}
               >
-                {/* Foto / Imagem da Loja com Badge de Avaliação */}
                 <div className="store-catalog-img-wrap">
                   <SmartImage
                     src={loja.fotoPerfilUrl}
@@ -185,7 +181,6 @@ export function LojasPage() {
                     height={180}
                   />
 
-                  {/* Badge de Avaliação ou 'Novo' no canto superior direito */}
                   <div className="badge-photo-topright">
                     <div
                       style={{
@@ -215,11 +210,9 @@ export function LojasPage() {
                   </div>
                 </div>
 
-                {/* Corpo do Card */}
                 <div className="store-catalog-body">
                   <h3 style={{ fontSize: '1.05rem', margin: '0 0 6px' }}>{loja.nomeFantasia}</h3>
 
-                  {/* Chip de Distância real se calculada */}
                   {loja.distanciaKm != null && (
                     <div style={{ marginBottom: 10 }}>
                       <span
@@ -241,13 +234,11 @@ export function LojasPage() {
                     </div>
                   )}
 
-                  {/* Endereço real da loja */}
                   <p style={{ margin: '0 0 16px', fontSize: '0.82rem', color: 'var(--text-muted)', lineHeight: 1.4, display: 'flex', alignItems: 'flex-start', gap: 5 }}>
                     <MapPin size={14} color="var(--primary)" style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
                     <span>{loja.enderecoCompleto}</span>
                   </p>
 
-                  {/* Botão Ver Estoque */}
                   <div style={{ marginTop: 'auto' }}>
                     <Link
                       to={`/lojas/${loja.id}`}
@@ -268,7 +259,6 @@ export function LojasPage() {
         <EmptyState text="Nenhuma loja parceira cadastrada na região no momento." />
       )}
 
-      {/* Botão Carregar Mais Lojas (paginação real) */}
       {!loading && hasNextPage && (
         <div style={{ textAlign: 'center', marginTop: 32 }}>
           <button

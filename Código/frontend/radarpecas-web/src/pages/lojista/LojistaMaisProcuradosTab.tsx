@@ -93,7 +93,6 @@ export function LojistaMaisProcuradosTab({
         </div>
       </div>
 
-      {/* 4 KPI Cards de Inteligência Regional */}
       <div className="lojista-kpi-grid">
         <div className="card lojista-kpi-card">
           <div className="lojista-kpi-header">
@@ -170,7 +169,6 @@ export function LojistaMaisProcuradosTab({
         </div>
       </div>
 
-      {/* Barra de Filtros Mais Procurados */}
       <div className="card lojista-card lojista-ofertas-filterbar">
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           {[
@@ -221,7 +219,6 @@ export function LojistaMaisProcuradosTab({
         </div>
       </div>
 
-      {/* TOP 3 CARDS VISUAIS */}
       <div className="lojista-cards-grid-3">
         {maisProcuradosFiltrados.slice(0, 3).map((item) => {
           const semEstoque = item.quantidadeMeuEstoque === 0;
@@ -440,7 +437,6 @@ export function LojistaMaisProcuradosTab({
         })}
       </div>
 
-      {/* Demais Itens no Ranking da Região */}
       {maisProcuradosFiltrados.length > 3 && (
         <div className="card lojista-card" style={{ padding: 0, overflow: 'hidden' }}>
           <div style={{ padding: '14px 20px', background: 'var(--surface-alt)', borderBottom: '1px solid var(--border)' }}>

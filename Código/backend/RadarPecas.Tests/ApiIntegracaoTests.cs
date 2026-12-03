@@ -542,7 +542,6 @@ public class ApiIntegracaoTests : IClassFixture<CustomWebApplicationFactory>
         addEstoque.EnsureSuccessStatusCode();
         var ofertaId = (await addEstoque.Content.ReadFromJsonAsync<ApiResponse<EstoqueItemResponse>>(JsonOptions))!.Data!.Id;
 
-        // Desativar loja
         var desativarRes = await ownerClient.PatchAsync($"/api/lojas/{lojaId}/desativar", null);
         Assert.Equal(HttpStatusCode.OK, desativarRes.StatusCode);
         var desativarPayload = await desativarRes.Content.ReadFromJsonAsync<ApiResponse<LojaResponse>>(JsonOptions);
@@ -566,13 +565,11 @@ public class ApiIntegracaoTests : IClassFixture<CustomWebApplicationFactory>
         var minhaLojaPayload = await minhaLojaInativa.Content.ReadFromJsonAsync<ApiResponse<LojaResponse>>(JsonOptions);
         Assert.False(minhaLojaPayload!.Data!.Ativa);
 
-        // Reativar loja restaura visibilidade pública
         var reativarRes = await ownerClient.PatchAsync($"/api/lojas/{lojaId}/reativar", null);
         Assert.Equal(HttpStatusCode.OK, reativarRes.StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync($"/api/lojas/{lojaId}")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync($"/api/ofertas/{ofertaId}")).StatusCode);
 
-        // Excluir loja permanentemente remove a loja e libera recadastro
         var excluirRes = await ownerClient.DeleteAsync($"/api/lojas/{lojaId}");
         Assert.Equal(HttpStatusCode.OK, excluirRes.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await ownerClient.GetAsync("/api/lojas/minha-loja")).StatusCode);

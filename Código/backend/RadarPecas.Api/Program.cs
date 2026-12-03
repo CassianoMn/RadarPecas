@@ -54,7 +54,6 @@ builder.Services.AddDbContext<RadarPecasDbContext>(options =>
 
 builder.Services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<RadarPecasDbContext>());
 
-// 2. Configuração de Injeção de Dependência dos Serviços
 builder.Services.AddScoped<IPasswordHasherService, PasswordHasherService>();
 builder.Services.AddHttpClient<INominatimGeocodingService, NominatimGeocodingService>();
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
@@ -174,7 +173,6 @@ builder.Services.AddAuthentication(options =>
 
 builder.Services.AddAuthorization();
 
-// 5. Configuração de Controllers e OpenAPI / Swagger com suporte a Bearer Token
 builder.Services.AddControllers()
     .ConfigureApiBehaviorOptions(options =>
     {
@@ -242,7 +240,6 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
-// 7. Middleware Global de Tratamento de Erros e Logging HTTP estruturado
 app.UseMiddleware<GlobalExceptionMiddleware>();
 
 app.UseSerilogRequestLogging(options =>
@@ -266,7 +263,6 @@ app.UseSerilogRequestLogging(options =>
     };
 });
 
-// 8. Pipeline HTTP
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -293,10 +289,8 @@ if (Directory.Exists(seedAssetsDir))
     });
 }
 
-// Habilitação do CORS
 app.UseCors("DefaultCorsPolicy");
 
-// Habilitação de Autenticação e Autorização
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -304,7 +298,6 @@ app.UseRateLimiter();
 
 app.MapControllers();
 
-// Endpoint de verificação de integridade (Health Check)
 app.MapGet("/api/health", () => Results.Ok(new
 {
     status = "Healthy",

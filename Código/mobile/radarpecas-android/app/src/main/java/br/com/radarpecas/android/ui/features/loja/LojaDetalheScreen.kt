@@ -184,7 +184,6 @@ fun LojaDetalheScreen(
                         )
                     }
 
-                    // Abas fixas no topo ao rolar a lista
                     stickyHeader(key = "tabs") {
                         Surface(
                             color = MaterialTheme.colorScheme.surface,
@@ -468,7 +467,6 @@ private fun LojaHeaderSection(
             }
         }
 
-        // Mini-mapa + Horários integrados
         if ((loja.latitude != 0.0 || loja.longitude != 0.0) || horarios.isNotEmpty()) {
             RadarCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.fillMaxWidth()) {

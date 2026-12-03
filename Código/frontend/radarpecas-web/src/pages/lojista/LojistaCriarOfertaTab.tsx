@@ -76,7 +76,6 @@ export function LojistaCriarOfertaTab({
 
       <form onSubmit={onSubmit}>
         <div className="lojista-split-grid">
-          {/* Passos 1, 2 e 3 */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
             <div className="card lojista-card lojista-section-card">
               <h3 style={{ marginTop: 0, marginBottom: 14, fontSize: '1.05rem', color: 'var(--text)' }}>
@@ -197,7 +196,6 @@ export function LojistaCriarOfertaTab({
               )}
             </div>
 
-            {/* Passo 2 */}
             <div className="card lojista-card lojista-section-card">
               <h3 style={{ marginTop: 0, marginBottom: 16, fontSize: '1.05rem', color: 'var(--text)' }}>
                 2. Configurar Desconto e Preço
@@ -263,7 +261,6 @@ export function LojistaCriarOfertaTab({
               )}
             </div>
 
-            {/* Passo 3 */}
             <div className="card lojista-card lojista-section-card">
               <h3 style={{ marginTop: 0, marginBottom: 16, fontSize: '1.05rem', color: 'var(--text)' }}>
                 3. Duração e Visibilidade
@@ -332,7 +329,6 @@ export function LojistaCriarOfertaTab({
             </div>
           </div>
 
-          {/* Coluna Direita: Pré-Visualização no Radar */}
           <div className="card lojista-card lojista-section-card lojista-sticky-preview">
             <div
               className="lojista-mono"

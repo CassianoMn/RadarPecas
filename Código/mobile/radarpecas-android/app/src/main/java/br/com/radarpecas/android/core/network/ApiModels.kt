@@ -312,7 +312,6 @@ data class CreateModeloMotoRequest(
 @Serializable
 data class SimpleSuccessResponse(val success: Boolean = false)
 
-// Módulo do Lojista
 @Serializable
 data class OfertaMaisAcessadaDto(
     val estoqueId: String,

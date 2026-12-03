@@ -236,7 +236,6 @@ private fun MotoForm(
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            // Card 1: Dados da motocicleta
             RadarCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -353,7 +352,6 @@ private fun MotoForm(
                 }
             }
 
-            // Card 2: Foto da motocicleta
             RadarCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -469,7 +467,6 @@ private fun MotoForm(
             }
         }
 
-        // Rodapé fixo com botão Salvar sempre acessível
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Surface(color = MaterialTheme.colorScheme.surface) {
             Box(

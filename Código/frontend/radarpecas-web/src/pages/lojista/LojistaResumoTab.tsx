@@ -68,7 +68,6 @@ export function LojistaResumoTab({
         </Button>
       </div>
 
-      {/* 4 KPI Cards */}
       <div className="lojista-kpi-grid">
         <div
           className="card lojista-kpi-card stagger-item"
@@ -132,7 +131,6 @@ export function LojistaResumoTab({
         </div>
       </div>
 
-      {/* Grid Gestão Rápida + Em Alta no Radar */}
       <div className="lojista-split-grid">
         <div className="card lojista-card" style={{ padding: 0, overflow: 'hidden', minWidth: 0 }}>
           <div className="lojista-card-head">
@@ -485,7 +483,6 @@ export function LojistaResumoTab({
           </div>
         </div>
 
-        {/* Card Em Alta no Radar (Sua Região) */}
         <div className="card lojista-card lojista-section-card">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <TrendingUp size={18} color="var(--primary)" />

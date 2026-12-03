@@ -606,7 +606,6 @@ public class LojaService : ILojaService
         var hoje = DateOnly.FromDateTime(DateTime.UtcNow);
         var limite24h = hoje.AddDays(-1);
 
-        // KPIs agregados do estoque diretamente no banco
         var resumoEstoque = await _context.EstoqueLojas
             .AsNoTracking()
             .Where(e => e.LojaId == lojaId)
@@ -627,7 +626,6 @@ public class LojaService : ILojaService
         var totalEstoqueBaixo = resumoEstoque?.TotalEstoqueBaixo ?? 0;
         var totalOfertasAtivas = resumoEstoque?.TotalOfertasAtivas ?? 0;
 
-        // Métricas agregadas no banco
         var resumoStats = await _context.EstatisticasOferta
             .AsNoTracking()
             .Where(s => s.EstoqueLoja != null && s.EstoqueLoja.LojaId == lojaId)
@@ -651,7 +649,6 @@ public class LojaService : ILojaService
         var totalAvaliacoes = lojaInfo.TotalAvaliacoes;
         var mediaAvaliacao = Math.Round(lojaInfo.MediaAvaliacao, 1);
 
-        // Itens críticos (projeção direta)
         var criticosRaw = await _context.EstoqueLojas
             .AsNoTracking()
             .Where(e => e.LojaId == lojaId && e.QuantidadeEstoque <= e.AlertaEstoqueMinimo)
@@ -702,7 +699,6 @@ public class LojaService : ILojaService
             };
         }).ToList();
 
-        // Top 5 ofertas mais acessadas da loja (agregação e Take(5) no banco)
         var maisAcessadas = await _context.EstoqueLojas
             .AsNoTracking()
             .Where(e => e.LojaId == lojaId)
@@ -730,7 +726,6 @@ public class LojaService : ILojaService
             })
             .ToListAsync(cancellationToken);
 
-        // Top 12 peças mais procuradas no Radar (ranking e Take(12) no banco)
         var topPecas = await _context.Pecas
             .AsNoTracking()
             .Select(p => new

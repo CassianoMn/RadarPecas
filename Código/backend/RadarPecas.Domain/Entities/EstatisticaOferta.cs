@@ -8,6 +8,5 @@ public class EstatisticaOferta
     public int Cliques { get; set; } = 0;
     public DateOnly DataRegistro { get; set; } = DateOnly.FromDateTime(DateTime.UtcNow);
 
-    // Relacionamento
     public virtual EstoqueLoja? EstoqueLoja { get; set; }
 }

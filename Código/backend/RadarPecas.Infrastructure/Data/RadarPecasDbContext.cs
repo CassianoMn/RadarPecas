@@ -163,7 +163,6 @@ public class RadarPecasDbContext : DbContext, IApplicationDbContext
     {
         base.OnModelCreating(modelBuilder);
 
-        // Configuração de Nomes de Tabelas
         modelBuilder.Entity<Usuario>().ToTable("usuarios");
         modelBuilder.Entity<Loja>().ToTable("lojas");
         modelBuilder.Entity<ModeloMoto>().ToTable("modelos_moto");
@@ -174,7 +173,6 @@ public class RadarPecasDbContext : DbContext, IApplicationDbContext
         modelBuilder.Entity<AvaliacaoLoja>().ToTable("avaliacoes_loja");
         modelBuilder.Entity<EstatisticaOferta>().ToTable("estatisticas_oferta");
 
-        // 1. Usuario
         modelBuilder.Entity<Usuario>(entity =>
         {
             entity.HasKey(e => e.Id);
@@ -190,7 +188,6 @@ public class RadarPecasDbContext : DbContext, IApplicationDbContext
             entity.Property(e => e.DataCadastro).HasDefaultValueSql("CURRENT_TIMESTAMP");
         });
 
-        // 2. Loja
         modelBuilder.Entity<Loja>(entity =>
         {
             entity.HasKey(e => e.Id);
@@ -213,7 +210,6 @@ public class RadarPecasDbContext : DbContext, IApplicationDbContext
                   .OnDelete(DeleteBehavior.Cascade);
         });
 
-        // 3. ModeloMoto
         modelBuilder.Entity<ModeloMoto>(entity =>
         {
             entity.HasKey(e => e.Id);
@@ -222,7 +218,6 @@ public class RadarPecasDbContext : DbContext, IApplicationDbContext
             entity.Property(e => e.Modelo).HasMaxLength(100).IsRequired();
         });
 
-        // 4. GaragemVirtual
         modelBuilder.Entity<GaragemVirtual>(entity =>
         {
             entity.HasKey(e => e.Id);
@@ -241,7 +236,6 @@ public class RadarPecasDbContext : DbContext, IApplicationDbContext
                   .OnDelete(DeleteBehavior.Restrict);
         });
 
-        // 5. Peca
         modelBuilder.Entity<Peca>(entity =>
         {
             entity.HasKey(e => e.Id);
@@ -255,7 +249,6 @@ public class RadarPecasDbContext : DbContext, IApplicationDbContext
             entity.Property(e => e.Especificacoes).HasColumnType("jsonb");
         });
 
-        // 6. CompatibilidadePecaMoto
         modelBuilder.Entity<CompatibilidadePecaMoto>(entity =>
         {
             entity.HasKey(e => new { e.PecaId, e.ModeloMotoId });
@@ -271,7 +264,6 @@ public class RadarPecasDbContext : DbContext, IApplicationDbContext
                   .OnDelete(DeleteBehavior.Cascade);
         });
 
-        // 7. EstoqueLoja
         modelBuilder.Entity<EstoqueLoja>(entity =>
         {
             entity.HasKey(e => e.Id);
@@ -297,7 +289,6 @@ public class RadarPecasDbContext : DbContext, IApplicationDbContext
             entity.Ignore(e => e.PromocaoAtiva);
         });
 
-        // 8. AvaliacaoLoja
         modelBuilder.Entity<AvaliacaoLoja>(entity =>
         {
             entity.HasKey(e => e.Id);
@@ -317,7 +308,6 @@ public class RadarPecasDbContext : DbContext, IApplicationDbContext
                   .OnDelete(DeleteBehavior.Cascade);
         });
 
-        // 9. EstatisticaOferta
         modelBuilder.Entity<EstatisticaOferta>(entity =>
         {
             entity.HasKey(e => e.Id);

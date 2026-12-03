@@ -25,27 +25,21 @@ export function PerfilPage() {
   const navigate = useNavigate();
   const deleteTitleId = useId();
 
-  // Estados dos campos
   const [nome, setNome] = useState(user?.nome ?? '');
   const [email, setEmail] = useState(user?.email ?? '');
   const [senhaAtual, setSenhaAtual] = useState('');
   const [novaSenha, setNovaSenha] = useState('');
   const [confirmarNovaSenha, setConfirmarNovaSenha] = useState('');
 
-  // Toggles de visibilidade de senha
   const [showSenhaAtual, setShowSenhaAtual] = useState(false);
   const [showNovaSenha, setShowNovaSenha] = useState(false);
   const [showConfirmarSenha, setShowConfirmarSenha] = useState(false);
 
-  // Estados de feedback
   const [saving, setSaving] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
-  // Resumo da garagem
   const [totalMotos, setTotalMotos] = useState<number | null>(null);
-
-  // Modal de exclusão de conta (LGPD)
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deletePassword, setDeletePassword] = useState('');
   const [showDeletePassword, setShowDeletePassword] = useState(false);
@@ -53,7 +47,6 @@ export function PerfilPage() {
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [deleteError, setDeleteError] = useState('');
 
-  // Sincroniza campos se o usuário mudar
   useEffect(() => {
     if (user) {
       setNome(user.nome);
@@ -61,7 +54,6 @@ export function PerfilPage() {
     }
   }, [user]);
 
-  // Carrega contagem da garagem
   useEffect(() => {
     api<GaragemItem[]>('/garagem')
       .then((motos) => setTotalMotos(motos ? motos.length : 0))
@@ -83,7 +75,6 @@ export function PerfilPage() {
       return;
     }
 
-    // Se preencheu algum campo de senha
     const querAlterarSenha = Boolean(senhaAtual || novaSenha || confirmarNovaSenha);
 
     if (querAlterarSenha) {
@@ -111,7 +102,6 @@ export function PerfilPage() {
       });
 
       setSuccessMsg('Seus dados foram atualizados com sucesso!');
-      // Limpa os campos de senha
       setSenhaAtual('');
       setNovaSenha('');
       setConfirmarNovaSenha('');
@@ -211,7 +201,6 @@ export function PerfilPage() {
 
   return (
     <div className="perfil-page-container">
-      {/* Navegação de Topo / Breadcrumb */}
       <nav className="perfil-breadcrumb" aria-label="Navegação">
         <Link to="/" className="perfil-back-link">
           <ArrowLeftIcon size={18} />
@@ -221,7 +210,6 @@ export function PerfilPage() {
         <span className="perfil-breadcrumb-current">Gerenciar Conta</span>
       </nav>
 
-      {/* Cabeçalho da Página */}
       <header className="perfil-header">
         <div className="perfil-header-title-box">
           <h1 className="perfil-title">Gerenciar Conta</h1>
@@ -231,7 +219,6 @@ export function PerfilPage() {
         </div>
       </header>
 
-      {/* Card de Identidade do Usuário */}
       <div className="perfil-identity-card">
         <div className="perfil-avatar-circle" aria-hidden="true">
           {userInitials}
@@ -247,7 +234,6 @@ export function PerfilPage() {
         </div>
       </div>
 
-      {/* Mensagens de Sucesso e Erro */}
       {successMsg && (
         <div className="perfil-alert-success" role="status">
           <CheckIcon size={20} />
@@ -261,12 +247,9 @@ export function PerfilPage() {
         </div>
       )}
 
-      {/* Grid de Conteúdo: Formulário e Painel Lateral */}
       <div className="perfil-grid">
-        {/* Coluna Principal: Formulário */}
         <main className="perfil-main-column">
           <form onSubmit={handleSubmit} className="perfil-form" noValidate>
-            {/* Seção 1: Dados Pessoais */}
             <section className="perfil-section-card">
               <div className="perfil-section-header">
                 <div className="perfil-section-icon" aria-hidden="true">
@@ -316,7 +299,6 @@ export function PerfilPage() {
               </div>
             </section>
 
-            {/* Seção 2: Segurança & Senha */}
             <section className="perfil-section-card">
               <div className="perfil-section-header">
                 <div className="perfil-section-icon" aria-hidden="true">
@@ -404,7 +386,6 @@ export function PerfilPage() {
               </div>
             </section>
 
-            {/* Ações do Formulário */}
             <div className="perfil-actions-bar">
               <Button type="submit" variant="primary" disabled={saving}>
                 {saving ? 'Salvando Alterações...' : 'Salvar Alterações'}
@@ -416,9 +397,7 @@ export function PerfilPage() {
           </form>
         </main>
 
-        {/* Coluna Lateral: Resumo da Garagem e Atalhos */}
         <aside className="perfil-sidebar">
-          {/* Card Resumo Garagem */}
           <div className="perfil-side-card">
             <h4 className="perfil-side-title">Garagem Virtual</h4>
             <p className="perfil-side-text">
@@ -451,7 +430,6 @@ export function PerfilPage() {
             </Link>
           </div>
 
-          {/* Card Segurança e Boas Práticas */}
           <div className="perfil-side-card">
             <h4 className="perfil-side-title">Dica de Segurança</h4>
             <p className="perfil-side-text">
@@ -460,7 +438,6 @@ export function PerfilPage() {
             </p>
           </div>
 
-          {/* Encerramento da Sessão */}
           <div className="perfil-side-card">
             <h4 className="perfil-side-title">Sessão</h4>
             <p className="perfil-side-text">
@@ -477,7 +454,6 @@ export function PerfilPage() {
             </Button>
           </div>
 
-          {/* Encerramento de Conta (LGPD) */}
           <div className="perfil-side-card perfil-danger-zone">
             <h4 className="perfil-side-title" style={{ color: 'var(--danger-text)' }}>
               Encerrar Conta

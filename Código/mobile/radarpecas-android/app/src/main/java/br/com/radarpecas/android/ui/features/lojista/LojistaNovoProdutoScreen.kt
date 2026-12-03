@@ -618,7 +618,6 @@ fun LojistaNovoProdutoScreen(
                     }
                 }
 
-                // Estoque e Preço
                 RadarCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(16.dp),

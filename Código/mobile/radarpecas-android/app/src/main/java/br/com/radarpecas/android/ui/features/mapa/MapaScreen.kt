@@ -139,7 +139,6 @@ fun MapaScreen(
         label = "mapa_view_mode",
     ) { currentMode ->
         if (currentMode == MapaViewMode.MAPA) {
-            // Mapa full-bleed com controles flutuantes estilo Google Maps
             Box(modifier = Modifier.fillMaxSize()) {
             OsmMapView(
                 center = state.location.point,
@@ -152,7 +151,6 @@ fun MapaScreen(
                 modifier = Modifier.fillMaxSize(),
             )
 
-            // Controles flutuantes superiores (Localização + Busca + Chips de Raio)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -227,7 +225,6 @@ fun MapaScreen(
                 }
             }
 
-            // Botões flutuantes empilhados (GPS + Atualizar) no canto inferior direito
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
@@ -263,7 +260,6 @@ fun MapaScreen(
             }
         }
     } else {
-        // Modo Lista com PullToRefresh e skeletons
         Column(modifier = Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
@@ -357,7 +353,6 @@ fun MapaScreen(
     }
     }
 
-    // Bottom Sheet da loja selecionada no mapa
     state.selectedLoja?.let { loja ->
         ModalBottomSheet(
             onDismissRequest = viewModel::onDismissLojaSheet,
@@ -390,7 +385,6 @@ fun MapaScreen(
         }
     }
 
-    // Bottom Sheet de busca/autocomplete de endereço
     if (state.enderecoDialogAberto) {
         ModalBottomSheet(
             onDismissRequest = viewModel::fecharSeletorEndereco,
@@ -432,7 +426,6 @@ private fun FloatingSearchAndLocationCard(
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // Linha 1: Localização clicável + Toggle Mapa/Lista
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -523,7 +516,6 @@ private fun FloatingSearchAndLocationCard(
                 modifier = Modifier.padding(horizontal = 12.dp),
             )
 
-            // Linha 2: Input compacto de busca de loja
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

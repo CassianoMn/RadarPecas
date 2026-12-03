@@ -183,7 +183,6 @@ export function LojistaPerfilTab({
       </div>
 
       <div className="lojista-split-grid">
-        {/* Card Principal da Loja */}
         <div className="card lojista-card lojista-section-card" style={{ minWidth: 0 }}>
           <div
             style={{
@@ -195,7 +194,6 @@ export function LojistaPerfilTab({
               borderBottom: '1px solid var(--border)',
             }}
           >
-            {/* Foto de Perfil */}
             <div
               style={{
                 display: 'flex',
@@ -435,7 +433,6 @@ export function LojistaPerfilTab({
           )}
         </div>
 
-        {/* Card Horário de Funcionamento */}
         <div className="card lojista-card lojista-section-card" style={{ minWidth: 0 }}>
           <div
             style={{
@@ -591,7 +588,6 @@ export function LojistaPerfilTab({
         </div>
       </div>
 
-      {/* Galeria da Loja */}
       <div style={{ marginTop: 28 }}>
         <div
           style={{
@@ -702,7 +698,6 @@ export function LojistaPerfilTab({
         </div>
       </div>
 
-      {/* Gerenciamento da Loja (Desativação / Exclusão) */}
       <section className="lojista-danger-card" aria-label="Gerenciamento da loja">
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <AlertTriangle size={20} color="var(--danger-text)" aria-hidden="true" />

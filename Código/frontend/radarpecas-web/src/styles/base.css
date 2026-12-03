@@ -61,10 +61,6 @@ a {
   text-decoration: none;
 }
 
-/* ========================================================
-   ESTRUTURA GERAL (Layout & Shell)
-   ======================================================== */
-
 .shell {
   min-height: 100vh;
   min-height: 100dvh;
@@ -289,10 +285,6 @@ a {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 15%, transparent);
 }
 
-/* ========================================================
-   DROPDOWN DO USUÁRIO NA TOPBAR
-   ======================================================== */
-
 .user-dropdown-menu {
   position: absolute;
   right: 0;
@@ -409,10 +401,6 @@ a {
   font-size: 0.85rem;
 }
 
-/* ========================================================
-   BOTÕES E AÇÕES
-   ======================================================== */
-
 .btn {
   display: inline-flex;
   align-items: center;
@@ -480,10 +468,6 @@ a {
 .btn-danger:hover {
   background: var(--danger-bg);
 }
-
-/* ========================================================
-   FORMULÁRIOS & CAMPOS
-   ======================================================== */
 
 .form {
   display: grid;
@@ -571,7 +555,6 @@ a {
   margin-top: 2px;
 }
 
-/* Segmented Control (ex: Sou Motociclista | Tenho uma Loja) */
 .segmented-control {
   display: flex;
   background: var(--surface-alt);
@@ -600,7 +583,6 @@ a {
   box-shadow: var(--shadow-sm);
 }
 
-/* Dropzone de upload da moto */
 .photo-dropzone {
   border: 2px dashed var(--border-strong);
   background: var(--bg);
@@ -643,10 +625,6 @@ a {
   object-fit: cover;
 }
 
-/* ========================================================
-   CARDS, BADGES E CHIPS
-   ======================================================== */
-
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -679,7 +657,6 @@ a {
   color: var(--danger-contrast);
 }
 
-/* Badges sobrepostos em fotos */
 .badge-photo-topright {
   position: absolute;
   top: 10px;
@@ -760,10 +737,6 @@ a {
   gap: 4px;
 }
 
-/* ========================================================
-   TELA INICIAL EXPLORAR (Split Screen: Sidebar + Mapa)
-   ======================================================== */
-
 .explore-container {
   display: flex;
   height: calc(100vh - 61px);
@@ -801,7 +774,6 @@ a {
   height: 100%;
 }
 
-/* Badge com o nome da localidade no canto superior esquerdo do mapa */
 .map-selected-location-badge {
   position: absolute;
   top: 16px;
@@ -886,7 +858,6 @@ a {
   color: var(--text-secondary);
 }
 
-/* Marcador Leaflet: SÓ O PIN no lugar escolhido */
 .leaflet-custom-marker-search-pin {
   display: flex;
   align-items: center;
@@ -952,7 +923,6 @@ a {
   flex: 1;
 }
 
-/* Sugestões de Localização Dropdown */
 .map-location-suggestions {
   position: absolute;
   top: calc(100% + 8px);
@@ -1087,15 +1057,10 @@ a {
   background: var(--surface-alt);
 }
 
-/* Marcadores SVG customizados no Leaflet */
 .leaflet-custom-marker-store {
   background: transparent !important;
   border: none !important;
 }
-
-/* ========================================================
-   GARAGEM VIRTUAL (Master-Detail 2 Colunas)
-   ======================================================== */
 
 .garage-grid {
   display: grid;
@@ -1175,10 +1140,6 @@ a {
   background: var(--bg);
 }
 
-/* ========================================================
-   TELA DE PESQUISA (Sidebar + Grid 3 Colunas)
-   ======================================================== */
-
 .search-layout {
   display: grid;
   grid-template-columns: 260px 1fr;
@@ -1236,10 +1197,6 @@ a {
   flex: 1;
 }
 
-/* ========================================================
-   TELA DETALHES PEÇA (2 Colunas)
-   ======================================================== */
-
 .details-layout {
   display: grid;
   grid-template-columns: 1.2fr 1fr;
@@ -1292,10 +1249,6 @@ a {
   object-fit: cover;
 }
 
-/* ========================================================
-   CATÁLOGO DE LOJAS (Grid de 4 Colunas)
-   ======================================================== */
-
 .stores-catalog-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -1338,10 +1291,6 @@ a {
   flex-direction: column;
   flex: 1;
 }
-
-/* ========================================================
-   AVALIAÇÃO DE LOJA (Estrelas interativas & Recomendação)
-   ======================================================== */
 
 .rate-store-container {
   max-width: 580px;
@@ -1412,10 +1361,6 @@ a {
   border-color: var(--primary);
 }
 
-/* ========================================================
-   AUTH (Login & Cadastro)
-   ======================================================== */
-
 .auth-page-container {
   min-height: calc(100vh - 120px);
   min-height: calc(100dvh - 120px);
@@ -1485,10 +1430,6 @@ a {
   background: var(--surface-alt);
 }
 
-/* ========================================================
-   RESPONSIVIDADE
-   ======================================================== */
-
 @media (max-width: 1024px) {
   .stores-catalog-grid {
     grid-template-columns: repeat(2, 1fr);
@@ -1548,8 +1489,6 @@ a {
   }
 }
 
-/* ---------- aviso lojista ---------- */
-
 .lojista-notice {
   position: fixed;
   right: 16px;
@@ -1585,10 +1524,6 @@ a {
   line-height: 1;
   padding: 2px 4px;
 }
-
-/* ========================================================
-   TELA DE PERFIL / GERENCIAR CONTA (Issue #16)
-   ======================================================== */
 
 .perfil-page-container {
   width: 100%;
@@ -1997,9 +1932,6 @@ a {
   border-color: var(--danger-text);
 }
 
-/* ========================================================
-   BUSCA POR VOZ (WEB SPEECH API)
-   ======================================================== */
 .topbar-search-form--with-voice .topbar-search-input {
   padding-right: 40px;
 }

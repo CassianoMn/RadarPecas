@@ -142,9 +142,7 @@ export function HomePage() {
 
   return (
     <div className="explore-container">
-      {/* PAINEL LATERAL ESQUERDO */}
       <aside className="explore-sidebar">
-        {/* Barra de busca */}
         <div>
           <form onSubmit={handleSearchSubmit} style={{ position: 'relative' }}>
             <span style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }}>
@@ -181,7 +179,6 @@ export function HomePage() {
           />
         </div>
 
-        {/* Linha de Chips / Categorias */}
         <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4, scrollbarWidth: 'none' }}>
           <button
             type="button"
@@ -218,7 +215,6 @@ export function HomePage() {
           ))}
         </div>
 
-        {/* Título de Seção */}
         <div>
           <span
             style={{
@@ -258,7 +254,6 @@ export function HomePage() {
           <EmptyState text="Nenhuma loja parceira cadastrada na região no momento." />
         )}
 
-        {/* Lista de Cards de Lojas Reais */}
         {!loading && lojas.length > 0 && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             {lojas.slice(0, 8).map((loja, index) => {
@@ -344,7 +339,6 @@ export function HomePage() {
         )}
       </aside>
 
-      {/* PAINEL DIREITO: MAPA INTERATIVO CARREGADO SOB DEMANDA */}
       <div className="explore-map-wrapper">
         <Suspense fallback={<div className="explore-map-skeleton" aria-label="Carregando mapa interativo..." />}>
           <MapaExplorar

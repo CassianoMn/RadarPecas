@@ -74,7 +74,6 @@ export function LojistaOfertasTab({
         </Button>
       </div>
 
-      {/* 4 KPI Cards de Ofertas */}
       <div className="lojista-kpi-grid">
         <div className="card lojista-kpi-card">
           <div className="lojista-kpi-header">
@@ -131,7 +130,6 @@ export function LojistaOfertasTab({
         </div>
       </div>
 
-      {/* Barra de Filtros de Ofertas */}
       <div className="card lojista-card lojista-ofertas-filterbar">
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           {[
@@ -181,7 +179,6 @@ export function LojistaOfertasTab({
         </div>
       </div>
 
-      {/* Grid de 3 Colunas com Cards Visuais */}
       {ofertasAtivasList.length === 0 ? (
         <div className="card lojista-card" style={{ padding: 48, textAlign: 'center' }}>
           <Tag size={32} color="var(--text-muted)" style={{ marginBottom: 10 }} />

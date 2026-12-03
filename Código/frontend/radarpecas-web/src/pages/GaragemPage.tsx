@@ -35,14 +35,12 @@ export function GaragemPage() {
   const [actionError, setActionError] = useState('');
   const [deletingMoto, setDeletingMoto] = useState(false);
 
-  // Peças recomendadas
   const [availableCategories, setAvailableCategories] = useState<string[]>(['Todas']);
   const [recommendedCategory, setRecommendedCategory] = useState('Todas');
   const [recommendedParts, setRecommendedParts] = useState<OfertaBuscaItem[]>([]);
   const [loadingParts, setLoadingParts] = useState(false);
   const [totalCountParts, setTotalCountParts] = useState(0);
 
-  // Estados para edição rápida (modal / inline)
   const [editingMoto, setEditingMoto] = useState<GaragemItem | null>(null);
   const [editAno, setEditAno] = useState<number | ''>('');
   const [editApelido, setEditApelido] = useState('');
@@ -120,7 +118,6 @@ export function GaragemPage() {
     return () => controller.abort();
   }, [activeMotoId, activeModeloMotoId, activeAnoFabricacao]);
 
-  // Carregar peças recomendadas para a moto ativa
   useEffect(() => {
     if (!activeMoto) {
       setRecommendedParts([]);
@@ -225,7 +222,6 @@ export function GaragemPage() {
 
   return (
     <section>
-      {/* Topo da página */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 16, marginBottom: 24 }}>
         <div>
           <h1 style={{ fontSize: '1.9rem', marginBottom: 4 }}>Minha Garagem Virtual</h1>
@@ -250,10 +246,8 @@ export function GaragemPage() {
         <EmptyState text="Sua garagem está vazia! Cadastre sua primeira moto clicando no botão acima para desbloquear compatibilidade instantânea." />
       )}
 
-      {/* Grid Master-Detail 2 Colunas */}
       {!loading && !error && motos.length > 0 && (
         <div className="garage-grid">
-          {/* COLUNA ESQUERDA: LISTA "MINHAS MOTOS" */}
           <div>
             <div style={{ borderBottom: '2px solid var(--border)', paddingBottom: 6, marginBottom: 16 }}>
               <h2 style={{ fontSize: '1.1rem', margin: 0 }}>Minhas Motos</h2>
@@ -269,11 +263,9 @@ export function GaragemPage() {
                   style={{ '--stagger-index': Math.min(index, 8) } as CSSProperties}
                   onClick={() => handleSelectActive(moto)}
                 >
-                  {/* Foto da Moto */}
                   <div className="moto-card-img-wrap">
                     <SmartImage src={moto.fotoMotoUrl} alt={moto.modelo} width={320} height={150} />
 
-                    {/* Badge "Ativa" no topo direito */}
                     {isActive && (
                       <div className="badge-photo-topright">
                         <span className="badge-active-moto">Ativa</span>
@@ -281,7 +273,6 @@ export function GaragemPage() {
                     )}
                   </div>
 
-                  {/* Informações da moto */}
                   <div className="moto-card-content">
                     <h3 style={{ fontSize: '1.05rem', margin: '0 0 4px' }}>
                       {moto.marca} {moto.modelo}
@@ -295,7 +286,6 @@ export function GaragemPage() {
                       </p>
                     )}
 
-                    {/* Divisor e Ações Editar / Excluir */}
                     <div
                       style={{
                         borderTop: '1px solid var(--border)',
@@ -355,7 +345,6 @@ export function GaragemPage() {
             })}
           </div>
 
-          {/* COLUNA DIREITA: PEÇAS RECOMENDADAS */}
           <div className="recommended-parts-panel">
             {activeMoto ? (
               <>
@@ -381,7 +370,6 @@ export function GaragemPage() {
                   </span>
                 </div>
 
-                {/* Filtros em Pílulas */}
                 <div
                   role="group"
                   aria-label="Filtrar peças recomendadas por categoria"
@@ -425,7 +413,6 @@ export function GaragemPage() {
                   />
                 )}
 
-                {/* Grade 2x2 de Peças */}
                 {!loadingParts && recommendedParts.length > 0 && (
                   <div className="recommended-grid">
                     {recommendedParts.map((item, index) => (
@@ -472,7 +459,6 @@ export function GaragemPage() {
                   </div>
                 )}
 
-                {/* Link final para ver todas */}
                 <div style={{ textAlign: 'center', marginTop: 20 }}>
                   <Link
                     to={`/busca?modeloMotoId=${activeMoto.modeloMotoId}&anoFabricacao=${activeMoto.anoFabricacao}${
@@ -498,7 +484,6 @@ export function GaragemPage() {
         </div>
       )}
 
-      {/* Modal de Edição Rápida */}
       {editingMoto && (
         <div
           className="modal-backdrop"

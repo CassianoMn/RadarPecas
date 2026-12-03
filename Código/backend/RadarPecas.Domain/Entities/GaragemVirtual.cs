@@ -9,7 +9,6 @@ public class GaragemVirtual
     public string? Apelido { get; set; }
     public string? FotoMotoUrl { get; set; }
 
-    // Relacionamentos
     public virtual Usuario? Usuario { get; set; }
     public virtual ModeloMoto? ModeloMoto { get; set; }
 }

@@ -4,7 +4,6 @@ namespace RadarPecas.Application.DTOs.Auth;
 
 public class RegisterLojistaRequest
 {
-    // Dados do Usuário Lojista
     [StringLength(100)]
     public string Nome { get; set; } = string.Empty;
 
@@ -17,7 +16,6 @@ public class RegisterLojistaRequest
     [MinLength(8, ErrorMessage = "A senha deve ter no mínimo 8 caracteres.")]
     public string Senha { get; set; } = string.Empty;
 
-    // Dados da Loja
     [Required(ErrorMessage = "O nome fantasia da loja é obrigatório.")]
     [StringLength(150, MinimumLength = 2, ErrorMessage = "O nome da loja deve ter entre 2 e 150 caracteres.")]
     public string NomeFantasia { get; set; } = string.Empty;
