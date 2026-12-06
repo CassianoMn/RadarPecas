@@ -26,15 +26,15 @@ public class LojaService : ILojaService
         _geocodingService = geocodingService;
     }
 
-    public async Task<ApiResponse<List<LojaResponse>>> ListarLojasAsync(decimal? userLat = null, decimal? userLon = null, decimal? raioKm = null, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<List<LojaResponse>>> ListarLojasAsync(
+        decimal? userLat = null,
+        decimal? userLon = null,
+        decimal? raioKm = null,
+        CancellationToken cancellationToken = default)
     {
         var ordenacao = (userLat.HasValue && userLon.HasValue) ? "proximas" : "nome";
-        var query = ConstruirConsultaLojas(userLat, userLon, raioKm, ordenacao);
-
-        var rows = await query.ToListAsync(cancellationToken);
-        var result = rows.Select(MapearLojaResponse).ToList();
-
-        return ApiResponse<List<LojaResponse>>.Ok(result);
+        var rows = await ConstruirConsultaLojas(userLat, userLon, raioKm, ordenacao).ToListAsync(cancellationToken);
+        return ApiResponse<List<LojaResponse>>.Ok(rows.Select(MapearRow).ToList());
     }
 
     public async Task<ApiResponse<PagedResult<LojaResponse>>> ListarLojasPaginadoAsync(
@@ -46,39 +46,25 @@ public class LojaService : ILojaService
         int pageSize = 12,
         CancellationToken cancellationToken = default)
     {
-        if (page < 1) page = 1;
-        if (pageSize < 1) pageSize = 12;
-        if (pageSize > 100) pageSize = 100;
+        (page, pageSize) = DomainHelpers.NormalizarPaginacao(page, pageSize, 12);
 
         var query = ConstruirConsultaLojas(userLat, userLon, raioKm, ordenacao);
-
         var totalCount = await query.CountAsync(cancellationToken);
+        if (totalCount == 0)
+            return ApiResponse<PagedResult<LojaResponse>>.Ok(new PagedResult<LojaResponse>([], 0, page, pageSize));
+
         var rows = await query
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync(cancellationToken);
 
-        var items = rows.Select(MapearLojaResponse).ToList();
-        var paged = new PagedResult<LojaResponse>(items, totalCount, page, pageSize);
-
-        return ApiResponse<PagedResult<LojaResponse>>.Ok(paged);
+        return ApiResponse<PagedResult<LojaResponse>>.Ok(
+            new PagedResult<LojaResponse>(rows.Select(MapearRow).ToList(), totalCount, page, pageSize));
     }
 
     private sealed class LojaProjetadaRow
     {
-        public Guid Id { get; init; }
-        public Guid UsuarioId { get; init; }
-        public string NomeFantasia { get; init; } = string.Empty;
-        public string? Cnpj { get; init; }
-        public string EnderecoCompleto { get; init; } = string.Empty;
-        public decimal Latitude { get; init; }
-        public decimal Longitude { get; init; }
-        public string? TelefoneContato { get; init; }
-        public string? EmailContato { get; init; }
-        public string? HorariosFuncionamento { get; init; }
-        public string? FotoPerfilUrl { get; init; }
-        public string[]? GaleriaFotosUrls { get; init; }
-        public bool Ativa { get; init; }
+        public Loja Loja { get; init; } = null!;
         public int TotalAvaliacoes { get; init; }
         public double MediaAvaliacao { get; init; }
         public double? DistanciaDouble { get; init; }
@@ -90,45 +76,32 @@ public class LojaService : ILojaService
         decimal? raioKm,
         string? ordenacao)
     {
-        var query = _context.Lojas
-            .AsNoTracking()
-            .Where(l => l.Ativa);
+        var query = _context.Lojas.AsNoTracking().Where(l => l.Ativa);
 
-        bool hasUserCoords = userLat.HasValue && userLon.HasValue;
-        if (hasUserCoords && raioKm.HasValue && raioKm.Value > 0)
+        var hasUserCoords = userLat.HasValue && userLon.HasValue
+            && userLat.Value is >= -90m and <= 90m
+            && userLon.Value is >= -180m and <= 180m;
+
+        var temRaio = hasUserCoords && raioKm.HasValue && raioKm.Value > 0;
+        if (temRaio)
         {
             var (minLat, maxLat, minLon, maxLon) = _geolocationService.CalcularBoundingBox(
-                userLat!.Value,
-                userLon!.Value,
-                raioKm.Value);
-
+                userLat!.Value, userLon!.Value, raioKm!.Value);
             query = query.Where(l =>
                 l.Latitude >= minLat && l.Latitude <= maxLat &&
                 l.Longitude >= minLon && l.Longitude <= maxLon);
         }
 
         const double degToRad = Math.PI / 180.0;
-        double uLatRad = hasUserCoords ? (double)userLat!.Value * degToRad : 0.0;
-        double uLonRad = hasUserCoords ? (double)userLon!.Value * degToRad : 0.0;
-        double cosULat = hasUserCoords ? Math.Cos(uLatRad) : 1.0;
+        var uLatRad = hasUserCoords ? (double)userLat!.Value * degToRad : 0.0;
+        var uLonRad = hasUserCoords ? (double)userLon!.Value * degToRad : 0.0;
+        var cosULat = hasUserCoords ? Math.Cos(uLatRad) : 1.0;
 
         var projetada = query.Select(l => new LojaProjetadaRow
         {
-            Id = l.Id,
-            UsuarioId = l.UsuarioId,
-            NomeFantasia = l.NomeFantasia,
-            Cnpj = l.Cnpj,
-            EnderecoCompleto = l.EnderecoCompleto,
-            Latitude = l.Latitude,
-            Longitude = l.Longitude,
-            TelefoneContato = l.TelefoneContato,
-            EmailContato = l.EmailContato,
-            HorariosFuncionamento = l.HorariosFuncionamento,
-            FotoPerfilUrl = l.FotoPerfilUrl,
-            GaleriaFotosUrls = l.GaleriaFotosUrls,
-            Ativa = l.Ativa,
+            Loja = l,
             TotalAvaliacoes = l.Avaliacoes.Count(),
-            MediaAvaliacao = l.Avaliacoes.Any() ? l.Avaliacoes.Average(a => (double)a.Nota) : 5.0,
+            MediaAvaliacao = l.Avaliacoes.Average(a => (double?)a.Nota) ?? 5.0,
             DistanciaDouble = hasUserCoords
                 ? 2.0 * 6371.0 * Math.Asin(Math.Min(1.0, Math.Sqrt(
                     Math.Pow(Math.Sin(((double)l.Latitude * degToRad - uLatRad) / 2.0), 2.0) +
@@ -137,9 +110,9 @@ public class LojaService : ILojaService
                 : (double?)null
         });
 
-        if (hasUserCoords && raioKm.HasValue && raioKm.Value > 0)
+        if (temRaio)
         {
-            double raioMax = (double)raioKm.Value;
+            var raioMax = (double)raioKm!.Value;
             projetada = projetada.Where(x => x.DistanciaDouble <= raioMax);
         }
 
@@ -149,35 +122,26 @@ public class LojaService : ILojaService
             "melhor_avaliacao" or "avaliacao" => projetada
                 .OrderByDescending(x => x.MediaAvaliacao)
                 .ThenBy(x => x.DistanciaDouble ?? double.MaxValue)
-                .ThenBy(x => x.NomeFantasia),
-            "nome" => projetada.OrderBy(x => x.NomeFantasia),
+                .ThenBy(x => x.Loja.NomeFantasia)
+                .ThenBy(x => x.Loja.Id),
+            "nome" => projetada.OrderBy(x => x.Loja.NomeFantasia).ThenBy(x => x.Loja.Id),
             _ => hasUserCoords
-                ? projetada.OrderBy(x => x.DistanciaDouble ?? double.MaxValue).ThenBy(x => x.NomeFantasia)
-                : projetada.OrderBy(x => x.NomeFantasia)
+                ? projetada.OrderBy(x => x.DistanciaDouble ?? double.MaxValue).ThenBy(x => x.Loja.NomeFantasia).ThenBy(x => x.Loja.Id)
+                : projetada.OrderBy(x => x.Loja.NomeFantasia).ThenBy(x => x.Loja.Id)
         };
     }
 
-    private static LojaResponse MapearLojaResponse(LojaProjetadaRow row) => new()
-    {
-        Id = row.Id,
-        UsuarioId = row.UsuarioId,
-        NomeFantasia = row.NomeFantasia,
-        Cnpj = row.Cnpj,
-        EnderecoCompleto = row.EnderecoCompleto,
-        Latitude = row.Latitude,
-        Longitude = row.Longitude,
-        TelefoneContato = row.TelefoneContato,
-        EmailContato = row.EmailContato,
-        HorariosFuncionamento = row.HorariosFuncionamento,
-        FotoPerfilUrl = row.FotoPerfilUrl,
-        GaleriaFotosUrls = row.GaleriaFotosUrls,
-        Ativa = row.Ativa,
-        MediaAvaliacao = Math.Round(row.MediaAvaliacao, 1),
-        TotalAvaliacoes = row.TotalAvaliacoes,
-        DistanciaKm = row.DistanciaDouble.HasValue ? Math.Round((decimal)row.DistanciaDouble.Value, 2) : null
-    };
+    private static LojaResponse MapearRow(LojaProjetadaRow row) => DomainHelpers.MapearLoja(
+        row.Loja,
+        row.MediaAvaliacao,
+        row.TotalAvaliacoes,
+        row.DistanciaDouble.HasValue ? Math.Round((decimal)row.DistanciaDouble.Value, 2) : null);
 
-    public Task<ApiResponse<LojaResponse>> ObterLojaPorIdAsync(Guid id, decimal? userLat = null, decimal? userLon = null, CancellationToken cancellationToken = default) =>
+    public Task<ApiResponse<LojaResponse>> ObterLojaPorIdAsync(
+        Guid id,
+        decimal? userLat = null,
+        decimal? userLon = null,
+        CancellationToken cancellationToken = default) =>
         ObterLojaResponsePorIdAsync(id, userLat, userLon, incluirInativas: false, cancellationToken);
 
     private async Task<ApiResponse<LojaResponse>> ObterLojaResponsePorIdAsync(
@@ -187,190 +151,87 @@ public class LojaService : ILojaService
         bool incluirInativas,
         CancellationToken cancellationToken)
     {
-        var l = await _context.Lojas
+        var row = await _context.Lojas
             .AsNoTracking()
             .Where(x => x.Id == id && (incluirInativas || x.Ativa))
             .Select(x => new
             {
-                x.Id,
-                x.UsuarioId,
-                x.NomeFantasia,
-                x.Cnpj,
-                x.EnderecoCompleto,
-                x.Latitude,
-                x.Longitude,
-                x.TelefoneContato,
-                x.EmailContato,
-                x.HorariosFuncionamento,
-                x.FotoPerfilUrl,
-                x.GaleriaFotosUrls,
-                x.Ativa,
+                Loja = x,
                 TotalAvaliacoes = x.Avaliacoes.Count(),
-                MediaAvaliacao = x.Avaliacoes.Any() ? x.Avaliacoes.Average(a => (double)a.Nota) : 5.0
+                MediaAvaliacao = x.Avaliacoes.Average(a => (double?)a.Nota) ?? 5.0
             })
             .FirstOrDefaultAsync(cancellationToken);
 
-        if (l == null)
-        {
-            return ApiResponse<LojaResponse>.Fail("Loja não encontrada.");
-        }
+        if (row == null) return ApiResponse<LojaResponse>.Fail("Loja não encontrada.");
 
         decimal? distancia = null;
-        if (userLat.HasValue && userLon.HasValue)
-        {
-            distancia = _geolocationService.CalcularDistanciaKm(userLat.Value, userLon.Value, l.Latitude, l.Longitude);
-        }
+        if (userLat.HasValue && userLon.HasValue && userLat.Value is >= -90m and <= 90m && userLon.Value is >= -180m and <= 180m)
+            distancia = _geolocationService.CalcularDistanciaKm(userLat.Value, userLon.Value, row.Loja.Latitude, row.Loja.Longitude);
 
-        var response = new LojaResponse
-        {
-            Id = l.Id,
-            UsuarioId = l.UsuarioId,
-            NomeFantasia = l.NomeFantasia,
-            Cnpj = l.Cnpj,
-            EnderecoCompleto = l.EnderecoCompleto,
-            Latitude = l.Latitude,
-            Longitude = l.Longitude,
-            TelefoneContato = l.TelefoneContato,
-            EmailContato = l.EmailContato,
-            HorariosFuncionamento = l.HorariosFuncionamento,
-            FotoPerfilUrl = l.FotoPerfilUrl,
-            GaleriaFotosUrls = l.GaleriaFotosUrls,
-            Ativa = l.Ativa,
-            MediaAvaliacao = Math.Round(l.MediaAvaliacao, 1),
-            TotalAvaliacoes = l.TotalAvaliacoes,
-            DistanciaKm = distancia
-        };
-
-        return ApiResponse<LojaResponse>.Ok(response);
+        return ApiResponse<LojaResponse>.Ok(DomainHelpers.MapearLoja(row.Loja, row.MediaAvaliacao, row.TotalAvaliacoes, distancia));
     }
 
     public async Task<ApiResponse<LojaResponse>> ObterLojaPorUsuarioIdAsync(Guid usuarioId, CancellationToken cancellationToken = default)
     {
-        var l = await _context.Lojas
+        var row = await _context.Lojas
             .AsNoTracking()
             .Where(x => x.UsuarioId == usuarioId)
             .OrderByDescending(x => x.Ativa)
+            .ThenBy(x => x.Id)
             .Select(x => new
             {
-                x.Id,
-                x.UsuarioId,
-                x.NomeFantasia,
-                x.Cnpj,
-                x.EnderecoCompleto,
-                x.Latitude,
-                x.Longitude,
-                x.TelefoneContato,
-                x.EmailContato,
-                x.HorariosFuncionamento,
-                x.FotoPerfilUrl,
-                x.GaleriaFotosUrls,
-                x.Ativa,
+                Loja = x,
                 TotalAvaliacoes = x.Avaliacoes.Count(),
-                MediaAvaliacao = x.Avaliacoes.Any() ? x.Avaliacoes.Average(a => (double)a.Nota) : 5.0
+                MediaAvaliacao = x.Avaliacoes.Average(a => (double?)a.Nota) ?? 5.0
             })
             .FirstOrDefaultAsync(cancellationToken);
 
-        if (l == null)
-        {
-            return ApiResponse<LojaResponse>.Fail("Nenhuma loja vinculada a este usuário.");
-        }
-
-        var response = new LojaResponse
-        {
-            Id = l.Id,
-            UsuarioId = l.UsuarioId,
-            NomeFantasia = l.NomeFantasia,
-            Cnpj = l.Cnpj,
-            EnderecoCompleto = l.EnderecoCompleto,
-            Latitude = l.Latitude,
-            Longitude = l.Longitude,
-            TelefoneContato = l.TelefoneContato,
-            EmailContato = l.EmailContato,
-            HorariosFuncionamento = l.HorariosFuncionamento,
-            FotoPerfilUrl = l.FotoPerfilUrl,
-            GaleriaFotosUrls = l.GaleriaFotosUrls,
-            Ativa = l.Ativa,
-            MediaAvaliacao = Math.Round(l.MediaAvaliacao, 1),
-            TotalAvaliacoes = l.TotalAvaliacoes
-        };
-
-        return ApiResponse<LojaResponse>.Ok(response);
+        return row == null
+            ? ApiResponse<LojaResponse>.Fail("Nenhuma loja vinculada a este usuário.")
+            : ApiResponse<LojaResponse>.Ok(DomainHelpers.MapearLoja(row.Loja, row.MediaAvaliacao, row.TotalAvaliacoes));
     }
 
     public async Task<ApiResponse<LojaResponse>> CriarLojaAsync(Guid usuarioId, CreateLojaRequest request, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(request.NomeFantasia) || string.IsNullOrWhiteSpace(request.EnderecoCompleto))
-        {
-            return ApiResponse<LojaResponse>.Fail("Nome fantasia e endereço completo são obrigatórios.");
-        }
+        var erroComum = ValidarCamposComunsLoja(
+            request.NomeFantasia, request.EnderecoCompleto, request.EmailContato,
+            request.FotoPerfilUrl, request.GaleriaFotosUrls, out var galeriaNormalizada);
+        if (erroComum != null) return ApiResponse<LojaResponse>.Fail(erroComum);
 
-        if (!string.IsNullOrWhiteSpace(request.EmailContato) && !SegurancaValidacao.EmailValido(request.EmailContato))
+        var cnpjNormalizado = DomainHelpers.NullIfWhiteSpace(request.Cnpj);
+        if (cnpjNormalizado != null)
         {
-            return ApiResponse<LojaResponse>.Fail("Informe um e-mail de contato válido.");
-        }
-
-        if (!SegurancaValidacao.FotoUrlValida(request.FotoPerfilUrl))
-        {
-            return ApiResponse<LojaResponse>.Fail("A foto de perfil informada é inválida. Utilize PNG, JPG, WEBP ou uma URL HTTP(S) válida.");
-        }
-
-        var erroFotos = ValidarFotosLoja(request.GaleriaFotosUrls, out var galeriaNormalizada);
-        if (!string.IsNullOrEmpty(erroFotos))
-        {
-            return ApiResponse<LojaResponse>.Fail(erroFotos);
-        }
-
-        if (!string.IsNullOrWhiteSpace(request.Cnpj))
-        {
-            if (!SegurancaValidacao.CnpjValido(request.Cnpj))
-            {
+            if (!SegurancaValidacao.CnpjValido(cnpjNormalizado))
                 return ApiResponse<LojaResponse>.Fail("CNPJ inválido. Verifique os dígitos informados.");
-            }
-
-            var cnpjExiste = await _context.Lojas.AnyAsync(l => l.Cnpj == request.Cnpj.Trim(), cancellationToken);
-            if (cnpjExiste)
-            {
+            if (await DomainHelpers.CnpjJaCadastradoAsync(_context, cnpjNormalizado, null, cancellationToken))
                 return ApiResponse<LojaResponse>.Fail("Já existe uma loja cadastrada com este CNPJ.");
-            }
         }
 
-        decimal lat = request.Latitude ?? 0m;
-        decimal lon = request.Longitude ?? 0m;
-
+        var lat = request.Latitude ?? 0m;
+        var lon = request.Longitude ?? 0m;
         if (!SegurancaValidacao.CoordenadasValidas(lat, lon))
         {
             var coords = await _geocodingService.GeocodeAddressAsync(request.EnderecoCompleto, cancellationToken);
-            if (coords.HasValue && SegurancaValidacao.CoordenadasValidas(coords.Value.Latitude, coords.Value.Longitude))
-            {
-                lat = coords.Value.Latitude;
-                lon = coords.Value.Longitude;
-            }
-            else
+            if (!coords.HasValue || !SegurancaValidacao.CoordenadasValidas(coords.Value.Latitude, coords.Value.Longitude))
             {
                 return ApiResponse<LojaResponse>.Fail(
                     "Não foi possível localizar as coordenadas do endereço informado. Informe rua, número, cidade e UF completos.");
             }
+            (lat, lon) = coords.Value;
         }
-
-        var rawHorarios = string.IsNullOrWhiteSpace(request.HorariosFuncionamento)
-            ? "Segunda a Sexta: 08:00 às 18:00 | Sábado: 08:00 às 13:00 | Domingo: Fechado"
-            : request.HorariosFuncionamento.Trim();
-        var horariosJson = rawHorarios.StartsWith("{") || rawHorarios.StartsWith("[") || rawHorarios.StartsWith("\"")
-            ? rawHorarios
-            : System.Text.Json.JsonSerializer.Serialize(rawHorarios);
 
         var loja = new Loja
         {
             UsuarioId = usuarioId,
             NomeFantasia = request.NomeFantasia.Trim(),
-            Cnpj = request.Cnpj?.Trim(),
+            Cnpj = cnpjNormalizado,
             EnderecoCompleto = request.EnderecoCompleto.Trim(),
             Latitude = lat,
             Longitude = lon,
-            TelefoneContato = request.TelefoneContato?.Trim(),
-            EmailContato = request.EmailContato?.Trim(),
-            HorariosFuncionamento = horariosJson,
-            FotoPerfilUrl = string.IsNullOrWhiteSpace(request.FotoPerfilUrl) ? null : request.FotoPerfilUrl.Trim(),
+            TelefoneContato = DomainHelpers.NullIfWhiteSpace(request.TelefoneContato),
+            EmailContato = DomainHelpers.NullIfWhiteSpace(request.EmailContato),
+            HorariosFuncionamento = DomainHelpers.NormalizarHorariosJson(request.HorariosFuncionamento),
+            FotoPerfilUrl = DomainHelpers.NullIfWhiteSpace(request.FotoPerfilUrl),
             GaleriaFotosUrls = galeriaNormalizada,
             Ativa = true
         };
@@ -383,195 +244,99 @@ public class LojaService : ILojaService
 
     public async Task<ApiResponse<LojaResponse>> AtualizarLojaAsync(Guid id, UpdateLojaRequest request, Guid usuarioId, CancellationToken cancellationToken = default)
     {
-        var loja = await _context.Lojas.FirstOrDefaultAsync(l => l.Id == id, cancellationToken);
-        if (loja == null)
-        {
-            return ApiResponse<LojaResponse>.Fail("Loja não encontrada.");
-        }
+        var (loja, erroPosse) = await ObterLojaDoUsuarioAsync(id, usuarioId, cancellationToken);
+        if (erroPosse != null) return ApiResponse<LojaResponse>.Fail(erroPosse);
 
-        if (loja.UsuarioId != usuarioId)
-        {
-            return ApiResponse<LojaResponse>.Fail("Acesso negado: esta loja pertence a outro lojista.");
-        }
+        var erroComum = ValidarCamposComunsLoja(
+            request.NomeFantasia, request.EnderecoCompleto, request.EmailContato,
+            request.FotoPerfilUrl, request.GaleriaFotosUrls, out var galeriaNormalizada);
+        if (erroComum != null) return ApiResponse<LojaResponse>.Fail(erroComum);
 
-        if (string.IsNullOrWhiteSpace(request.NomeFantasia) || string.IsNullOrWhiteSpace(request.EnderecoCompleto))
+        var cnpjNormalizado = DomainHelpers.NullIfWhiteSpace(request.Cnpj);
+        if (cnpjNormalizado != null && cnpjNormalizado != loja!.Cnpj)
         {
-            return ApiResponse<LojaResponse>.Fail("Nome fantasia e endereço completo são obrigatórios.");
-        }
-
-        if (!string.IsNullOrWhiteSpace(request.EmailContato) && !SegurancaValidacao.EmailValido(request.EmailContato))
-        {
-            return ApiResponse<LojaResponse>.Fail("Informe um e-mail de contato válido.");
-        }
-
-        if (!SegurancaValidacao.FotoUrlValida(request.FotoPerfilUrl))
-        {
-            return ApiResponse<LojaResponse>.Fail("A foto de perfil informada é inválida. Utilize PNG, JPG, WEBP ou uma URL HTTP(S) válida.");
-        }
-
-        var erroFotos = ValidarFotosLoja(request.GaleriaFotosUrls, out var galeriaNormalizada);
-        if (!string.IsNullOrEmpty(erroFotos))
-        {
-            return ApiResponse<LojaResponse>.Fail(erroFotos);
-        }
-
-        if (!string.IsNullOrWhiteSpace(request.Cnpj) && request.Cnpj.Trim() != loja.Cnpj)
-        {
-            if (!SegurancaValidacao.CnpjValido(request.Cnpj))
-            {
+            if (!SegurancaValidacao.CnpjValido(cnpjNormalizado))
                 return ApiResponse<LojaResponse>.Fail("CNPJ inválido. Verifique os dígitos informados.");
-            }
-
-            var cnpjExiste = await _context.Lojas.AnyAsync(l => l.Cnpj == request.Cnpj.Trim() && l.Id != id, cancellationToken);
-            if (cnpjExiste)
-            {
+            if (await DomainHelpers.CnpjJaCadastradoAsync(_context, cnpjNormalizado, id, cancellationToken))
                 return ApiResponse<LojaResponse>.Fail("Já existe uma outra loja com este CNPJ.");
-            }
         }
 
-        // Se o endereço mudou e coordenadas não foram informadas, geocodifica novamente
-        if (request.EnderecoCompleto.Trim() != loja.EnderecoCompleto && (!request.Latitude.HasValue || !request.Longitude.HasValue))
+        var enderecoNovo = request.EnderecoCompleto.Trim();
+        var semCoordsValidasNoRequest = !request.Latitude.HasValue || !request.Longitude.HasValue
+            || (request.Latitude.Value == 0m && request.Longitude.Value == 0m);
+
+        if (enderecoNovo != loja!.EnderecoCompleto && semCoordsValidasNoRequest)
         {
-            var coords = await _geocodingService.GeocodeAddressAsync(request.EnderecoCompleto, cancellationToken);
-            if (coords.HasValue && SegurancaValidacao.CoordenadasValidas(coords.Value.Latitude, coords.Value.Longitude))
-            {
-                loja.Latitude = coords.Value.Latitude;
-                loja.Longitude = coords.Value.Longitude;
-            }
-            else
+            var coords = await _geocodingService.GeocodeAddressAsync(enderecoNovo, cancellationToken);
+            if (!coords.HasValue || !SegurancaValidacao.CoordenadasValidas(coords.Value.Latitude, coords.Value.Longitude))
             {
                 return ApiResponse<LojaResponse>.Fail(
                     "Não foi possível localizar as coordenadas do novo endereço. Informe rua, número, cidade e UF completos.");
             }
+            loja.Latitude = coords.Value.Latitude;
+            loja.Longitude = coords.Value.Longitude;
         }
         else if (request.Latitude.HasValue || request.Longitude.HasValue)
         {
             var newLat = request.Latitude ?? loja.Latitude;
             var newLon = request.Longitude ?? loja.Longitude;
             if (!SegurancaValidacao.CoordenadasValidas(newLat, newLon))
-            {
                 return ApiResponse<LojaResponse>.Fail("Coordenadas geográficas inválidas.");
-            }
             loja.Latitude = newLat;
             loja.Longitude = newLon;
         }
 
         loja.NomeFantasia = request.NomeFantasia.Trim();
-        loja.Cnpj = request.Cnpj?.Trim();
-        loja.EnderecoCompleto = request.EnderecoCompleto.Trim();
-        loja.TelefoneContato = request.TelefoneContato?.Trim();
-        loja.EmailContato = request.EmailContato?.Trim();
+        loja.Cnpj = cnpjNormalizado;
+        loja.EnderecoCompleto = enderecoNovo;
+        loja.TelefoneContato = DomainHelpers.NullIfWhiteSpace(request.TelefoneContato);
+        loja.EmailContato = DomainHelpers.NullIfWhiteSpace(request.EmailContato);
         if (!string.IsNullOrWhiteSpace(request.HorariosFuncionamento))
-        {
-            var rawH = request.HorariosFuncionamento.Trim();
-            loja.HorariosFuncionamento = rawH.StartsWith("{") || rawH.StartsWith("[") || rawH.StartsWith("\"")
-                ? rawH
-                : System.Text.Json.JsonSerializer.Serialize(rawH);
-        }
-        loja.FotoPerfilUrl = string.IsNullOrWhiteSpace(request.FotoPerfilUrl) ? null : request.FotoPerfilUrl.Trim();
+            loja.HorariosFuncionamento = DomainHelpers.NormalizarHorariosJson(request.HorariosFuncionamento, usarPadraoQuandoVazio: false);
+        loja.FotoPerfilUrl = DomainHelpers.NullIfWhiteSpace(request.FotoPerfilUrl);
         loja.GaleriaFotosUrls = galeriaNormalizada;
         if (request.Ativa.HasValue) loja.Ativa = request.Ativa.Value;
 
         await _context.SaveChangesAsync(cancellationToken);
-
         return await ObterLojaResponsePorIdAsync(loja.Id, null, null, incluirInativas: true, cancellationToken);
     }
 
-    public async Task<ApiResponse<LojaResponse>> DesativarLojaAsync(Guid id, Guid usuarioId, CancellationToken cancellationToken = default)
+    public Task<ApiResponse<LojaResponse>> DesativarLojaAsync(Guid id, Guid usuarioId, CancellationToken cancellationToken = default) =>
+        AlterarStatusLojaAsync(id, usuarioId, ativa: false, "Loja desativada com sucesso. Ela não será mais exibida nas buscas públicas.", cancellationToken);
+
+    public Task<ApiResponse<LojaResponse>> ReativarLojaAsync(Guid id, Guid usuarioId, CancellationToken cancellationToken = default) =>
+        AlterarStatusLojaAsync(id, usuarioId, ativa: true, "Loja reativada com sucesso.", cancellationToken);
+
+    private async Task<ApiResponse<LojaResponse>> AlterarStatusLojaAsync(
+        Guid id,
+        Guid usuarioId,
+        bool ativa,
+        string mensagemSucesso,
+        CancellationToken cancellationToken)
     {
-        var loja = await _context.Lojas.FirstOrDefaultAsync(l => l.Id == id, cancellationToken);
-        if (loja == null)
-        {
-            return ApiResponse<LojaResponse>.Fail("Loja não encontrada.");
-        }
+        var (loja, erroPosse) = await ObterLojaDoUsuarioAsync(id, usuarioId, cancellationToken);
+        if (erroPosse != null) return ApiResponse<LojaResponse>.Fail(erroPosse);
 
-        if (loja.UsuarioId != usuarioId)
-        {
-            return ApiResponse<LojaResponse>.Fail("Acesso negado: esta loja pertence a outro lojista.");
-        }
-
-        loja.Ativa = false;
+        loja!.Ativa = ativa;
         await _context.SaveChangesAsync(cancellationToken);
 
         var atualizado = await ObterLojaResponsePorIdAsync(loja.Id, null, null, incluirInativas: true, cancellationToken);
-        if (!atualizado.Success || atualizado.Data == null)
-        {
-            return atualizado;
-        }
-
-        return ApiResponse<LojaResponse>.Ok(atualizado.Data, "Loja desativada com sucesso. Ela não será mais exibida nas buscas públicas.");
-    }
-
-    public async Task<ApiResponse<LojaResponse>> ReativarLojaAsync(Guid id, Guid usuarioId, CancellationToken cancellationToken = default)
-    {
-        var loja = await _context.Lojas.FirstOrDefaultAsync(l => l.Id == id, cancellationToken);
-        if (loja == null)
-        {
-            return ApiResponse<LojaResponse>.Fail("Loja não encontrada.");
-        }
-
-        if (loja.UsuarioId != usuarioId)
-        {
-            return ApiResponse<LojaResponse>.Fail("Acesso negado: esta loja pertence a outro lojista.");
-        }
-
-        loja.Ativa = true;
-        await _context.SaveChangesAsync(cancellationToken);
-
-        var atualizado = await ObterLojaResponsePorIdAsync(loja.Id, null, null, incluirInativas: true, cancellationToken);
-        if (!atualizado.Success || atualizado.Data == null)
-        {
-            return atualizado;
-        }
-
-        return ApiResponse<LojaResponse>.Ok(atualizado.Data, "Loja reativada com sucesso.");
+        return atualizado.Success && atualizado.Data != null
+            ? ApiResponse<LojaResponse>.Ok(atualizado.Data, mensagemSucesso)
+            : atualizado;
     }
 
     public async Task<ApiResponse<bool>> ExcluirLojaAsync(Guid id, Guid usuarioId, CancellationToken cancellationToken = default)
     {
-        var loja = await _context.Lojas.FirstOrDefaultAsync(l => l.Id == id, cancellationToken);
-        if (loja == null)
-        {
-            return ApiResponse<bool>.Fail("Loja não encontrada.");
-        }
+        var (loja, erroPosse) = await ObterLojaDoUsuarioAsync(id, usuarioId, cancellationToken);
+        if (erroPosse != null) return ApiResponse<bool>.Fail(erroPosse);
 
-        if (loja.UsuarioId != usuarioId)
-        {
-            return ApiResponse<bool>.Fail("Acesso negado: esta loja pertence a outro lojista.");
-        }
-
-        // Remove explicitamente dependências para garantir consistência tanto no PostgreSQL quanto no InMemory.
         await _context.ExecuteInTransactionAsync(async ct =>
         {
-            var estoques = await _context.EstoqueLojas
-                .Where(e => e.LojaId == id)
-                .ToListAsync(ct);
+            if (!_context.IsRelationalDatabase)
+                await DomainHelpers.RemoverDependenciasLojasEmMemoriaAsync(_context, [id], ct);
 
-            if (estoques.Count > 0)
-            {
-                var estoqueIds = estoques.Select(e => e.Id).ToList();
-                var estatisticas = await _context.EstatisticasOferta
-                    .Where(s => estoqueIds.Contains(s.EstoqueLojaId))
-                    .ToListAsync(ct);
-
-                if (estatisticas.Count > 0)
-                {
-                    _context.EstatisticasOferta.RemoveRange(estatisticas);
-                }
-
-                _context.EstoqueLojas.RemoveRange(estoques);
-            }
-
-            var avaliacoes = await _context.AvaliacoesLoja
-                .Where(a => a.LojaId == id)
-                .ToListAsync(ct);
-
-            if (avaliacoes.Count > 0)
-            {
-                _context.AvaliacoesLoja.RemoveRange(avaliacoes);
-            }
-
-            _context.Lojas.Remove(loja);
+            _context.Lojas.Remove(loja!);
             await _context.SaveChangesAsync(ct);
         }, cancellationToken);
 
@@ -589,70 +354,21 @@ public class LojaService : ILojaService
                 l.UsuarioId,
                 l.NomeFantasia,
                 TotalAvaliacoes = l.Avaliacoes.Count(),
-                MediaAvaliacao = l.Avaliacoes.Any() ? l.Avaliacoes.Average(a => (double)a.Nota) : 5.0
+                MediaAvaliacao = l.Avaliacoes.Average(a => (double?)a.Nota) ?? 5.0
             })
             .FirstOrDefaultAsync(cancellationToken);
 
-        if (lojaInfo == null)
-        {
-            return ApiResponse<DashboardLojistaResponse>.Fail("Loja não encontrada.");
-        }
-
-        if (lojaInfo.UsuarioId != usuarioId)
-        {
-            return ApiResponse<DashboardLojistaResponse>.Fail("Acesso negado: esta loja pertence a outro lojista.");
-        }
+        if (lojaInfo == null) return ApiResponse<DashboardLojistaResponse>.Fail("Loja não encontrada.");
+        if (lojaInfo.UsuarioId != usuarioId) return ApiResponse<DashboardLojistaResponse>.Fail("Acesso negado: esta loja pertence a outro lojista.");
 
         var hoje = DateOnly.FromDateTime(DateTime.UtcNow);
         var limite24h = hoje.AddDays(-1);
+        var anoAtual = DateTime.UtcNow.Year;
 
-        var resumoEstoque = await _context.EstoqueLojas
+        // Consulta única de itens da loja com suas métricas agregadas (substitui 3 varreduras separadas em EstoqueLojas)
+        var estoqueLojaRows = await _context.EstoqueLojas
             .AsNoTracking()
             .Where(e => e.LojaId == lojaId)
-            .GroupBy(_ => 1)
-            .Select(g => new
-            {
-                TotalProdutos = g.Count(),
-                TotalEstoqueBaixo = g.Count(e => e.QuantidadeEstoque <= e.AlertaEstoqueMinimo),
-                TotalOfertasAtivas = g.Count(e =>
-                    e.EmPromocao ||
-                    (e.EmPromocao && e.PrecoPromocional.HasValue &&
-                     (!e.DataInicioPromocao.HasValue || e.DataInicioPromocao.Value <= hoje) &&
-                     (!e.DataFimPromocao.HasValue || e.DataFimPromocao.Value >= hoje)))
-            })
-            .FirstOrDefaultAsync(cancellationToken);
-
-        var totalProdutos = resumoEstoque?.TotalProdutos ?? 0;
-        var totalEstoqueBaixo = resumoEstoque?.TotalEstoqueBaixo ?? 0;
-        var totalOfertasAtivas = resumoEstoque?.TotalOfertasAtivas ?? 0;
-
-        var resumoStats = await _context.EstatisticasOferta
-            .AsNoTracking()
-            .Where(s => s.EstoqueLoja != null && s.EstoqueLoja.LojaId == lojaId)
-            .GroupBy(_ => 1)
-            .Select(g => new
-            {
-                TotalViews = g.Sum(s => s.Visualizacoes),
-                TotalCliques = g.Sum(s => s.Cliques),
-                Buscas24h = g.Where(s => s.DataRegistro >= limite24h).Sum(s => s.Visualizacoes + s.Cliques)
-            })
-            .FirstOrDefaultAsync(cancellationToken);
-
-        var totalVisualizacoes = resumoStats?.TotalViews ?? 0;
-        var totalCliques = resumoStats?.TotalCliques ?? 0;
-        var buscas24h = resumoStats?.Buscas24h ?? 0;
-        if (buscas24h == 0)
-        {
-            buscas24h = totalVisualizacoes + totalCliques;
-        }
-
-        var totalAvaliacoes = lojaInfo.TotalAvaliacoes;
-        var mediaAvaliacao = Math.Round(lojaInfo.MediaAvaliacao, 1);
-
-        var criticosRaw = await _context.EstoqueLojas
-            .AsNoTracking()
-            .Where(e => e.LojaId == lojaId && e.QuantidadeEstoque <= e.AlertaEstoqueMinimo)
-            .OrderBy(e => e.QuantidadeEstoque)
             .Select(e => new
             {
                 e.Id,
@@ -669,62 +385,85 @@ public class LojaService : ILojaService
                 e.PrecoPromocional,
                 e.DataInicioPromocao,
                 e.DataFimPromocao,
-                e.DataAtualizacao
-            })
-            .ToListAsync(cancellationToken);
-
-        var criticos = criticosRaw.Select(e =>
-        {
-            var promoAtiva = e.EmPromocao && e.PrecoPromocional.HasValue &&
-                (!e.DataInicioPromocao.HasValue || e.DataInicioPromocao.Value <= hoje) &&
-                (!e.DataFimPromocao.HasValue || e.DataFimPromocao.Value >= hoje);
-            return new EstoqueItemResponse
-            {
-                Id = e.Id,
-                LojaId = e.LojaId,
-                NomeLoja = lojaInfo.NomeFantasia,
-                PecaId = e.PecaId,
-                NomePeca = e.NomePeca,
-                CategoriaPeca = e.CategoriaPeca,
-                FotoPecaUrl = e.FotoPecaUrl,
-                Sku = e.Sku,
-                QuantidadeEstoque = e.QuantidadeEstoque,
-                AlertaEstoqueMinimo = e.AlertaEstoqueMinimo,
-                PrecoVenda = e.PrecoVenda,
-                EmPromocao = e.EmPromocao,
-                PrecoPromocional = e.PrecoPromocional,
-                PrecoEfetivo = promoAtiva ? e.PrecoPromocional!.Value : e.PrecoVenda,
-                PromocaoAtiva = promoAtiva,
-                DataAtualizacao = e.DataAtualizacao
-            };
-        }).ToList();
-
-        var maisAcessadas = await _context.EstoqueLojas
-            .AsNoTracking()
-            .Where(e => e.LojaId == lojaId)
-            .Select(e => new
-            {
-                EstoqueId = e.Id,
-                NomePeca = e.Peca != null ? e.Peca.Nome : string.Empty,
-                Preco = (e.EmPromocao && e.PrecoPromocional.HasValue &&
-                         (!e.DataInicioPromocao.HasValue || e.DataInicioPromocao.Value <= hoje) &&
-                         (!e.DataFimPromocao.HasValue || e.DataFimPromocao.Value >= hoje))
-                    ? e.PrecoPromocional!.Value
-                    : e.PrecoVenda,
+                e.DataAtualizacao,
                 Visualizacoes = e.Estatisticas.Sum(s => (int?)s.Visualizacoes) ?? 0,
                 Cliques = e.Estatisticas.Sum(s => (int?)s.Cliques) ?? 0
             })
-            .OrderByDescending(o => o.Cliques + o.Visualizacoes)
-            .Take(5)
-            .Select(o => new OfertaMaisAcessadaItem
-            {
-                EstoqueId = o.EstoqueId,
-                NomePeca = o.NomePeca,
-                Preco = o.Preco,
-                Visualizacoes = o.Visualizacoes,
-                Cliques = o.Cliques
-            })
             .ToListAsync(cancellationToken);
+
+        var resumoStats = await _context.EstatisticasOferta
+            .AsNoTracking()
+            .Where(s => s.EstoqueLoja != null && s.EstoqueLoja.LojaId == lojaId)
+            .GroupBy(_ => 1)
+            .Select(g => new
+            {
+                TotalViews = g.Sum(s => s.Visualizacoes),
+                TotalCliques = g.Sum(s => s.Cliques),
+                Buscas24h = g.Where(s => s.DataRegistro >= limite24h).Sum(s => s.Visualizacoes + s.Cliques)
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        var totalVisualizacoes = resumoStats?.TotalViews ?? 0;
+        var totalCliques = resumoStats?.TotalCliques ?? 0;
+        var buscas24h = resumoStats?.Buscas24h ?? 0;
+        if (buscas24h == 0) buscas24h = totalVisualizacoes + totalCliques;
+
+        var totalOfertasAtivas = 0;
+        var criticos = new List<EstoqueItemResponse>();
+        var estoquePorPeca = new Dictionary<int, (Guid Id, int QuantidadeEstoque, decimal PrecoEfetivo)>();
+
+        foreach (var e in estoqueLojaRows)
+        {
+            var promoAtiva = DomainHelpers.PromocaoEstaAtiva(e.EmPromocao, e.PrecoPromocional, e.DataInicioPromocao, e.DataFimPromocao, hoje);
+            var precoEfetivo = promoAtiva ? e.PrecoPromocional!.Value : e.PrecoVenda;
+            if (promoAtiva) totalOfertasAtivas++;
+
+            estoquePorPeca.TryAdd(e.PecaId, (e.Id, e.QuantidadeEstoque, precoEfetivo));
+
+            if (e.QuantidadeEstoque <= e.AlertaEstoqueMinimo)
+            {
+                criticos.Add(new EstoqueItemResponse
+                {
+                    Id = e.Id,
+                    LojaId = e.LojaId,
+                    NomeLoja = lojaInfo.NomeFantasia,
+                    PecaId = e.PecaId,
+                    NomePeca = e.NomePeca,
+                    CategoriaPeca = e.CategoriaPeca,
+                    FotoPecaUrl = e.FotoPecaUrl,
+                    Sku = e.Sku,
+                    QuantidadeEstoque = e.QuantidadeEstoque,
+                    AlertaEstoqueMinimo = e.AlertaEstoqueMinimo,
+                    PrecoVenda = e.PrecoVenda,
+                    EmPromocao = e.EmPromocao,
+                    PrecoPromocional = e.PrecoPromocional,
+                    PrecoEfetivo = precoEfetivo,
+                    PromocaoAtiva = promoAtiva,
+                    Visualizacoes = e.Visualizacoes,
+                    Cliques = e.Cliques,
+                    DataAtualizacao = e.DataAtualizacao
+                });
+            }
+        }
+        criticos.Sort((a, b) => a.QuantidadeEstoque.CompareTo(b.QuantidadeEstoque));
+
+        var maisAcessadas = estoqueLojaRows
+            .OrderByDescending(e => e.Cliques + e.Visualizacoes)
+            .ThenBy(e => e.NomePeca)
+            .Take(5)
+            .Select(e =>
+            {
+                var promoAtiva = DomainHelpers.PromocaoEstaAtiva(e.EmPromocao, e.PrecoPromocional, e.DataInicioPromocao, e.DataFimPromocao, hoje);
+                return new OfertaMaisAcessadaItem
+                {
+                    EstoqueId = e.Id,
+                    NomePeca = e.NomePeca,
+                    Preco = promoAtiva ? e.PrecoPromocional!.Value : e.PrecoVenda,
+                    Visualizacoes = e.Visualizacoes,
+                    Cliques = e.Cliques
+                };
+            })
+            .ToList();
 
         var topPecas = await _context.Pecas
             .AsNoTracking()
@@ -734,8 +473,8 @@ public class LojaService : ILojaService
                 p.Nome,
                 p.Categoria,
                 p.FotoPecaUrl,
-                ViewsGlobais = p.Estoques.SelectMany(e => e.Estatisticas).Sum(s => (int?)s.Visualizacoes) ?? 0,
-                CliquesGlobais = p.Estoques.SelectMany(e => e.Estatisticas).Sum(s => (int?)s.Cliques) ?? 0
+                ViewsGlobais = p.Estoques.Where(e => e.Loja != null && e.Loja.Ativa).SelectMany(e => e.Estatisticas).Sum(s => (int?)s.Visualizacoes) ?? 0,
+                CliquesGlobais = p.Estoques.Where(e => e.Loja != null && e.Loja.Ativa).SelectMany(e => e.Estatisticas).Sum(s => (int?)s.Cliques) ?? 0
             })
             .OrderByDescending(x => x.ViewsGlobais + x.CliquesGlobais)
             .ThenBy(x => x.Nome)
@@ -743,53 +482,27 @@ public class LojaService : ILojaService
             .ToListAsync(cancellationToken);
 
         var topPecaIds = topPecas.Select(p => p.Id).ToList();
-
         var compsPorPeca = topPecaIds.Count == 0
             ? new Dictionary<int, List<string>>()
             : (await _context.CompatibilidadesPecaMoto
                 .AsNoTracking()
                 .Where(c => topPecaIds.Contains(c.PecaId) && c.ModeloMoto != null)
-                .Select(c => new
-                {
-                    c.PecaId,
-                    Label = c.ModeloMoto!.Marca + " " + c.ModeloMoto.Modelo + " (" + c.ModeloMoto.AnoInicio + "-" + (c.ModeloMoto.AnoFim ?? 2025) + ")"
-                })
+                .Select(c => new { c.PecaId, c.ModeloMoto!.Marca, c.ModeloMoto.Modelo, c.ModeloMoto.AnoInicio, c.ModeloMoto.AnoFim })
                 .ToListAsync(cancellationToken))
                 .GroupBy(x => x.PecaId)
-                .ToDictionary(g => g.Key, g => g.Select(x => x.Label).Distinct().ToList());
-
-        var estoqueLojaPorPeca = topPecaIds.Count == 0
-            ? new Dictionary<int, (Guid Id, int QuantidadeEstoque, decimal PrecoEfetivo)>()
-            : (await _context.EstoqueLojas
-                .AsNoTracking()
-                .Where(e => e.LojaId == lojaId && topPecaIds.Contains(e.PecaId))
-                .Select(e => new
+                .ToDictionary(g => g.Key, g => g.Select(x =>
                 {
-                    e.PecaId,
-                    e.Id,
-                    e.QuantidadeEstoque,
-                    e.PrecoVenda,
-                    e.EmPromocao,
-                    e.PrecoPromocional,
-                    e.DataInicioPromocao,
-                    e.DataFimPromocao
-                })
-                .ToListAsync(cancellationToken))
-                .GroupBy(e => e.PecaId)
-                .ToDictionary(g => g.Key, g =>
-                {
-                    var first = g.First();
-                    var promoAtiva = first.EmPromocao && first.PrecoPromocional.HasValue &&
-                        (!first.DataInicioPromocao.HasValue || first.DataInicioPromocao.Value <= hoje) &&
-                        (!first.DataFimPromocao.HasValue || first.DataFimPromocao.Value >= hoje);
-                    return (Id: first.Id, QuantidadeEstoque: first.QuantidadeEstoque, PrecoEfetivo: promoAtiva ? first.PrecoPromocional!.Value : first.PrecoVenda);
-                });
+                    var nome = $"{x.Marca} {x.Modelo}";
+                    if (!x.AnoInicio.HasValue && !x.AnoFim.HasValue) return nome;
+                    var inicio = x.AnoInicio?.ToString() ?? "...";
+                    var fim = (x.AnoFim ?? anoAtual).ToString();
+                    return $"{nome} ({inicio}-{fim})";
+                }).Distinct().ToList());
 
         var maisProcuradosRegiao = topPecas.Select(p =>
         {
-            var interacoesReais = p.ViewsGlobais + p.CliquesGlobais;
             compsPorPeca.TryGetValue(p.Id, out var comps);
-            var temEstoque = estoqueLojaPorPeca.TryGetValue(p.Id, out var estLoja);
+            var temEstoque = estoquePorPeca.TryGetValue(p.Id, out var estLoja);
             var crescimento = p.ViewsGlobais > 0
                 ? Math.Min(100, (int)Math.Round((double)p.CliquesGlobais / p.ViewsGlobais * 100))
                 : 0;
@@ -800,8 +513,8 @@ public class LojaService : ILojaService
                 NomePeca = p.Nome,
                 Categoria = p.Categoria,
                 FotoPecaUrl = p.FotoPecaUrl,
-                CompatibilidadeResumo = comps != null && comps.Count > 0 ? string.Join(", ", comps) : "Universal",
-                TotalBuscas7d = interacoesReais,
+                CompatibilidadeResumo = comps is { Count: > 0 } ? string.Join(", ", comps) : "Universal",
+                TotalBuscas7d = p.ViewsGlobais + p.CliquesGlobais,
                 CrescimentoPercentual = crescimento,
                 QuantidadeEstoqueLoja = temEstoque ? estLoja.QuantidadeEstoque : 0,
                 EstoqueIdLoja = temEstoque ? estLoja.Id : null,
@@ -809,24 +522,49 @@ public class LojaService : ILojaService
             };
         }).ToList();
 
-        var dashboard = new DashboardLojistaResponse
+        return ApiResponse<DashboardLojistaResponse>.Ok(new DashboardLojistaResponse
         {
             LojaId = lojaInfo.Id,
             NomeLoja = lojaInfo.NomeFantasia,
-            TotalProdutosCadastrados = totalProdutos,
-            TotalItensEstoqueBaixo = totalEstoqueBaixo,
+            TotalProdutosCadastrados = estoqueLojaRows.Count,
+            TotalItensEstoqueBaixo = criticos.Count,
             TotalOfertasAtivas = totalOfertasAtivas,
             BuscasRadar24h = buscas24h,
             TotalVisualizacoesOfertas = totalVisualizacoes,
             TotalCliquesOfertas = totalCliques,
-            MediaAvaliacaoLoja = mediaAvaliacao,
-            TotalAvaliacoes = totalAvaliacoes,
+            MediaAvaliacaoLoja = Math.Round(lojaInfo.MediaAvaliacao, 1),
+            TotalAvaliacoes = lojaInfo.TotalAvaliacoes,
             ItensEstoqueCritico = criticos,
             OfertasMaisAcessadas = maisAcessadas,
             MaisProcuradosRegiao = maisProcuradosRegiao
-        };
+        });
+    }
 
-        return ApiResponse<DashboardLojistaResponse>.Ok(dashboard);
+    private async Task<(Loja? Loja, string? Erro)> ObterLojaDoUsuarioAsync(Guid id, Guid usuarioId, CancellationToken ct)
+    {
+        var loja = await _context.Lojas.FirstOrDefaultAsync(l => l.Id == id, ct);
+        if (loja == null) return (null, "Loja não encontrada.");
+        if (loja.UsuarioId != usuarioId) return (null, "Acesso negado: esta loja pertence a outro lojista.");
+        return (loja, null);
+    }
+
+    private static string? ValidarCamposComunsLoja(
+        string? nomeFantasia,
+        string? enderecoCompleto,
+        string? emailContato,
+        string? fotoPerfilUrl,
+        string[]? galeriaUrls,
+        out string[]? galeriaNormalizada)
+    {
+        galeriaNormalizada = null;
+        if (string.IsNullOrWhiteSpace(nomeFantasia) || string.IsNullOrWhiteSpace(enderecoCompleto))
+            return "Nome fantasia e endereço completo são obrigatórios.";
+        if (!string.IsNullOrWhiteSpace(emailContato) && !SegurancaValidacao.EmailValido(emailContato))
+            return "Informe um e-mail de contato válido.";
+        if (!SegurancaValidacao.FotoUrlValida(fotoPerfilUrl))
+            return "A foto de perfil informada é inválida. Utilize PNG, JPG, WEBP ou uma URL HTTP(S) válida.";
+
+        return ValidarFotosLoja(galeriaUrls, out galeriaNormalizada);
     }
 
     private static string? ValidarFotosLoja(string[]? urls, out string[]? normalizadas)
@@ -847,13 +585,11 @@ public class LojaService : ILojaService
             normalizadas = null;
             return $"A galeria da loja não pode exceder {GaleriaLimiteMaximo} fotos.";
         }
-
         if (normalizadas.Any(u => !SegurancaValidacao.FotoUrlValida(u)))
         {
             normalizadas = null;
             return "Uma ou mais imagens da galeria são inválidas. Utilize PNG, JPG, WEBP ou uma URL HTTP(S) válida.";
         }
-
         if (normalizadas.Sum(u => u.Length) > GaleriaTamanhoTotalMaximo)
         {
             normalizadas = null;

@@ -9,7 +9,7 @@ import { EmptyState, FilterIcon, SearchIcon, StarIcon } from '../components/ui';
 import { VoiceSearchButton, VoiceSearchFeedback } from '../components/VoiceSearchButton';
 import { useVoiceSearch } from '../hooks/useVoiceSearch';
 import { Skeleton } from '../components/Skeleton';
-import { getStoredUserCoords, setStoredUserCoords } from '../lib/location';
+import { coordsRoughlyEqual, getStoredUserCoords, setStoredUserCoords } from '../lib/location';
 import { buildLojasApiPath, consumeWarmLojas } from '../lib/buscaWarmup';
 
 const MapaExplorar = lazy(() => import('../components/MapaExplorar'));
@@ -79,8 +79,11 @@ export function HomePage() {
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         (pos) => {
-          setStoredUserCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-          void carregarLojasPorCoordenadas(pos.coords.latitude, pos.coords.longitude);
+          const fresh = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          setStoredUserCoords(fresh);
+          if (!coordsRoughlyEqual(storedCoords, fresh)) {
+            void carregarLojasPorCoordenadas(fresh.lat, fresh.lng);
+          }
         },
         () => {},
         { timeout: 5000 }

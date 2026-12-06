@@ -303,7 +303,7 @@ fun ExplorarScreen(
                                 modifier = Modifier.size(15.dp),
                             )
                             Text(
-                                text = ordenacoes.getValue(state.ordenacao),
+                                text = ordenacoes[state.ordenacao] ?: "Recomendados",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )

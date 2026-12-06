@@ -4,10 +4,11 @@ import { Link } from 'react-router-dom';
 import { Wrench } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
 import { formatMoneyBR } from '../lib/formatters';
+import { validarUrlImagemInput } from '../lib/imageUpload';
 import { limitesAnoMoto } from '../lib/modelosMoto';
 import { useActiveMoto } from '../context/useActiveMoto';
 import type { GaragemItem, OfertaBuscaItem } from '../types';
-import { Button, EmptyState, ErrorState, Loading, TrashIcon, EditIcon } from '../components/ui';
+import { Button, EmptyState, ErrorState, Loading, Modal, TrashIcon, EditIcon } from '../components/ui';
 import { SmartImage } from '../components/SmartImage';
 
 const CATEGORIAS_FALLBACK = [
@@ -198,6 +199,11 @@ export function GaragemPage() {
     e.preventDefault();
     if (!editingMoto) return;
     setEditError('');
+    const erroFoto = editFotoUrl.trim() ? validarUrlImagemInput(editFotoUrl) : null;
+    if (erroFoto) {
+      setEditError(erroFoto);
+      return;
+    }
     setSavingEdit(true);
     try {
       const updated = await api<GaragemItem>(`/garagem/${editingMoto.id}`, {
@@ -444,7 +450,7 @@ export function GaragemPage() {
                           </div>
 
                           <div style={{ marginTop: 8 }}>
-                            {item.precoPromocional && (
+                            {item.promocaoAtiva && item.precoPromocional != null && (
                               <div style={{ fontSize: '0.78rem', textDecoration: 'line-through', color: 'var(--text-muted)' }}>
                                 {formatMoneyBR(item.precoVenda)}
                               </div>
@@ -484,68 +490,59 @@ export function GaragemPage() {
         </div>
       )}
 
-      {editingMoto && (
-        <div
-          className="modal-backdrop"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.5)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 2000,
-            padding: 16,
-          }}
-        >
-          <div className="card anim-modal-card" style={{ width: '100%', maxWidth: 440 }}>
-            <h3>Editar Moto: {editingMoto.marca} {editingMoto.modelo}</h3>
-            <form onSubmit={handleSaveEdit} className="form" style={{ marginTop: 14 }}>
-              <div>
-                <label className="field-label-mono">Ano de Fabricação</label>
-                <input
-                  type="number"
-                  className="input"
-                  min={minEditYear}
-                  max={maxEditYear}
-                  value={editAno}
-                  onChange={(e) => setEditAno(e.target.value ? Number(e.target.value) : '')}
-                  required
-                />
-              </div>
-              <div>
-                <label className="field-label-mono">Apelido (Opcional)</label>
-                <input
-                  type="text"
-                  className="input"
-                  value={editApelido}
-                  onChange={(e) => setEditApelido(e.target.value)}
-                  placeholder="Ex: Azulona"
-                />
-              </div>
-              <div>
-                <label className="field-label-mono">URL da Foto (Opcional)</label>
-                <input
-                  type="url"
-                  className="input"
-                  value={editFotoUrl}
-                  onChange={(e) => setEditFotoUrl(e.target.value)}
-                  placeholder="https://..."
-                />
-              </div>
-              {editError && <ErrorState text={editError} />}
-              <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 10 }}>
-                <Button type="button" variant="ghost" onClick={() => setEditingMoto(null)}>
-                  Cancelar
-                </Button>
-                <Button type="submit" disabled={savingEdit}>
-                  {savingEdit ? 'Salvando...' : 'Salvar Alterações'}
-                </Button>
-              </div>
-            </form>
+      <Modal
+        open={Boolean(editingMoto)}
+        onClose={() => setEditingMoto(null)}
+        disabled={savingEdit}
+        title={editingMoto ? `Editar Moto: ${editingMoto.marca} ${editingMoto.modelo}` : ''}
+        cardClassName="card modal-card anim-modal-card"
+        cardStyle={{ maxWidth: 440 }}
+        closeLabel="Fechar edição de moto"
+      >
+        <form onSubmit={handleSaveEdit} className="form" style={{ marginTop: 4 }}>
+          <div>
+            <label className="field-label-mono">Ano de Fabricação</label>
+            <input
+              type="number"
+              className="input"
+              min={minEditYear}
+              max={maxEditYear}
+              value={editAno}
+              onChange={(e) => setEditAno(e.target.value ? Number(e.target.value) : '')}
+              required
+            />
           </div>
-        </div>
-      )}
+          <div>
+            <label className="field-label-mono">Apelido (Opcional)</label>
+            <input
+              type="text"
+              className="input"
+              value={editApelido}
+              onChange={(e) => setEditApelido(e.target.value)}
+              placeholder="Ex: Azulona"
+            />
+          </div>
+          <div>
+            <label className="field-label-mono">URL da Foto (Opcional)</label>
+            <input
+              type="text"
+              className="input"
+              value={editFotoUrl}
+              onChange={(e) => setEditFotoUrl(e.target.value)}
+              placeholder="https://... ou /seed/..."
+            />
+          </div>
+          {editError && <ErrorState text={editError} />}
+          <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 10 }}>
+            <Button type="button" variant="ghost" disabled={savingEdit} onClick={() => setEditingMoto(null)}>
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={savingEdit}>
+              {savingEdit ? 'Salvando...' : 'Salvar Alterações'}
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </section>
   );
 }

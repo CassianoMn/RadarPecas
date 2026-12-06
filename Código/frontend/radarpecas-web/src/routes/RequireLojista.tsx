@@ -9,6 +9,6 @@ export function RequireLojista({ children }: { children: ReactNode }) {
 
   if (loading) return <Loading />;
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
-  if (user.tipoUsuario !== 'LOJISTA') return <Navigate to="/" replace />;
+  if (user.tipoUsuario.toUpperCase() !== 'LOJISTA') return <Navigate to="/" replace />;
   return <>{children}</>;
 }

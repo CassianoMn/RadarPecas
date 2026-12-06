@@ -1,5 +1,6 @@
 export const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024;
-export const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const;
+export const MAX_DATA_URL_LENGTH = 7_000_000;
+export const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'] as const;
 
 const MAX_DIMENSION_PX = 800;
 const ALLOWED_DATA_URL_PREFIXES = [
@@ -8,6 +9,7 @@ const ALLOWED_DATA_URL_PREFIXES = [
   'data:image/jpg;base64,',
   'data:image/webp;base64,',
 ];
+const SEED_URL_REGEX = /^\/seed\/(?!\.{1,2}(?:$|\?))[a-zA-Z0-9._-]+(\?[a-zA-Z0-9=&._-]+)?$/;
 
 function lerArquivoComoDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -28,9 +30,12 @@ function lerArquivoComoDataUrl(file: File): Promise<string> {
 function otimizarImagemCanvas(dataUrl: string, mimeType: string): Promise<string> {
   return new Promise((resolve) => {
     let settled = false;
+    const img = new Image();
     const finish = (value: string) => {
       if (settled) return;
       settled = true;
+      img.onload = null;
+      img.onerror = null;
       resolve(value);
     };
 
@@ -46,9 +51,9 @@ function otimizarImagemCanvas(dataUrl: string, mimeType: string): Promise<string
     }
 
     const timer = window.setTimeout(() => finish(dataUrl), 1500);
-    const img = new Image();
     img.onload = () => {
       window.clearTimeout(timer);
+      if (settled) return;
       try {
         const naturalWidth = img.naturalWidth || img.width;
         const naturalHeight = img.naturalHeight || img.height;
@@ -72,7 +77,8 @@ function otimizarImagemCanvas(dataUrl: string, mimeType: string): Promise<string
 
         ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
 
-        const targetMime = mimeType === 'image/png' ? 'image/webp' : 'image/jpeg';
+        const preservaTransparencia = mimeType === 'image/png' || mimeType === 'image/webp';
+        const targetMime = preservaTransparencia ? 'image/webp' : 'image/jpeg';
         const compressed = canvas.toDataURL(targetMime, 0.82);
         if (compressed && compressed.startsWith('data:image/')) {
           finish(compressed.length < dataUrl.length ? compressed : dataUrl);
@@ -80,7 +86,11 @@ function otimizarImagemCanvas(dataUrl: string, mimeType: string): Promise<string
         }
 
         const jpegFallback = canvas.toDataURL('image/jpeg', 0.82);
-        finish(jpegFallback && jpegFallback.length < dataUrl.length ? jpegFallback : dataUrl);
+        if (jpegFallback && jpegFallback.startsWith('data:image/') && jpegFallback.length < dataUrl.length) {
+          finish(jpegFallback);
+          return;
+        }
+        finish(dataUrl);
       } catch {
         finish(dataUrl);
       }
@@ -98,7 +108,6 @@ export async function processarImagemUpload(file: File): Promise<string> {
   if (!ALLOWED_IMAGE_TYPES.includes(normalizedType as (typeof ALLOWED_IMAGE_TYPES)[number])) {
     throw new Error('Formato não suportado. Envie uma imagem PNG, JPG ou WEBP.');
   }
-
   if (file.size > MAX_IMAGE_SIZE_BYTES) {
     throw new Error('A imagem deve ter no máximo 5MB.');
   }
@@ -111,8 +120,12 @@ export function validarUrlImagemInput(url: string): string | null {
   const trimmed = url.trim();
   if (!trimmed) return null;
 
+  if (trimmed.length > MAX_DATA_URL_LENGTH) {
+    return 'A imagem informada excede o limite máximo permitido.';
+  }
+
   if (trimmed.startsWith('/')) {
-    if (/^\/seed\/[a-zA-Z0-9._-]+(\?[a-zA-Z0-9=&._-]+)?$/.test(trimmed) && !trimmed.includes('..')) {
+    if (SEED_URL_REGEX.test(trimmed) && !trimmed.includes('..')) {
       return null;
     }
     return 'Informe uma URL válida (https://... ou /seed/...) ou faça upload de uma imagem.';
@@ -123,11 +136,7 @@ export function validarUrlImagemInput(url: string): string | null {
     const allowedPrefix = ALLOWED_DATA_URL_PREFIXES.find((prefix) => lower.startsWith(prefix));
     if (allowedPrefix) {
       const payload = trimmed.slice(allowedPrefix.length);
-      if (
-        payload.length > 0 &&
-        payload.length % 4 === 0 &&
-        /^[A-Za-z0-9+/]+={0,2}$/.test(payload)
-      ) {
+      if (payload.length > 0 && payload.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(payload)) {
         return null;
       }
     }
@@ -140,7 +149,7 @@ export function validarUrlImagemInput(url: string): string | null {
       return null;
     }
   } catch {
-    // URL inválida cai na mensagem abaixo
+    // URL inválida
   }
 
   return 'Informe uma URL válida (https://... ou /seed/...) ou faça upload de uma imagem.';

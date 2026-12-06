@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { api, ApiError, getToken, setToken } from '../lib/api';
 import { AuthContext } from './auth-context';
@@ -23,11 +23,39 @@ interface LoginResponse {
   nomeLoja?: string | null;
 }
 
+function toLoggedUser(data: LoginResponse): User {
+  return {
+    id: data.userId,
+    nome: data.nome,
+    email: data.email,
+    tipoUsuario: data.tipoUsuario,
+    lojaId: data.lojaId,
+    nomeLoja: data.nomeLoja,
+  };
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(() => Boolean(getToken()));
+  const authGenRef = useRef(0);
+
+  const applyLoginResponse = useCallback(
+    (data: LoginResponse | null | undefined, errorMessage: string, remember = true): User => {
+      if (!data?.token || !data?.userId) {
+        throw new ApiError(errorMessage, 500);
+      }
+      authGenRef.current += 1;
+      setToken(data.token, remember);
+      const loggedUser = toLoggedUser(data);
+      setUser(loggedUser);
+      setLoading(false);
+      return loggedUser;
+    },
+    [],
+  );
 
   useEffect(() => {
+    const gen = authGenRef.current;
     async function load() {
       if (!getToken()) {
         setLoading(false);
@@ -35,58 +63,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       try {
         const me = await api<User>('/auth/me');
-        setUser(me);
-      } catch {
-        setToken(null);
-        setUser(null);
+        if (authGenRef.current === gen) {
+          setUser(me);
+        }
+      } catch (err) {
+        if (authGenRef.current !== gen) return;
+        if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+          setToken(null);
+          setUser(null);
+        }
       } finally {
-        setLoading(false);
+        if (authGenRef.current === gen) {
+          setLoading(false);
+        }
       }
     }
     void load();
   }, []);
 
-  const login = useCallback(async (email: string, senha: string, remember = true): Promise<User> => {
-    const data = await api<LoginResponse>('/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({ email, senha }),
-    });
-    if (!data?.token || !data?.userId) {
-      throw new ApiError('Resposta de login inválida.', 500);
-    }
-    setToken(data.token, remember);
-    const loggedUser: User = {
-      id: data.userId,
-      nome: data.nome,
-      email: data.email,
-      tipoUsuario: data.tipoUsuario,
-      lojaId: data.lojaId,
-      nomeLoja: data.nomeLoja,
-    };
-    setUser(loggedUser);
-    return loggedUser;
-  }, []);
+  const login = useCallback(
+    async (email: string, senha: string, remember = true): Promise<User> => {
+      const data = await api<LoginResponse>('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email, senha }),
+      });
+      return applyLoginResponse(data, 'Resposta de login inválida.', remember);
+    },
+    [applyLoginResponse],
+  );
 
-  const registerMotociclista = useCallback(async (nome: string, email: string, senha: string): Promise<User> => {
-    const data = await api<LoginResponse>('/auth/register-motociclista', {
-      method: 'POST',
-      body: JSON.stringify({ nome, email, senha }),
-    });
-    if (!data?.token || !data?.userId) {
-      throw new ApiError('Resposta de cadastro inválida.', 500);
-    }
-    setToken(data.token);
-    const loggedUser: User = {
-      id: data.userId,
-      nome: data.nome,
-      email: data.email,
-      tipoUsuario: data.tipoUsuario,
-      lojaId: data.lojaId,
-      nomeLoja: data.nomeLoja,
-    };
-    setUser(loggedUser);
-    return loggedUser;
-  }, []);
+  const registerMotociclista = useCallback(
+    async (nome: string, email: string, senha: string): Promise<User> => {
+      const data = await api<LoginResponse>('/auth/register-motociclista', {
+        method: 'POST',
+        body: JSON.stringify({ nome, email, senha }),
+      });
+      return applyLoginResponse(data, 'Resposta de cadastro inválida.');
+    },
+    [applyLoginResponse],
+  );
 
   const registerLojista = useCallback(
     async (input: {
@@ -115,29 +130,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           telefoneContato: input.telefoneContato,
         }),
       });
-      if (!data?.token || !data?.userId) {
-        throw new ApiError('Resposta de cadastro de lojista inválida.', 500);
-      }
-      setToken(data.token);
-      const loggedUser: User = {
-        id: data.userId,
-        nome: data.nome,
-        email: data.email,
-        tipoUsuario: data.tipoUsuario,
-        lojaId: data.lojaId,
-        nomeLoja: data.nomeLoja,
-      };
-      setUser(loggedUser);
-      return loggedUser;
+      return applyLoginResponse(data, 'Resposta de cadastro de lojista inválida.');
     },
-    [],
+    [applyLoginResponse],
   );
 
   const refreshUser = useCallback(async () => {
     if (!getToken()) return;
+    const gen = authGenRef.current;
     try {
       const me = await api<User>('/auth/me');
-      setUser(me);
+      if (authGenRef.current === gen) {
+        setUser(me);
+      }
     } catch {
       // noop
     }
@@ -166,6 +171,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(() => {
+    authGenRef.current += 1;
     setToken(null);
     setUser(null);
     if (typeof caches !== 'undefined') {

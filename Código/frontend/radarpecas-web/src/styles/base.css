@@ -257,12 +257,6 @@ a {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 20%, transparent);
 }
 
-.avatar-badge img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
 .lojista-badge-btn {
   display: inline-flex;
   align-items: center;
@@ -298,18 +292,6 @@ a {
   padding: 0;
   z-index: 1100;
   overflow: hidden;
-  animation: dropdownFadeIn 0.12s ease-out;
-}
-
-@keyframes dropdownFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 .user-dropdown-header {
@@ -392,15 +374,6 @@ a {
   padding: clamp(20px, 2.5vw, 32px) clamp(16px, 3vw, 44px) 48px;
 }
 
-.footer {
-  border-top: 1px solid var(--border);
-  background: var(--surface);
-  padding: 16px;
-  text-align: center;
-  color: var(--text-muted);
-  font-size: 0.85rem;
-}
-
 .btn {
   display: inline-flex;
   align-items: center;
@@ -449,10 +422,6 @@ a {
 .btn-ghost:hover {
   background: var(--surface-alt);
   border-color: var(--border-strong);
-}
-
-.btn-pill {
-  border-radius: var(--radius-pill);
 }
 
 .btn-block {
@@ -696,27 +665,6 @@ a {
   backdrop-filter: blur(4px);
 }
 
-.badge-promo-tag {
-  background: var(--accent-red);
-  color: var(--danger-contrast);
-  padding: 3px 8px;
-  border-radius: var(--radius-sm);
-  font-family: var(--mono);
-  font-size: 0.68rem;
-  font-weight: 800;
-  text-transform: uppercase;
-}
-
-.badge-workshop-ribbon {
-  background: #004d5c;
-  color: #ffffff;
-  padding: 4px 10px;
-  border-radius: 0 0 var(--radius-sm) 0;
-  font-family: var(--mono);
-  font-size: 0.7rem;
-  font-weight: 700;
-}
-
 .price {
   font-size: 1.35rem;
   font-weight: 800;
@@ -727,14 +675,6 @@ a {
   text-decoration: line-through;
   color: var(--text-muted);
   font-size: 0.9rem;
-}
-
-.rating-badge {
-  color: var(--accent-gold);
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
 }
 
 .explore-container {
@@ -1222,33 +1162,6 @@ a {
   object-fit: contain;
 }
 
-.gallery-thumbs-row {
-  display: flex;
-  gap: 10px;
-  margin-top: 14px;
-}
-
-.gallery-thumb {
-  width: 72px;
-  height: 72px;
-  padding: 0;
-  border-radius: var(--radius);
-  border: 2px solid transparent;
-  cursor: pointer;
-  overflow: hidden;
-  background: var(--surface);
-}
-
-.gallery-thumb.active {
-  border-color: var(--primary);
-}
-
-.gallery-thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
 .stores-catalog-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -1386,50 +1299,6 @@ a {
   box-shadow: var(--shadow);
 }
 
-.auth-divider-line {
-  display: flex;
-  align-items: center;
-  text-align: center;
-  margin: 20px 0;
-  color: var(--text-muted);
-  font-size: 0.78rem;
-  font-family: var(--mono);
-}
-
-.auth-divider-line::before,
-.auth-divider-line::after {
-  content: '';
-  flex: 1;
-  border-bottom: 1px solid var(--border);
-}
-
-.auth-divider-line span {
-  padding: 0 12px;
-}
-
-.social-auth-row {
-  display: flex;
-  gap: 12px;
-}
-
-.social-auth-btn {
-  flex: 1;
-  padding: 10px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--text);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: background 0.15s;
-}
-
-.social-auth-btn:hover {
-  background: var(--surface-alt);
-}
-
 @media (max-width: 1024px) {
   .stores-catalog-grid {
     grid-template-columns: repeat(2, 1fr);
@@ -1446,83 +1315,6 @@ a {
   .garage-grid {
     grid-template-columns: 1fr;
   }
-}
-
-@media (max-width: 768px) {
-  .explore-container {
-    flex-direction: column-reverse;
-    height: auto;
-  }
-
-  .explore-sidebar {
-    width: 100%;
-    min-width: unset;
-    height: 400px;
-  }
-
-  .explore-map-wrapper {
-    height: 350px;
-  }
-
-  .search-layout {
-    grid-template-columns: 1fr;
-  }
-
-  .search-results-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .stores-catalog-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .recommended-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .topbar {
-    padding: 10px 14px;
-  }
-
-  .topbar-search-form {
-    display: none;
-  }
-}
-
-.lojista-notice {
-  position: fixed;
-  right: 16px;
-  bottom: 16px;
-  z-index: 1200;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  max-width: min(330px, calc(100vw - 32px));
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-left: 4px solid var(--primary);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-lg);
-  padding: 10px 12px;
-  font-size: 0.8rem;
-}
-
-.lojista-notice-dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--primary);
-}
-
-.lojista-notice-close {
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: var(--text-muted);
-  font-size: 1rem;
-  line-height: 1;
-  padding: 2px 4px;
 }
 
 .perfil-page-container {

@@ -16,9 +16,28 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 
 private val ptBr = Locale.forLanguageTag("pt-BR")
 private val utc = TimeZone.getTimeZone("UTC")
+private val brlCurrencyFormatter = ThreadLocal.withInitial { NumberFormat.getCurrencyInstance(ptBr) }
+private val oneDecimalFormatter = ThreadLocal.withInitial {
+    NumberFormat.getNumberInstance(ptBr).apply {
+        minimumFractionDigits = 1
+        maximumFractionDigits = 1
+    }
+}
+private val isoDateParser = ThreadLocal.withInitial {
+    SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply {
+        isLenient = false
+        timeZone = utc
+    }
+}
+private val brDateFormatter = ThreadLocal.withInitial {
+    SimpleDateFormat("dd/MM/yyyy", ptBr).apply {
+        timeZone = utc
+    }
+}
 private val isoDatePattern = Regex(
     """(\d{4}-\d{2}-\d{2})(?:T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)?)?""",
 )
@@ -42,31 +61,22 @@ private val dayLabels = mapOf(
     "dom" to "Dom",
 )
 
-fun formatCurrencyBrl(value: Double): String = NumberFormat.getCurrencyInstance(ptBr).format(value)
+fun formatCurrencyBrl(value: Double): String = brlCurrencyFormatter.get()!!.format(value)
 
 fun formatDistanceKm(km: Double?): String? {
     if (km == null || !km.isFinite() || km < 0) return null
     if (km < 1.0) return "${(km * 1_000).roundToInt()} m"
-
-    val number = NumberFormat.getNumberInstance(ptBr).apply {
-        minimumFractionDigits = 1
-        maximumFractionDigits = 1
-    }
-    return "${number.format(km)} km"
+    return "${oneDecimalFormatter.get()!!.format(km)} km"
 }
 
 fun formatIsoDateBr(isoDate: String?): String {
     val datePart = isoDate?.trim()?.let(isoDatePattern::matchEntire)?.groupValues?.get(1) ?: return ""
-    val parser = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply {
-        isLenient = false
-        timeZone = utc
-    }
     val date = try {
-        parser.parse(datePart)
+        isoDateParser.get()!!.parse(datePart)
     } catch (_: ParseException) {
         null
     } ?: return ""
-    return SimpleDateFormat("dd/MM/yyyy", ptBr).apply { timeZone = utc }.format(date)
+    return brDateFormatter.get()!!.format(date)
 }
 
 fun limitesAnoMoto(
@@ -75,9 +85,9 @@ fun limitesAnoMoto(
     currentUtcYear: Int = Calendar.getInstance(utc, Locale.ROOT).get(Calendar.YEAR),
 ): Pair<Int, Int> {
     val globalMin = 1950
-    val globalMax = currentUtcYear + 2
+    val globalMax = maxOf(globalMin, currentUtcYear + 2)
     val min = anoInicio?.let { maxOf(globalMin, it - 15) } ?: globalMin
-    val max = anoFim?.let { minOf(globalMax, it + 5) } ?: globalMax
+    val max = anoFim?.let { minOf(globalMax, it + 5) }?.coerceAtLeast(globalMin) ?: globalMax
     return (if (min <= max) min else globalMin) to max
 }
 
@@ -226,8 +236,9 @@ fun parseHorariosEditor(rawJson: String?): List<HorarioDia> {
         if (!resumo.isNullOrBlank() && porChave.size == 1) {
             return parseHorariosEditorFromItems(parseScheduleText(resumo))
         }
-        val segSexRaw = porChave["seg_sex"] ?: porChave["seg_a_sex"]
-        val sabRaw = porChave["sab"] ?: porChave["sabado"]
+        val segSabRaw = porChave["seg_sab"] ?: porChave["seg_a_sab"]
+        val segSexRaw = porChave["seg_sex"] ?: porChave["seg_a_sex"] ?: segSabRaw
+        val sabRaw = porChave["sab"] ?: porChave["sabado"] ?: segSabRaw
         val domRaw = porChave["dom"] ?: porChave["domingo"]
 
         val temIndividuais = listOf("seg", "segunda", "ter", "terca", "qua", "quarta", "qui", "quinta", "sex", "sexta")
@@ -241,7 +252,7 @@ fun parseHorariosEditor(rawJson: String?): List<HorarioDia> {
                     "quarta" -> porChave["quarta"] ?: porChave["qua"] ?: segSexRaw
                     "quinta" -> porChave["quinta"] ?: porChave["qui"] ?: segSexRaw
                     "sexta" -> porChave["sexta"] ?: porChave["sex"] ?: segSexRaw
-                    "sabado" -> porChave["sabado"] ?: porChave["sab"] ?: porChave["seg_sab"] ?: porChave["seg_a_sab"]
+                    "sabado" -> sabRaw
                     "domingo" -> domRaw
                     else -> null
                 }
@@ -266,8 +277,9 @@ fun parseHorariosEditor(rawJson: String?): List<HorarioDia> {
 private fun parseHorariosEditorFromItems(items: List<Pair<String, String>>): List<HorarioDia> {
     if (items.isEmpty()) return DEFAULT_HORARIOS_LOJA
     val mapa = items.associate { (label, valor) -> normalizarDiaChave(label) to valor }
-    val segSex = mapa["segunda_a_sexta"] ?: mapa["seg_a_sex"] ?: mapa["seg_sex"]
-    val sab = mapa["sabado"] ?: mapa["sab"]
+    val segSab = mapa["segunda_a_sabado"] ?: mapa["seg_a_sab"] ?: mapa["seg_sab"]
+    val segSex = mapa["segunda_a_sexta"] ?: mapa["seg_a_sex"] ?: mapa["seg_sex"] ?: segSab
+    val sab = mapa["sabado"] ?: mapa["sab"] ?: segSab
     val dom = mapa["domingo"] ?: mapa["dom"]
     val temAlgum = segSex != null || sab != null || dom != null ||
         listOf("segunda", "terca", "quarta", "quinta", "sexta").any { it in mapa }
@@ -320,6 +332,8 @@ fun serializeHorariosEditor(horarios: List<HorarioDia>): String =
 fun parseDecimalInput(raw: String): Double? {
     val cleaned = raw.trim()
         .replace("R$", "", ignoreCase = true)
+        .replace("\u00A0", "")
+        .replace("\u202F", "")
         .replace(" ", "")
     if (cleaned.isEmpty()) return null
 
@@ -345,7 +359,7 @@ fun formatDecimalInput(value: Double): String {
 }
 
 fun todayIsoUtc(nowMillis: Long = System.currentTimeMillis()): String =
-    SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply { timeZone = utc }.format(Date(nowMillis))
+    isoDateParser.get()!!.format(Date(nowMillis))
 
 fun addDaysIsoUtc(days: Int, baseIso: String? = null): String {
     val cal = Calendar.getInstance(utc, Locale.ROOT)
@@ -360,19 +374,24 @@ fun addDaysIsoUtc(days: Int, baseIso: String? = null): String {
 }
 
 fun epochMillisToIsoDate(millis: Long): String =
-    SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply { timeZone = utc }.format(Date(millis))
+    isoDateParser.get()!!.format(Date(millis))
 
 fun isoDateToEpochMillis(isoDate: String?): Long? {
     val datePart = isoDate?.trim()?.let(isoDatePattern::matchEntire)?.groupValues?.get(1) ?: return null
-    val parser = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply {
-        isLenient = false
-        timeZone = utc
-    }
     return try {
-        parser.parse(datePart)?.time
+        isoDateParser.get()!!.parse(datePart)?.time
     } catch (_: ParseException) {
         null
     }
+}
+
+fun isPromocaoExpirada(
+    dataFimPromocao: String?,
+    hojeIso: String = todayIsoUtc(),
+): Boolean {
+    val fimMillis = isoDateToEpochMillis(dataFimPromocao) ?: return false
+    val hojeMillis = isoDateToEpochMillis(hojeIso) ?: return false
+    return fimMillis < hojeMillis
 }
 
 fun isOfertaExpirandoEmBreve(
@@ -395,7 +414,7 @@ fun calcularDescontoPercentual(precoVenda: Double, precoPromocional: Double): In
 fun calcularPrecoComDesconto(precoVenda: Double, descontoPct: Int): Double {
     if (!precoVenda.isFinite() || precoVenda <= 0.0 || descontoPct !in 1..99) return 0.0
     val raw = precoVenda * (1.0 - descontoPct / 100.0)
-    return (raw * 100.0).roundToInt() / 100.0
+    return (raw * 100.0).roundToLong() / 100.0
 }
 
 /**
@@ -415,6 +434,10 @@ fun serializeEspecificacoesJson(raw: String?): String? {
                 return NetworkModule.json.encodeToString(JsonObject.serializer(), parsed)
             }
         }
+        return NetworkModule.json.encodeToString(
+            JsonObject.serializer(),
+            JsonObject(mapOf("detalhes" to JsonPrimitive(trimmed))),
+        )
     }
 
     val lines = trimmed.lines().map(String::trim).filter(String::isNotBlank)

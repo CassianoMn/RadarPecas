@@ -70,6 +70,7 @@ export default defineConfig({
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//, /^\/sw\.js$/, /^\/workbox-.*\.js$/],
         globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
+        globIgnores: ['seed/**'],
         runtimeCaching: [
           {
             urlPattern: ({ url, request }) =>
@@ -83,11 +84,6 @@ export default defineConfig({
               url.pathname.startsWith('/api/modelos-moto') ||
               url.pathname.startsWith('/api/estoque') ||
               url.pathname.startsWith('/api/lojas/minha-loja'),
-            handler: 'NetworkOnly',
-          },
-          {
-            urlPattern: ({ request }) =>
-              request.method !== 'GET' && request.url.includes('/api/'),
             handler: 'NetworkOnly',
           },
           {
@@ -132,7 +128,8 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: ({ request }) => request.destination === 'image',
+            urlPattern: ({ url, request }) =>
+              request.destination === 'image' && url.origin !== 'https://tile.openstreetmap.org',
             handler: 'CacheFirst',
             options: {
               cacheName: 'radarpecas-images',

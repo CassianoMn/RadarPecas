@@ -1,12 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
-import type { FormEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, Flame, MapPin, PenLine, Star, Store, X } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
 import { formatMoneyBR, parseHorariosFuncionamento } from '../lib/formatters';
 import { useAuth } from '../auth/useAuth';
 import type { AvaliacoesResumo, EstoqueItem, Loja, PagedResult } from '../types';
-import { Button, Card, Chip, EmptyState, ErrorState, Field, Loading } from '../components/ui';
+import { Button, Card, Chip, EmptyState, ErrorState, Loading } from '../components/ui';
 import { SmartImage } from '../components/SmartImage';
 import { PageSkeleton, ProductCardSkeleton } from '../components/Skeleton';
 
@@ -23,19 +22,20 @@ export function LojaDetalhesPage() {
   const [estoque, setEstoque] = useState<PagedResult<EstoqueItem> | null>(null);
   const [loadingEstoque, setLoadingEstoque] = useState(false);
   const [buscaEstoque, setBuscaEstoque] = useState('');
+  const [buscaEstoqueDebounced, setBuscaEstoqueDebounced] = useState('');
   const [apenasPromocao, setApenasPromocao] = useState(false);
   const [pageEstoque, setPageEstoque] = useState(1);
 
-  const [avaliacoesResumo, setAvaliacoesResumo] = useState<AvaliacoesResumo | null>(null);
+  const [avaliacoesCache, setAvaliacoesCache] = useState<{ lojaId: string; data: AvaliacoesResumo } | null>(null);
   const [loadingAvaliacoes, setLoadingAvaliacoes] = useState(false);
+  const avaliacoesResumo = avaliacoesCache && avaliacoesCache.lojaId === id ? avaliacoesCache.data : null;
 
-  const [showAvaliarForm, setShowAvaliarForm] = useState(false);
-  const [nota, setNota] = useState(5);
-  const [comentario, setComentario] = useState('');
-  const [recomenda, setRecomenda] = useState(true);
-  const [enviandoAvaliacao, setEnviandoAvaliacao] = useState(false);
-  const [erroAvaliacao, setErroAvaliacao] = useState('');
-  const [sucessoAvaliacao, setSucessoAvaliacao] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setBuscaEstoqueDebounced(buscaEstoque.trim());
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [buscaEstoque]);
 
   useEffect(() => {
     if (!id) return;
@@ -61,7 +61,7 @@ export function LojaDetalhesPage() {
     setLoadingEstoque(true);
 
     const params = new URLSearchParams();
-    if (buscaEstoque.trim()) params.set('busca', buscaEstoque.trim());
+    if (buscaEstoqueDebounced) params.set('busca', buscaEstoqueDebounced);
     if (apenasPromocao) params.set('apenasPromocao', 'true');
     params.set('page', pageEstoque.toString());
     params.set('pageSize', '10');
@@ -73,51 +73,24 @@ export function LojaDetalhesPage() {
         if (!controller.signal.aborted) setLoadingEstoque(false);
       });
     return () => controller.abort();
-  }, [id, tab, buscaEstoque, apenasPromocao, pageEstoque]);
-
-  const carregarAvaliacoes = useCallback(async () => {
-    if (!id) return;
-    setLoadingAvaliacoes(true);
-    try {
-      const data = await api<AvaliacoesResumo>(`/lojas/${id}/avaliacoes`);
-      setAvaliacoesResumo(data);
-    } catch {
-      // Ignora erro
-    } finally {
-      setLoadingAvaliacoes(false);
-    }
-  }, [id]);
+  }, [id, tab, buscaEstoqueDebounced, apenasPromocao, pageEstoque]);
 
   useEffect(() => {
-    if (tab === 'avaliacoes') {
-      carregarAvaliacoes();
-    }
-  }, [tab, carregarAvaliacoes]);
-
-  async function handleEnviarAvaliacao(e: FormEvent) {
-    e.preventDefault();
-    if (!id) return;
-    setErroAvaliacao('');
-    setEnviandoAvaliacao(true);
-    try {
-      await api(`/lojas/${id}/avaliacoes`, {
-        method: 'POST',
-        body: JSON.stringify({
-          nota,
-          comentario: comentario.trim() || null,
-          recomenda,
-        }),
+    if (!id || tab !== 'avaliacoes' || (avaliacoesCache && avaliacoesCache.lojaId === id)) return;
+    const controller = new AbortController();
+    setLoadingAvaliacoes(true);
+    api<AvaliacoesResumo>(`/lojas/${id}/avaliacoes`, { signal: controller.signal })
+      .then((data) => {
+        if (!controller.signal.aborted && data) {
+          setAvaliacoesCache({ lojaId: id, data });
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!controller.signal.aborted) setLoadingAvaliacoes(false);
       });
-      setSucessoAvaliacao(true);
-      setShowAvaliarForm(false);
-      setComentario('');
-      await carregarAvaliacoes();
-    } catch (err) {
-      setErroAvaliacao(err instanceof ApiError ? err.message : 'Erro ao enviar avaliação.');
-    } finally {
-      setEnviandoAvaliacao(false);
-    }
-  }
+    return () => controller.abort();
+  }, [id, tab, avaliacoesCache]);
 
   if (loadingLoja) {
     return (
@@ -368,7 +341,7 @@ export function LojaDetalhesPage() {
                       <Link className="btn btn-outline" to={`/ofertas/${item.id}`}>
                         Ver Oferta
                       </Link>
-                      <span style={{ fontSize: '0.85rem', color: item.quantidadeEstoque > 0 ? 'var(--primary)' : 'var(--danger)' }}>
+                      <span style={{ fontSize: '0.85rem', color: item.quantidadeEstoque > 0 ? 'var(--primary)' : 'var(--accent-red)' }}>
                         {item.quantidadeEstoque > 0 ? `${item.quantidadeEstoque} un em estoque` : 'Sem estoque'}
                       </span>
                     </div>
@@ -398,7 +371,7 @@ export function LojaDetalhesPage() {
 
                       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, margin: '4px 0' }}>
                         <span className="price">{formatMoneyBR(item.precoEfetivo)}</span>
-                        {item.promocaoAtiva && item.precoPromocional && (
+                        {item.promocaoAtiva && item.precoPromocional != null && (
                           <span style={{ textDecoration: 'line-through', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
                             {formatMoneyBR(item.precoVenda)}
                           </span>
@@ -494,83 +467,6 @@ export function LojaDetalhesPage() {
                   )}
                 </div>
               </div>
-
-              {sucessoAvaliacao && (
-                <div style={{ padding: '12px 16px', background: 'var(--success-bg)', border: '1px solid var(--success-border)', borderRadius: 'var(--radius)', color: 'var(--success-text)', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <Check size={16} style={{ flexShrink: 0 }} aria-hidden="true" />
-                  <span>Sua avaliação foi registrada com sucesso! Obrigado por colaborar com a comunidade.</span>
-                </div>
-              )}
-
-              {showAvaliarForm && (
-                <div className="card" style={{ marginBottom: 20, border: '2px solid var(--primary)' }}>
-                  <h3>Avaliar {loja.nomeFantasia}</h3>
-                  <p>Conte sua experiência com o atendimento, agilidade e peças desta loja.</p>
-
-                  <form onSubmit={handleEnviarAvaliacao} className="form" style={{ marginTop: 12 }}>
-                    <Field label="Nota (de 1 a 5 estrelas)">
-                      <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-                        {[1, 2, 3, 4, 5].map((starVal) => (
-                          <button
-                            key={starVal}
-                            type="button"
-                            onClick={() => setNota(starVal)}
-                            style={{
-                              background: 'none',
-                              border: 'none',
-                              fontSize: '2rem',
-                              color: starVal <= nota ? 'var(--accent-gold)' : 'var(--control-border)',
-                              cursor: 'pointer',
-                              padding: '2px 6px',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                            }}
-                            title={`${starVal} estrelas`}
-                            aria-label={starVal === 1 ? '1 estrela' : `${starVal} estrelas`}
-                            aria-pressed={starVal === nota}
-                          >
-                            <Star size={26} fill={starVal <= nota ? 'currentColor' : 'none'} aria-hidden="true" />
-                          </button>
-                        ))}
-                        <span style={{ fontWeight: 700, marginLeft: 8 }}>
-                          {nota} de 5 estrelas
-                        </span>
-                      </div>
-                    </Field>
-
-                    <Field label="Seu comentário (opcional)">
-                      <textarea
-                        className="input"
-                        rows={3}
-                        value={comentario}
-                        onChange={(e) => setComentario(e.target.value)}
-                        placeholder="Descreva o atendimento, qualidade da peça, pontualidade..."
-                      />
-                    </Field>
-
-                    <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: '0.9rem' }}>
-                      <input
-                        type="checkbox"
-                        checked={recomenda}
-                        onChange={(e) => setRecomenda(e.target.checked)}
-                      />
-                      Eu recomendo esta loja para outros motociclistas
-                    </label>
-
-                    {erroAvaliacao && <ErrorState text={erroAvaliacao} />}
-
-                    <div className="actions">
-                      <Button type="submit" disabled={enviandoAvaliacao}>
-                        {enviandoAvaliacao ? 'Enviando...' : 'Publicar Avaliação'}
-                      </Button>
-                      <Button type="button" variant="ghost" onClick={() => setShowAvaliarForm(false)}>
-                        Cancelar
-                      </Button>
-                    </div>
-                  </form>
-                </div>
-              )}
 
               {avaliacoesResumo && avaliacoesResumo.avaliacoes.length === 0 ? (
                 <EmptyState text="Nenhuma avaliação para esta loja ainda. Seja o primeiro a avaliar!" />

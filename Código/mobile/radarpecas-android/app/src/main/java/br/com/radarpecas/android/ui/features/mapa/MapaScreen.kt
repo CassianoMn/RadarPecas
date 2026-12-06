@@ -296,7 +296,7 @@ fun MapaScreen(
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                             modifier = Modifier.fillMaxSize(),
                         ) {
-                            items(5) { StoreCardSkeleton() }
+                            items(5, key = { "store-skeleton-$it" }) { StoreCardSkeleton() }
                         }
                     }
 
@@ -579,7 +579,7 @@ private fun RadiusFilterRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        items(MapaViewModel.RAIO_OPCOES) { (label, km) ->
+        items(MapaViewModel.RAIO_OPCOES, key = { it.first }) { (label, km) ->
             val selected = selectedRaio == km
             val chipBg by animateColorAsState(
                 targetValue = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,

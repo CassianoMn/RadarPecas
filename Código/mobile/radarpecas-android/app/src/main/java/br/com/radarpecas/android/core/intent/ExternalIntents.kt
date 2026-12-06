@@ -12,11 +12,14 @@ object ExternalIntents {
     fun hasPhoneNumber(phone: String?): Boolean =
         !phone.isNullOrBlank() && phone.count(Char::isDigit) >= 8
 
-    fun openWhatsApp(context: Context, phone: String, message: String): Boolean {
+    internal fun formatWhatsAppDigits(phone: String): String? {
         val rawDigits = phone.filter(Char::isDigit)
-        if (rawDigits.length < 8) return false
+        if (rawDigits.length < 8) return null
+        return if (rawDigits.length >= 12 && rawDigits.startsWith("55")) rawDigits else "55$rawDigits"
+    }
 
-        val digits = if (rawDigits.startsWith("55")) rawDigits else "55$rawDigits"
+    fun openWhatsApp(context: Context, phone: String, message: String): Boolean {
+        val digits = formatWhatsAppDigits(phone) ?: return false
         val uri = Uri.parse("https://wa.me/$digits?text=${Uri.encode(message)}")
         val intent = Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return runCatching {

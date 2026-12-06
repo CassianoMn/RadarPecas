@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { BadgeCheck, Check, MapPin, Navigation } from 'lucide-react';
 import { api } from '../lib/api';
 import { formatMoneyBR } from '../lib/formatters';
+import { getStoredUserCoords } from '../lib/location';
 import { useActiveMoto } from '../context/useActiveMoto';
 import type { OfertaDetalhe } from '../types';
 import { Button, Card, CheckIcon, ErrorState, StarIcon } from '../components/ui';
@@ -25,7 +26,12 @@ export function OfertaDetalhesPage() {
     setLoading(true);
     setError('');
 
-    api<OfertaDetalhe>(`/ofertas/${id}`, { signal })
+    const stored = getStoredUserCoords();
+    const qs = stored
+      ? `?userLat=${encodeURIComponent(stored.lat)}&userLon=${encodeURIComponent(stored.lng)}`
+      : '';
+
+    api<OfertaDetalhe>(`/ofertas/${id}${qs}`, { signal })
       .then((data) => setOferta(data))
       .catch((err) => {
         if ((err as Error)?.name === 'AbortError') return;
@@ -52,11 +58,13 @@ export function OfertaDetalhesPage() {
     setReservado(true);
     registrarClique();
     if (oferta?.loja.telefoneContato) {
-      const cleanPhone = oferta.loja.telefoneContato.replace(/\D/g, '');
+      const rawDigits = oferta.loja.telefoneContato.replace(/\D/g, '');
+      const waPhone =
+        rawDigits.length >= 12 && rawDigits.startsWith('55') ? rawDigits : `55${rawDigits}`;
       const msg = encodeURIComponent(
         `Olá! Gostaria de reservar o "${oferta.peca.nome}" (Cód: ${oferta.peca.sku || 'N/A'}) que vi no RadarPeças.`
       );
-      window.open(`https://wa.me/55${cleanPhone}?text=${msg}`, '_blank', 'noopener,noreferrer');
+      window.open(`https://wa.me/${waPhone}?text=${msg}`, '_blank', 'noopener,noreferrer');
     }
   }
 
@@ -84,14 +92,15 @@ export function OfertaDetalhesPage() {
 
   const precoParcelado = oferta.precoEfetivo / 10;
 
+  const MARGEM_ANO_COMPATIBILIDADE = 5;
   const isCompativel = Boolean(
     activeMoto &&
     oferta.compatibilidades?.some(
       (c) =>
         c.marca.toLowerCase() === activeMoto.marca.toLowerCase() &&
         c.modelo.toLowerCase() === activeMoto.modelo.toLowerCase() &&
-        (c.anoInicio == null || activeMoto.anoFabricacao >= c.anoInicio) &&
-        (c.anoFim == null || activeMoto.anoFabricacao <= c.anoFim)
+        (c.anoInicio == null || activeMoto.anoFabricacao >= c.anoInicio - MARGEM_ANO_COMPATIBILIDADE) &&
+        (c.anoFim == null || activeMoto.anoFabricacao <= c.anoFim + MARGEM_ANO_COMPATIBILIDADE)
     )
   );
 
@@ -118,32 +127,49 @@ export function OfertaDetalhesPage() {
           </div>
 
           {oferta.peca.especificacoes && (() => {
-            let specs: Record<string, string> = {};
+            let parsed: unknown;
             try {
-              specs = JSON.parse(oferta.peca.especificacoes);
+              parsed = JSON.parse(oferta.peca.especificacoes);
             } catch {
-              // Fallback: se não for JSON válido, mostra como texto
+              parsed = null;
+            }
+
+            const isPlainObject =
+              parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed);
+            if (!isPlainObject) {
+              const fallbackText =
+                parsed === null ? oferta.peca.especificacoes : String(parsed);
+              if (!fallbackText.trim()) return null;
               return (
                 <div style={{ marginTop: 24 }}>
                   <Card title="Especificações Técnicas">
                     <p style={{ margin: 0, fontSize: '0.92rem', lineHeight: 1.6, color: 'var(--text-secondary)' }}>
-                      {oferta.peca.especificacoes}
+                      {fallbackText}
                     </p>
                   </Card>
                 </div>
               );
             }
 
+            const entries = Object.entries(parsed as Record<string, unknown>);
+            if (entries.length === 0) return null;
+
             const formatLabel = (key: string) =>
               key
                 .replace(/_/g, ' ')
                 .replace(/\b\w/g, (c) => c.toUpperCase());
 
+            const formatValue = (value: unknown) => {
+              if (value == null) return '—';
+              if (typeof value === 'object') return JSON.stringify(value);
+              return String(value);
+            };
+
             return (
               <div style={{ marginTop: 24 }}>
                 <Card title="Especificações Técnicas">
                   <div className="oferta-specs-grid">
-                    {Object.entries(specs).map(([key, value], idx) => (
+                    {entries.map(([key, value], idx) => (
                       <div
                         key={key}
                         style={{
@@ -175,7 +201,7 @@ export function OfertaDetalhesPage() {
                             borderBottom: '1px solid var(--border)',
                           }}
                         >
-                          {value}
+                          {formatValue(value)}
                         </div>
                       </div>
                     ))}

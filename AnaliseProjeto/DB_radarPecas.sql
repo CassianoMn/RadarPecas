@@ -111,6 +111,7 @@ CREATE EXTENSION IF NOT EXISTS pg_trgm;
 CREATE INDEX IF NOT EXISTS idx_pecas_nome_trgm ON pecas USING gin (nome gin_trgm_ops);
 CREATE INDEX IF NOT EXISTS idx_pecas_descricao_trgm ON pecas USING gin (descricao gin_trgm_ops);
 CREATE INDEX IF NOT EXISTS idx_pecas_sku_trgm ON pecas USING gin (sku gin_trgm_ops);
+CREATE INDEX IF NOT EXISTS idx_pecas_ean_trgm ON pecas USING gin (codigo_ean gin_trgm_ops);
 CREATE INDEX IF NOT EXISTS idx_pecas_categoria_trgm ON pecas USING gin (categoria gin_trgm_ops);
 CREATE INDEX IF NOT EXISTS idx_lojas_nome_trgm ON lojas USING gin (nome_fantasia gin_trgm_ops);
 CREATE INDEX IF NOT EXISTS idx_modelos_moto_marca_trgm ON modelos_moto USING gin (marca gin_trgm_ops);

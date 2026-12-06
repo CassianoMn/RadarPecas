@@ -7,21 +7,11 @@ namespace RadarPecas.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class BuscaController : ControllerBase
+public class BuscaController(IBuscaRecomendacaoService buscaService) : ControllerBase
 {
-    private readonly IBuscaRecomendacaoService _buscaService;
-
-    public BuscaController(IBuscaRecomendacaoService buscaService)
-    {
-        _buscaService = buscaService;
-    }
-
     [HttpGet]
     [EnableRateLimiting("busca")]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    public async Task<IActionResult> Buscar([FromQuery] BuscaFiltrosRequest filtros)
-    {
-        var result = await _buscaService.BuscarOfertasAsync(filtros);
-        return Ok(result);
-    }
+    public async Task<IActionResult> Buscar([FromQuery] BuscaFiltrosRequest filtros, CancellationToken ct) =>
+        Ok(await buscaService.BuscarOfertasAsync(filtros, this.GetUserIdOrNull(), ct));
 }

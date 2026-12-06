@@ -1,21 +1,13 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { escapeHtml } from '../lib/formatters';
 
 interface MiniMapaLojaProps {
   latitude: number;
   longitude: number;
   nomeLoja: string;
   distanciaKm?: number | null;
-}
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 }
 
 export default function MiniMapaLoja({
@@ -26,6 +18,7 @@ export default function MiniMapaLoja({
 }: MiniMapaLojaProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
+  const markerRef = useRef<L.Marker | null>(null);
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -58,18 +51,23 @@ export default function MiniMapaLoja({
       popupAnchor: [0, -42],
     });
 
-    const marker = L.marker([latitude, longitude], { icon }).addTo(map);
-    const labelDist =
-      distanciaKm != null ? `<br/><small>A ${distanciaKm.toFixed(1)} km de você</small>` : '';
-    marker.bindPopup(`<strong>${escapeHtml(nomeLoja)}</strong>${labelDist}`);
-
+    markerRef.current = L.marker([latitude, longitude], { icon }).addTo(map);
     mapRef.current = map;
 
     return () => {
+      markerRef.current = null;
       map.remove();
       mapRef.current = null;
     };
-  }, [latitude, longitude, nomeLoja, distanciaKm]);
+  }, [latitude, longitude]);
+
+  useEffect(() => {
+    const marker = markerRef.current;
+    if (!marker) return;
+    const labelDist =
+      distanciaKm != null ? `<br/><small>A ${distanciaKm.toFixed(1)} km de você</small>` : '';
+    marker.bindPopup(`<strong>${escapeHtml(nomeLoja)}</strong>${labelDist}`);
+  }, [nomeLoja, distanciaKm]);
 
   return (
     <div style={{ position: 'relative', width: '100%', height: 170, borderRadius: 'var(--radius)', overflow: 'hidden', border: '1px solid var(--border)', marginBottom: 14 }}>

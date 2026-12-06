@@ -72,7 +72,10 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
             services.AddDbContext<RadarPecasDbContext>(options =>
                 options.UseInMemoryDatabase(_dbName));
 
-            // Evita chamadas externas HTTP ao Nominatim durante os testes de integração
+            // Evita chamadas externas HTTP ao Nominatim e usa workFactor rápido de BCrypt nos testes de integração
+            services.RemoveAll<IPasswordHasherService>();
+            services.AddSingleton<IPasswordHasherService>(_ => new RadarPecas.Infrastructure.Services.PasswordHasherService(workFactor: 4));
+
             services.RemoveAll<INominatimGeocodingService>();
             var mockGeo = new Mock<INominatimGeocodingService>();
             mockGeo
