@@ -4,9 +4,10 @@ import { BadgeCheck, Check, MapPin, Navigation } from 'lucide-react';
 import { api } from '../lib/api';
 import { formatMoneyBR } from '../lib/formatters';
 import { getStoredUserCoords } from '../lib/location';
+import { buildGoogleMapsRouteLink, buildWhatsAppLink } from '../lib/externalLinks';
 import { useActiveMoto } from '../context/useActiveMoto';
 import type { OfertaDetalhe } from '../types';
-import { Button, Card, CheckIcon, ErrorState, StarIcon } from '../components/ui';
+import { Card, CheckIcon, ErrorState, StarIcon } from '../components/ui';
 import { SmartImage } from '../components/SmartImage';
 import { Skeleton } from '../components/Skeleton';
 
@@ -54,25 +55,16 @@ export function OfertaDetalhesPage() {
     void api(`/ofertas/${oferta.estoqueId}/clique`, { method: 'POST' }).catch(() => {});
   }
 
-  function handleReservar() {
+  // As ações são links (<a target="_blank">) de verdade: window.open() era
+  // bloqueado pela CSP (default-src 'self' sem child-src) no navegador do PC.
+  // O clique aqui só registra a métrica/estado; a navegação é do próprio link.
+  function handleReservarClick() {
     setReservado(true);
     registrarClique();
-    if (oferta?.loja.telefoneContato) {
-      const rawDigits = oferta.loja.telefoneContato.replace(/\D/g, '');
-      const waPhone =
-        rawDigits.length >= 12 && rawDigits.startsWith('55') ? rawDigits : `55${rawDigits}`;
-      const msg = encodeURIComponent(
-        `Olá! Gostaria de reservar o "${oferta.peca.nome}" (Cód: ${oferta.peca.sku || 'N/A'}) que vi no RadarPeças.`
-      );
-      window.open(`https://wa.me/${waPhone}?text=${msg}`, '_blank', 'noopener,noreferrer');
-    }
   }
 
-  function handleIrAteALoja() {
-    if (!oferta) return;
+  function handleRotaClick() {
     registrarClique();
-    const endereco = encodeURIComponent(oferta.loja.enderecoCompleto);
-    window.open(`https://www.google.com/maps/search/?api=1&query=${endereco}`, '_blank', 'noopener,noreferrer');
   }
 
   if (loading) {
@@ -91,6 +83,17 @@ export function OfertaDetalhesPage() {
   }
 
   const precoParcelado = oferta.precoEfetivo / 10;
+
+  const mensagemReserva = `Olá! Gostaria de reservar o "${oferta.peca.nome}" (Cód: ${oferta.peca.sku || 'N/A'}) que vi no RadarPeças.`;
+  const whatsappLink = buildWhatsAppLink(oferta.loja.telefoneContato, mensagemReserva);
+  const rotaLink = buildGoogleMapsRouteLink({
+    origem: getStoredUserCoords(),
+    destinoCoordenadas:
+      oferta.loja.latitude != null && oferta.loja.longitude != null
+        ? { lat: oferta.loja.latitude, lng: oferta.loja.longitude }
+        : null,
+    destinoEndereco: oferta.loja.enderecoCompleto,
+  });
 
   const MARGEM_ANO_COMPATIBILIDADE = 5;
   const isCompativel = Boolean(
@@ -245,15 +248,28 @@ export function OfertaDetalhesPage() {
             </div>
 
             <div className="desktop-only-reserve">
-              <Button
-                type="button"
-                variant="outline"
-                block
-                onClick={handleReservar}
-                style={{ padding: '12px', fontSize: '0.88rem' }}
-              >
-                Reservar na Loja Física
-              </Button>
+              {whatsappLink ? (
+                <a
+                  href={whatsappLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-outline btn-block"
+                  onClick={handleReservarClick}
+                  style={{ padding: '12px', fontSize: '0.88rem' }}
+                >
+                  Reservar na Loja Física
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-outline btn-block"
+                  disabled
+                  title="Telefone/WhatsApp da loja não informado"
+                  style={{ padding: '12px', fontSize: '0.88rem' }}
+                >
+                  Reservar na Loja Física
+                </button>
+              )}
             </div>
 
             {reservado && (
@@ -333,9 +349,11 @@ export function OfertaDetalhesPage() {
               <span>{oferta.loja.enderecoCompleto}</span>
             </p>
 
-            <button
-              type="button"
-              onClick={handleIrAteALoja}
+            <a
+              href={rotaLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={handleRotaClick}
               style={{
                 width: '100%',
                 padding: '10px 14px',
@@ -351,10 +369,11 @@ export function OfertaDetalhesPage() {
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: 8,
+                textDecoration: 'none',
               }}
             >
               <Navigation size={15} aria-hidden="true" /> Ir até a Loja
-            </button>
+            </a>
           </Card>
         </div>
       </div>
@@ -369,23 +388,38 @@ export function OfertaDetalhesPage() {
           </strong>
         </div>
 
-        <button
-          type="button"
-          className="btn btn-primary mobile-offer-reserve-btn"
-          onClick={handleReservar}
-        >
-          Reservar
-        </button>
+        {whatsappLink ? (
+          <a
+            href={whatsappLink}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn btn-primary mobile-offer-reserve-btn"
+            onClick={handleReservarClick}
+          >
+            Reservar
+          </a>
+        ) : (
+          <button
+            type="button"
+            className="btn btn-primary mobile-offer-reserve-btn"
+            disabled
+            title="Telefone/WhatsApp da loja não informado"
+          >
+            Reservar
+          </button>
+        )}
 
-        <button
-          type="button"
+        <a
+          href={rotaLink}
+          target="_blank"
+          rel="noopener noreferrer"
           className="btn btn-outline mobile-offer-route-btn"
-          onClick={handleIrAteALoja}
+          onClick={handleRotaClick}
           aria-label="Ir até a loja no mapa"
           title="Ir até a loja"
         >
           <Navigation size={18} aria-hidden="true" />
-        </button>
+        </a>
       </div>
     </section>
   );
