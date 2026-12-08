@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -132,5 +133,75 @@ public class GeolocationServiceTests
                 Assert.Contains("Itabaiana - SE, Brasil", Uri.UnescapeDataString(url.Query));
                 Assert.DoesNotContain("Marianga", url.Query);
             });
+    }
+
+    [Fact]
+    public async Task BuscarSugestoesAsync_QuandoPhotonTrava_DeveRecorrerAoNominatimAposTimeoutCurto()
+    {
+        var chamadas = new List<Uri>();
+        using var handler = new HandlerRoteado(async (request, ct) =>
+        {
+            chamadas.Add(request.RequestUri!);
+            if (request.RequestUri!.Host == "photon.komoot.io")
+            {
+                // Simula provedor travado: só encerra ao ser cancelado pelo timeout.
+                await Task.Delay(TimeSpan.FromSeconds(30), ct);
+            }
+
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""[{"lat":"-10.6856197","lon":"-37.4270517","name":"Itabaiana","display_name":"Itabaiana, Sergipe, Brasil","address":{"municipality":"Itabaiana","state":"Sergipe","country":"Brazil"}}]""")
+            };
+        });
+        using var client = new HttpClient(handler);
+        var service = new NominatimGeocodingService(client, NullLogger<NominatimGeocodingService>.Instance);
+
+        var cronometro = Stopwatch.StartNew();
+        var resultado = await service.BuscarSugestoesAsync("Itabaiana", 5);
+        cronometro.Stop();
+
+        var sugestao = Assert.Single(resultado);
+        Assert.Equal("Itabaiana", sugestao.Titulo);
+        Assert.Equal(-10.6856197m, sugestao.Latitude);
+        Assert.Equal(-37.4270517m, sugestao.Longitude);
+        Assert.Collection(chamadas,
+            url => Assert.Equal("photon.komoot.io", url.Host),
+            url => Assert.Equal("nominatim.openstreetmap.org", url.Host));
+        Assert.True(cronometro.Elapsed < TimeSpan.FromSeconds(10),
+            $"Fallback demorou {cronometro.Elapsed}; o timeout do Photon deveria ser curto.");
+    }
+
+    [Fact]
+    public async Task BuscarSugestoesAsync_QuandoPhotonResponde_DeveRetornarSugestoesSemChamarNominatim()
+    {
+        var chamadas = new List<Uri>();
+        using var handler = new HandlerRoteado((request, _) =>
+        {
+            chamadas.Add(request.RequestUri!);
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""{"features":[{"geometry":{"coordinates":[-37.4270517,-10.6856197]},"properties":{"name":"Itabaiana","type":"city","city":"Itabaiana","state":"Sergipe","country":"Brasil"}}]}""")
+            });
+        });
+        using var client = new HttpClient(handler);
+        var service = new NominatimGeocodingService(client, NullLogger<NominatimGeocodingService>.Instance);
+
+        var resultado = await service.BuscarSugestoesAsync("Itabaiana", 5);
+
+        var sugestao = Assert.Single(resultado);
+        Assert.Equal("Itabaiana", sugestao.Titulo);
+        Assert.Equal(-10.6856197m, sugestao.Latitude);
+        Assert.Equal(-37.4270517m, sugestao.Longitude);
+        var chamada = Assert.Single(chamadas);
+        Assert.Equal("photon.komoot.io", chamada.Host);
+        Assert.Contains("countrycode=BR", chamada.Query);
+    }
+
+    private sealed class HandlerRoteado(
+        Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> responder) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request, CancellationToken cancellationToken) =>
+            responder(request, cancellationToken);
     }
 }

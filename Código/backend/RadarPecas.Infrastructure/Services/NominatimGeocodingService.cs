@@ -13,6 +13,12 @@ public partial class NominatimGeocodingService : INominatimGeocodingService
     private static readonly TimeSpan SugestoesCacheTtl = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan GeocodeCacheTtl = TimeSpan.FromMinutes(60);
 
+    // Timeout curto por provedor nas sugestões: se o Photon travar, o fallback
+    // para o Nominatim ocorre em ~3s em vez de esperar o timeout global do
+    // HttpClient (8s), que deixava a barra de busca de cidade sem resposta.
+    private static readonly TimeSpan PhotonTimeout = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan NominatimTimeout = TimeSpan.FromSeconds(6);
+
     private readonly HttpClient _httpClient;
     private readonly ILogger<NominatimGeocodingService> _logger;
     private readonly IMemoryCache _cache;
@@ -98,7 +104,7 @@ public partial class NominatimGeocodingService : INominatimGeocodingService
 
             foreach (var candidato in candidatos)
             {
-                var sugestoes = await BuscarViaPhotonAsync(candidato, 1, cancellationToken, somenteEnderecosBrasil: true);
+                var sugestoes = await BuscarViaPhotonComTimeoutAsync(candidato, 1, cancellationToken, somenteEnderecosBrasil: true);
                 if (sugestoes.Count > 0)
                 {
                     coords = (sugestoes[0].Latitude, sugestoes[0].Longitude);
@@ -179,14 +185,50 @@ public partial class NominatimGeocodingService : INominatimGeocodingService
         if (_cache.TryGetValue<List<LocalizacaoSugestaoResponse>>(cacheKey, out var cached) && cached != null)
             return cached;
 
-        var sugestoes = await BuscarViaPhotonAsync(normalizedQuery, limite, cancellationToken);
+        var sugestoes = await BuscarViaPhotonComTimeoutAsync(normalizedQuery, limite, cancellationToken);
         if (sugestoes.Count == 0)
-            sugestoes = await BuscarViaNominatimAsync(normalizedQuery, limite, cancellationToken);
+            sugestoes = await BuscarViaNominatimComTimeoutAsync(normalizedQuery, limite, cancellationToken);
 
         if (sugestoes.Count > 0)
             _cache.Set(cacheKey, sugestoes, new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = SugestoesCacheTtl, Size = 1 });
 
         return sugestoes;
+    }
+
+    // Executa a consulta ao Photon com timeout curto próprio: se o provedor
+    // demorar (ou o timeout global do HttpClient disparar), retorna lista
+    // vazia para o chamador cair no fallback sem esperar a requisição inteira.
+    // O cancelamento externo (token do chamador) continua propagando.
+    private async Task<List<LocalizacaoSugestaoResponse>> BuscarViaPhotonComTimeoutAsync(
+        string query, int limite, CancellationToken cancellationToken, bool somenteEnderecosBrasil = false)
+    {
+        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeoutCts.CancelAfter(PhotonTimeout);
+        try
+        {
+            return await BuscarViaPhotonAsync(query, limite, timeoutCts.Token, somenteEnderecosBrasil);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogWarning("Photon não respondeu em {Timeout}s para '{Query}'; usando fallback", PhotonTimeout.TotalSeconds, query);
+            return [];
+        }
+    }
+
+    private async Task<List<LocalizacaoSugestaoResponse>> BuscarViaNominatimComTimeoutAsync(
+        string query, int limite, CancellationToken cancellationToken)
+    {
+        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeoutCts.CancelAfter(NominatimTimeout);
+        try
+        {
+            return await BuscarViaNominatimAsync(query, limite, timeoutCts.Token);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogWarning("Nominatim não respondeu em {Timeout}s para '{Query}'", NominatimTimeout.TotalSeconds, query);
+            return [];
+        }
     }
 
     private async Task<List<LocalizacaoSugestaoResponse>> BuscarViaPhotonAsync(
@@ -195,7 +237,7 @@ public partial class NominatimGeocodingService : INominatimGeocodingService
         var sugestoes = new List<LocalizacaoSugestaoResponse>(Math.Min(limite, 15));
         try
         {
-            var filtroEndereco = somenteEnderecosBrasil ? "&countrycode=BR&layer=house&layer=street" : string.Empty;
+            var filtroEndereco = somenteEnderecosBrasil ? "&countrycode=BR&layer=house&layer=street" : "&countrycode=BR";
             var url = $"https://photon.komoot.io/api/?q={Uri.EscapeDataString(query)}&limit={limite}&lang=default{filtroEndereco}";
             using var response = await _httpClient.GetAsync(url, cancellationToken);
             if (!response.IsSuccessStatusCode) return sugestoes;

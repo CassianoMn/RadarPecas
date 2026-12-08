@@ -68,6 +68,9 @@ export default function MapaExplorar({
   const [sugestoes, setSugestoes] = useState<LocalizacaoSugestao[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
+  const [erroSugestoes, setErroSugestoes] = useState<string | null>(null);
+  const [semResultados, setSemResultados] = useState(false);
+  const [retrySeq, setRetrySeq] = useState(0);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
   const [showAllLabels, setShowAllLabels] = useState(true);
 
@@ -235,6 +238,8 @@ export default function MapaExplorar({
     if (!locationQuery || locationQuery.trim().length < 2) {
       setSugestoes([]);
       setShowSuggestions(false);
+      setErroSugestoes(null);
+      setSemResultados(false);
       setHighlightedIndex(-1);
       return;
     }
@@ -244,6 +249,8 @@ export default function MapaExplorar({
       const controller = new AbortController();
       geocodeAbortRef.current = controller;
       setLoadingSuggestions(true);
+      setErroSugestoes(null);
+      setSemResultados(false);
       try {
         const res = await api<LocalizacaoSugestao[]>(
           `/geocoding/sugestoes?query=${encodeURIComponent(locationQuery.trim())}&limite=15`,
@@ -252,11 +259,16 @@ export default function MapaExplorar({
         const items = res ?? [];
         setSugestoes(items);
         setShowSuggestions(items.length > 0);
+        setSemResultados(items.length === 0);
         setHighlightedIndex(-1);
       } catch {
         if (!controller.signal.aborted) {
           setSugestoes([]);
           setShowSuggestions(false);
+          setSemResultados(false);
+          setErroSugestoes(
+            'Não foi possível buscar o local. Verifique sua conexão e tente novamente.'
+          );
         }
       } finally {
         if (geocodeAbortRef.current === controller) {
@@ -269,7 +281,7 @@ export default function MapaExplorar({
       clearTimeout(timer);
       geocodeAbortRef.current?.abort();
     };
-  }, [locationQuery]);
+  }, [locationQuery, retrySeq]);
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -300,6 +312,8 @@ export default function MapaExplorar({
     setLocationQuery('');
     setSugestoes([]);
     setShowSuggestions(false);
+    setErroSugestoes(null);
+    setSemResultados(false);
     if (searchLocationMarkerRef.current) {
       searchLocationMarkerRef.current.remove();
       searchLocationMarkerRef.current = null;
@@ -314,6 +328,8 @@ export default function MapaExplorar({
       setLocationQuery(placeName);
       setShowSuggestions(false);
       setSugestoes([]);
+      setErroSugestoes(null);
+      setSemResultados(false);
       setHighlightedIndex(-1);
 
       const lat = Number(loc.latitude);
@@ -436,6 +452,8 @@ export default function MapaExplorar({
               justSelectedRef.current = false;
               const val = e.target.value;
               setLocationQuery(val);
+              setErroSugestoes(null);
+              setSemResultados(false);
               if (!val) {
                 setSelectedLocationName(null);
                 if (searchLocationMarkerRef.current) {
@@ -450,6 +468,9 @@ export default function MapaExplorar({
             }}
             onKeyDown={handleLocationKeyDown}
             aria-label="Buscar localização"
+            aria-haspopup="listbox"
+            aria-expanded={showSuggestions && sugestoes.length > 0}
+            aria-controls="map-location-suggestions-list"
             autoComplete="off"
           />
           {loadingSuggestions && (
@@ -483,7 +504,7 @@ export default function MapaExplorar({
         </div>
 
         {showSuggestions && sugestoes.length > 0 && (
-          <div ref={suggestionsContainerRef} className="map-location-suggestions" role="listbox">
+          <div ref={suggestionsContainerRef} id="map-location-suggestions-list" className="map-location-suggestions" role="listbox">
             {sugestoes.map((sugestao, idx) => {
               const isActive = highlightedIndex === idx;
               return (
@@ -507,6 +528,25 @@ export default function MapaExplorar({
                 </div>
               );
             })}
+          </div>
+        )}
+
+        {erroSugestoes && (
+          <div className="map-location-suggestions map-location-feedback" role="alert">
+            <span>{erroSugestoes}</span>
+            <button
+              type="button"
+              className="map-location-feedback-retry"
+              onClick={() => setRetrySeq((seq) => seq + 1)}
+            >
+              Tentar novamente
+            </button>
+          </div>
+        )}
+
+        {!erroSugestoes && semResultados && !loadingSuggestions && (
+          <div className="map-location-suggestions map-location-feedback" role="status">
+            <span>Nenhum local encontrado para “{locationQuery.trim()}”.</span>
           </div>
         )}
       </div>
