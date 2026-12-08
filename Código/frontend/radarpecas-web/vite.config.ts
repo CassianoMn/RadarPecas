@@ -38,7 +38,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       injectRegister: false,
       manifestFilename: 'manifest.webmanifest',
-      includeAssets: ['favicon.svg', 'apple-touch-icon.png', 'placeholder-peca.svg'],
+      includeAssets: ['favicon.png', 'apple-touch-icon.png', 'placeholder-peca.svg'],
       manifest: {
         name: 'RadarPeças — Peças perto de você',
         short_name: 'RadarPeças',
